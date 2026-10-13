@@ -576,6 +576,43 @@ fn merge_keeps_newer_local_songs_and_replace_wipes() {
 const LIBRARY_FORMAT_FOR_TEST: &str = crate::library::LIBRARY_FORMAT;
 
 #[test]
+fn capo_connection_settings_are_machine_owned() {
+    use hollyshow_storage_api::SettingsRepo;
+    let get = |s: &Store, k: &str| SettingsRepo::get(s, k).unwrap();
+    let src = populated();
+    SettingsRepo::set(&src, "capo.url", "https://capo.example").unwrap();
+    SettingsRepo::set(&src, "capo.token", "capo-secret-token").unwrap();
+    SettingsRepo::set(&src, "capo.last_sync", "12345").unwrap();
+
+    // (a) Never exported.
+    let lib = src.export_library(LibraryOptions::default()).unwrap();
+    assert!(!lib.settings.keys().any(|k| k.starts_with("capo.")));
+    let json = src.export_library_json(LibraryOptions::default()).unwrap();
+    assert!(!json.contains("capo-secret-token") && !json.contains("capo.url"));
+
+    // (b) Survives a Replace import.
+    let dst = Store::open_in_memory().unwrap();
+    SettingsRepo::set(&dst, "capo.token", "local-token").unwrap();
+    dst.import_library(&lib, ImportMode::Replace).unwrap();
+    assert_eq!(get(&dst, "capo.token").as_deref(), Some("local-token"));
+
+    // (c) A hand-crafted file carrying capo.* never overwrites or creates local values.
+    let mut crafted = lib.clone();
+    crafted
+        .settings
+        .insert("capo.token".into(), "attacker-token".into());
+    crafted
+        .settings
+        .insert("capo.url".into(), "https://evil.example".into());
+    dst.import_library(&crafted, ImportMode::Merge).unwrap();
+    assert_eq!(get(&dst, "capo.token").as_deref(), Some("local-token"));
+    assert_eq!(get(&dst, "capo.url"), None);
+    dst.import_library(&crafted, ImportMode::Replace).unwrap();
+    assert_eq!(get(&dst, "capo.token").as_deref(), Some("local-token"));
+    assert_eq!(get(&dst, "capo.url"), None);
+}
+
+#[test]
 fn import_rejects_foreign_or_newer_documents_atomically() {
     let s = populated();
     assert!(s.import_library_json("{}", ImportMode::Merge).is_err());
