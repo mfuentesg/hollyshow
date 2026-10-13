@@ -28,7 +28,7 @@ export function SettingsLayout() {
           ))}
         </nav>
       </aside>
-      <main className="center">
+      <main className="center settings-main">
         <Outlet />
       </main>
     </div>

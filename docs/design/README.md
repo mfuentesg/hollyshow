@@ -30,3 +30,6 @@ Refinamiento: pulsación táctil (`translateY(1px) scale(.98)`), easing `cubic-b
 - Orden del culto sin tarjetas: filas con línea fina y un riel lateral (ámbar = seleccionado, rojo = en vivo).
 - Monitores: En vivo es el protagonista (anillo rojo tintado); Preview pasa a una tira compacta. Transporte en dos niveles: «Anterior» + «Siguiente» (primario) y «Preview → En vivo» debajo, sin saltos de línea.
 - Diapositivas: marco más suave, elevación al pasar el cursor, anillo tintado para en vivo / preview.
+- Listas (canciones, secciones de Ajustes) comparten el lenguaje de filas planas con riel ámbar; el contenido de Ajustes se limita a 860 px.
+- Columna derecha: secciones separadas por línea fina con etiqueta en versalitas (sin tarjetas anidadas); acciones de fila compactas y sin borde.
+- Acciones destructivas en barras de edición: contorno rojo tenue hasta el hover.

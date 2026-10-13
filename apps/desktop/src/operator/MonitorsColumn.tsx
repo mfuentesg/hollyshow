@@ -125,10 +125,10 @@ export function MonitorsColumn() {
           void send(cmd.stageMessage(msg.trim() ? msg.trim() : null));
         }}
       >
-        <label htmlFor="stagemsg" className="muted">
+        <label htmlFor="stagemsg" className="section-label">
           {t("operator.stageMessage")}
         </label>
-        <div className="row gap-8">
+        <div className="stage-msg">
           <TextInput
             id="stagemsg"
             className="hs-input--bg"

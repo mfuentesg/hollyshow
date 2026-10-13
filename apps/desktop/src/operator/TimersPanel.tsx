@@ -33,8 +33,8 @@ export function TimersPanel() {
   };
 
   return (
-    <section className="card" aria-label={t("timers.title")}>
-      <h3 className="card__title">{t("timers.title")}</h3>
+    <section className="side-section" aria-label={t("timers.title")}>
+      <h3 className="section-label">{t("timers.title")}</h3>
       <ul className="timers">
         {p.view.timers.map((tm) => {
           const secs = timerDisplaySecs(tm, now);

@@ -1441,3 +1441,126 @@ button.picklist__row:hover {
 .svc-title {
   flex: 0 1 200px;
 }
+
+/* Row actions: compact and borderless so the title stays readable while hovering. */
+.order-item__actions {
+  gap: 0;
+  padding: 0 4px 0 36px;
+}
+.order-item__actions .hs-iconbtn {
+  width: 26px;
+  height: 26px;
+  border-color: transparent;
+  background: transparent;
+  color: var(--hs-text-secondary);
+}
+.order-item__actions .hs-iconbtn:hover:not(:disabled) {
+  background: var(--hs-border);
+  color: var(--hs-text);
+}
+.order-item__actions > :last-child {
+  margin-left: 8px;
+}
+.order-item:hover .order-item__actions {
+  background: linear-gradient(to right, transparent, var(--hs-elevated) 36px);
+}
+.order-item.is-live:hover .order-item__actions {
+  background: linear-gradient(to right, transparent, var(--hs-live-tint) 36px);
+}
+
+/* Right column sections: hairline-separated, same label style, no nested cards. */
+.section-label {
+  margin: 0;
+  font: 600 11px var(--hs-font-ui);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--hs-text-secondary);
+}
+.side-section,
+.panel--right form.stack {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 6px;
+  padding-top: 14px;
+  border-top: 1px solid color-mix(in srgb, var(--hs-border) 60%, transparent);
+}
+.stage-msg {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  gap: 6px;
+}
+.stage-msg .hs-input {
+  min-width: 0;
+}
+.monitor__screen {
+  background:
+    radial-gradient(120% 90% at 50% 0%, rgba(255, 255, 255, 0.035), transparent 60%), #050608;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.04);
+}
+.tile__thumb {
+  background: #050608;
+}
+
+/* Lists (songs, settings sections): same flat row language as the service order. */
+.song-list {
+  gap: 0;
+}
+.song-row {
+  position: relative;
+  border-radius: 0;
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid color-mix(in srgb, var(--hs-border) 60%, transparent);
+  padding: 11px 12px 11px 14px;
+  transition: background 0.18s var(--hs-ease-spring);
+}
+.song-row::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 8px;
+  bottom: 8px;
+  width: 3px;
+  border-radius: 3px;
+  background: var(--hs-amber);
+  transform: scaleY(0);
+  transition: transform 0.28s var(--hs-ease-spring);
+}
+.song-row:hover {
+  background: color-mix(in srgb, var(--hs-elevated) 55%, transparent);
+}
+.song-row.active,
+.song-row[aria-current="page"],
+.song-row[aria-current="true"] {
+  background: var(--hs-elevated);
+  border-color: color-mix(in srgb, var(--hs-border) 60%, transparent);
+}
+.song-row.active::before,
+.song-row[aria-current="page"]::before,
+.song-row[aria-current="true"]::before {
+  transform: scaleY(1);
+}
+.settings-main > * {
+  width: 100%;
+  max-width: 860px;
+}
+.settings-main h1 {
+  letter-spacing: -0.02em;
+}
+@media (prefers-reduced-motion: reduce) {
+  .song-row::before {
+    transition: none;
+  }
+}
+
+/* Destructive actions in editor bars stay quiet until hovered. */
+.song-editor__bar .hs-btn--danger {
+  background: transparent;
+  color: var(--hs-danger-text);
+  border-color: color-mix(in srgb, var(--hs-live-border) 45%, transparent);
+}
+.song-editor__bar .hs-btn--danger:hover:not(:disabled) {
+  background: var(--hs-live-tint);
+  border-color: var(--hs-live-border);
+}
