@@ -82,14 +82,25 @@ pub struct HttpSource {
     client: reqwest::Client,
     endpoint: reqwest::Url,
     token: String,
+    max_body: usize,
+}
+
+/// `<base path>/api/v1/songs`, keeping any sub-path Capo is hosted under.
+fn songs_endpoint(base: &reqwest::Url) -> Result<reqwest::Url, CapoError> {
+    let mut url = base.clone();
+    url.path_segments_mut()
+        .map_err(|_| CapoError::BadUrl("URL base no valida".into()))?
+        .pop_if_empty()
+        .extend(["api", "v1", "songs"]);
+    url.set_query(None);
+    url.set_fragment(None);
+    Ok(url)
 }
 
 impl HttpSource {
     pub fn new(base_url: &str, token: &str) -> Result<Self, CapoError> {
         let base = check_base_url(base_url)?;
-        let endpoint = base
-            .join("/api/v1/songs")
-            .map_err(|e| CapoError::BadUrl(e.to_string()))?;
+        let endpoint = songs_endpoint(&base)?;
         let client = reqwest::Client::builder()
             .timeout(Duration::from_secs(30))
             .redirect(reqwest::redirect::Policy::none())
@@ -100,6 +111,7 @@ impl HttpSource {
             client,
             endpoint,
             token: token.trim().to_string(),
+            max_body: MAX_BODY,
         })
     }
 }
@@ -117,7 +129,7 @@ impl CapoSource for HttpSource {
         if let Some(c) = cursor {
             req = req.query(&[("cursor", c)]);
         }
-        let res = req
+        let mut res = req
             .send()
             .await
             .map_err(|e| CapoError::Network(e.to_string()))?;
@@ -126,15 +138,23 @@ impl CapoSource for HttpSource {
             401 | 403 => return Err(CapoError::Unauthorized),
             s => return Err(CapoError::Protocol(format!("HTTP {s}"))),
         }
-        if res.content_length().is_some_and(|n| n as usize > MAX_BODY) {
-            return Err(CapoError::Protocol("respuesta demasiado grande".into()));
+        let too_big = || CapoError::Protocol("respuesta demasiado grande".into());
+        if res
+            .content_length()
+            .is_some_and(|n| usize::try_from(n).map_or(true, |n| n > self.max_body))
+        {
+            return Err(too_big());
         }
-        let bytes = res
-            .bytes()
+        let mut bytes: Vec<u8> = Vec::new();
+        while let Some(chunk) = res
+            .chunk()
             .await
-            .map_err(|e| CapoError::Network(e.to_string()))?;
-        if bytes.len() > MAX_BODY {
-            return Err(CapoError::Protocol("respuesta demasiado grande".into()));
+            .map_err(|e| CapoError::Network(e.to_string()))?
+        {
+            if bytes.len() + chunk.len() > self.max_body {
+                return Err(too_big());
+            }
+            bytes.extend_from_slice(&chunk);
         }
         serde_json::from_slice(&bytes).map_err(|e| CapoError::Protocol(e.to_string()))
     }
@@ -147,22 +167,21 @@ pub async fn fetch_all(
     since: Option<&str>,
 ) -> Result<(Vec<CapoSong>, String), CapoError> {
     let mut songs = Vec::new();
-    let mut cursor: Option<String> = None;
     let mut seen = HashSet::new();
-    let mut first_time: Option<String> = None;
+    let mut page = src.page(since, None).await?;
+    // The next sync's `updated_since`: must be a real timestamp, never empty or garbage.
+    chrono::DateTime::parse_from_rfc3339(&page.server_time)
+        .map_err(|e| CapoError::Protocol(format!("server_time no valido: {e}")))?;
+    let server_time = page.server_time.clone();
     for _ in 0..MAX_PAGES {
-        let page = src.page(since, cursor.as_deref()).await?;
-        first_time.get_or_insert(page.server_time);
-        songs.extend(page.songs);
-        match page.next_cursor {
-            None => return Ok((songs, first_time.unwrap_or_default())),
-            Some(c) => {
-                if !seen.insert(c.clone()) {
-                    return Err(CapoError::Protocol("paginacion repetida".into()));
-                }
-                cursor = Some(c);
-            }
+        songs.append(&mut page.songs);
+        let Some(c) = page.next_cursor.take() else {
+            return Ok((songs, server_time));
+        };
+        if !seen.insert(c.clone()) {
+            return Err(CapoError::Protocol("paginacion repetida".into()));
         }
+        page = src.page(since, Some(&c)).await?;
     }
     Err(CapoError::Protocol("demasiadas paginas".into()))
 }
@@ -263,13 +282,17 @@ mod tests {
             page(
                 vec![cs("1", "A", Some("[G]a"), "published")],
                 Some("c1"),
-                "T1",
+                "2026-01-01T00:00:00Z",
             ),
-            page(vec![cs("2", "B", Some("[G]b"), "published")], None, "T2"),
+            page(
+                vec![cs("2", "B", Some("[G]b"), "published")],
+                None,
+                "2026-01-01T00:00:09Z",
+            ),
         ]);
         let (songs, t) = fetch_all(&f, Some("S")).await.unwrap();
         assert_eq!(songs.len(), 2);
-        assert_eq!(t, "T1");
+        assert_eq!(t, "2026-01-01T00:00:00Z");
         let calls = f.calls.lock().unwrap();
         assert_eq!(calls[0], (Some("S".into()), None));
         assert_eq!(calls[1], (Some("S".into()), Some("c1".into())));
@@ -278,8 +301,8 @@ mod tests {
     #[tokio::test]
     async fn a_repeated_cursor_is_a_protocol_error() {
         let f = Fake::new(vec![
-            page(vec![], Some("c"), "T"),
-            page(vec![], Some("c"), "T"),
+            page(vec![], Some("c"), "2026-01-01T00:00:00Z"),
+            page(vec![], Some("c"), "2026-01-01T00:00:00Z"),
         ]);
         assert!(matches!(
             fetch_all(&f, None).await,
@@ -398,12 +421,12 @@ mod tests {
 
     #[tokio::test]
     async fn http_source_sends_bearer_and_parses_a_page() {
-        let body = r#"{"songs":[{"id":"1","title":"A","artist":null,"key":null,"bpm":null,"lyrics":"[G]a","status":"published","tags":[],"updated_at":"2026-01-02T03:04:05Z"}],"next_cursor":null,"server_time":"T"}"#;
+        let body = r#"{"songs":[{"id":"1","title":"A","artist":null,"key":null,"bpm":null,"lyrics":"[G]a","status":"published","tags":[],"updated_at":"2026-01-02T03:04:05Z"}],"next_cursor":null,"server_time":"2026-01-01T00:00:00Z"}"#;
         let (port, h) = serve_once(http_response("200 OK", body)).await;
         let src = HttpSource::new(&format!("http://127.0.0.1:{port}"), " capo_tok ").unwrap();
         let page = src.page(None, None).await.unwrap();
         assert_eq!(page.songs.len(), 1);
-        assert_eq!(page.server_time, "T");
+        assert_eq!(page.server_time, "2026-01-01T00:00:00Z");
         let req = h.await.unwrap();
         assert!(req.starts_with("GET /api/v1/songs?limit=200"), "{req}");
         assert!(
@@ -431,5 +454,51 @@ mod tests {
             src.page(None, None).await,
             Err(CapoError::Protocol(_))
         ));
+    }
+
+    #[tokio::test]
+    async fn server_time_must_be_rfc3339() {
+        for bad in ["", "garbage", "2026-01-01"] {
+            let f = Fake::new(vec![page(vec![], None, bad)]);
+            assert!(
+                matches!(fetch_all(&f, None).await, Err(CapoError::Protocol(_))),
+                "{bad:?}"
+            );
+        }
+        let f = Fake::new(vec![page(vec![], None, "2026-01-01T00:00:00+02:00")]);
+        assert!(fetch_all(&f, None).await.is_ok());
+    }
+
+    #[test]
+    fn endpoint_keeps_the_base_path() {
+        for (base, want) in [
+            ("https://host", "https://host/api/v1/songs"),
+            ("https://host/", "https://host/api/v1/songs"),
+            ("https://host/capo", "https://host/capo/api/v1/songs"),
+            ("https://host/capo/", "https://host/capo/api/v1/songs"),
+        ] {
+            let url = check_base_url(base).unwrap();
+            assert_eq!(songs_endpoint(&url).unwrap().as_str(), want, "{base}");
+        }
+    }
+
+    #[tokio::test]
+    async fn chunked_body_over_the_cap_is_rejected() {
+        let chunk = "a".repeat(1024);
+        let mut body = String::new();
+        for _ in 0..8 {
+            body.push_str(&format!("{:x}\r\n{chunk}\r\n", chunk.len()));
+        }
+        body.push_str("0\r\n\r\n");
+        let resp = format!(
+            "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nTransfer-Encoding: chunked\r\nConnection: close\r\n\r\n{body}"
+        );
+        let (port, _h) = serve_once(resp).await;
+        let mut src = HttpSource::new(&format!("http://127.0.0.1:{port}"), "t").unwrap();
+        src.max_body = 2048;
+        match src.page(None, None).await {
+            Err(CapoError::Protocol(m)) => assert!(m.contains("demasiado grande"), "{m}"),
+            other => panic!("{other:?}"),
+        }
     }
 }
