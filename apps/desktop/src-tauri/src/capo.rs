@@ -2,12 +2,17 @@
 //! Network and storage are separated so each is testable: [`fetch_all`] (async, over a
 //! [`CapoSource`]) then [`store_songs`] (sync, run inside `AppService::write_library_if`).
 
+use crate::host::storage as storage_err;
+use crate::state::{now_ms, AppState};
+use hollyshow_app::AppService;
+use hollyshow_core::{LibraryScope, WireError};
 use hollyshow_songs::capo::{capo_song_id, song_from_capo, CapoSong};
-use hollyshow_storage_api::Repos;
+use hollyshow_storage_api::{Repos, SettingsRepo};
 use serde::{Deserialize, Serialize};
 use std::collections::HashSet;
 use std::net::IpAddr;
 use std::time::Duration;
+use tauri::State;
 
 const MAX_PAGES: usize = 1000;
 const MAX_BODY: usize = 32 * 1024 * 1024;
@@ -221,6 +226,157 @@ pub fn store_songs(repos: &Repos, songs: &[CapoSong], now_ms: i64) -> CapoSyncRe
         }
     }
     report
+}
+
+const KEY_URL: &str = "capo.url";
+const KEY_TOKEN: &str = "capo.token";
+const KEY_LAST_SYNC: &str = "capo.last_sync";
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CapoConfig {
+    pub url: Option<String>,
+    pub connected: bool,
+    pub last_sync: Option<String>,
+}
+
+fn wire(e: CapoError) -> WireError {
+    let code = match e {
+        CapoError::Unauthorized => "capo_unauthorized",
+        CapoError::Network(_) => "capo_network",
+        CapoError::Protocol(_) => "capo_protocol",
+        CapoError::BadUrl(_) => "capo_url",
+    };
+    WireError {
+        code: code.into(),
+        message: e.to_string(),
+    }
+}
+
+/// One sync: fetch (async, before any lock), then store under the library gate. `capo.last_sync`
+/// moves forward only once the songs are safely stored. Refuses to start in worship mode, before
+/// any network traffic.
+pub async fn run_sync(
+    app: &AppService,
+    settings: &dyn SettingsRepo,
+    src: &impl CapoSource,
+    full: bool,
+    now_ms: i64,
+) -> Result<CapoSyncReport, WireError> {
+    app.ensure_unlocked()?;
+    let since = if full {
+        None
+    } else {
+        settings.get(KEY_LAST_SYNC).map_err(storage_err)?
+    };
+    let (songs, server_time) = fetch_all(src, since.as_deref()).await.map_err(wire)?;
+    let report = app.write_library_if(
+        LibraryScope::Songs,
+        |r: &CapoSyncReport| r.added + r.updated > 0,
+        || Ok(store_songs(app.repos(), &songs, now_ms)),
+    )?;
+    settings
+        .set(KEY_LAST_SYNC, &server_time)
+        .map_err(storage_err)?;
+    Ok(report)
+}
+
+fn not_connected() -> WireError {
+    WireError {
+        code: "capo_not_connected".into(),
+        message: "Capo no esta conectado".into(),
+    }
+}
+
+fn saved_credentials(settings: &dyn SettingsRepo) -> Result<(String, String), WireError> {
+    let url = settings.get(KEY_URL).map_err(storage_err)?;
+    let token = settings.get(KEY_TOKEN).map_err(storage_err)?;
+    match (url, token) {
+        (Some(u), Some(t)) if !u.is_empty() && !t.is_empty() => Ok((u, t)),
+        _ => Err(not_connected()),
+    }
+}
+
+/// Incremental sync with the saved credentials (shared by `capo_sync` and the start-up sync).
+async fn sync_saved(state: &AppState) -> Result<CapoSyncReport, WireError> {
+    let settings = &*state.app.repos().settings;
+    let (url, token) = saved_credentials(settings)?;
+    let src = HttpSource::new(&url, &token).map_err(wire)?;
+    run_sync(&state.app, settings, &src, false, now_ms()).await
+}
+
+/// Background sync at start-up when a Capo is connected. Only logs: it never blocks start-up,
+/// shows a dialog or fails the app (worship mode simply skips it).
+pub fn sync_on_start(state: AppState) {
+    tauri::async_runtime::spawn(async move {
+        match state.app.repos().settings.get(KEY_TOKEN) {
+            Ok(Some(t)) if !t.is_empty() => {}
+            _ => return,
+        }
+        match sync_saved(&state).await {
+            Ok(r) => log::info!(
+                "Capo sync: {} added, {} updated, {} skipped, {} failed",
+                r.added,
+                r.updated,
+                r.skipped,
+                r.failed.len()
+            ),
+            Err(e) => log::warn!("Capo sync skipped: {} ({})", e.code, e.message),
+        }
+    });
+}
+
+#[tauri::command(async)]
+pub fn capo_get_config(state: State<'_, AppState>) -> Result<CapoConfig, WireError> {
+    let s = &*state.app.repos().settings;
+    let get = |k: &str| s.get(k).map_err(storage_err);
+    Ok(CapoConfig {
+        url: get(KEY_URL)?,
+        connected: get(KEY_TOKEN)?.is_some(),
+        last_sync: get(KEY_LAST_SYNC)?,
+    })
+}
+
+#[tauri::command]
+pub async fn capo_connect(
+    state: State<'_, AppState>,
+    url: String,
+    token: String,
+) -> Result<CapoSyncReport, WireError> {
+    let src = HttpSource::new(&url, &token).map_err(wire)?;
+    let report = run_sync(
+        &state.app,
+        &*state.app.repos().settings,
+        &src,
+        true,
+        now_ms(),
+    )
+    .await?;
+    // Credentials are saved only once they have been proven to work.
+    let s = &*state.app.repos().settings;
+    let saved = s
+        .set(KEY_URL, url.trim())
+        .and_then(|()| s.set(KEY_TOKEN, token.trim()));
+    if let Err(e) = saved {
+        // Do not leave a cursor that belongs to a server we failed to remember.
+        let _ = s.remove(KEY_LAST_SYNC);
+        return Err(storage_err(e));
+    }
+    Ok(report)
+}
+
+#[tauri::command]
+pub async fn capo_sync(state: State<'_, AppState>) -> Result<CapoSyncReport, WireError> {
+    sync_saved(&state).await
+}
+
+#[tauri::command(async)]
+pub fn capo_disconnect(state: State<'_, AppState>) -> Result<(), WireError> {
+    let s = &*state.app.repos().settings;
+    for k in [KEY_URL, KEY_TOKEN, KEY_LAST_SYNC] {
+        s.remove(k).map_err(storage_err)?;
+    }
+    Ok(())
 }
 
 #[cfg(test)]
@@ -500,5 +656,133 @@ mod tests {
             Err(CapoError::Protocol(m)) => assert!(m.contains("demasiado grande"), "{m}"),
             other => panic!("{other:?}"),
         }
+    }
+
+    // ---- run_sync ----------------------------------------------------------------------------
+
+    use hollyshow_app::{AppService, ClientCtx};
+    use hollyshow_core::Command;
+    use hollyshow_engine::Engine;
+    use hollyshow_songs::DefaultSplitter;
+    use std::sync::Arc;
+
+    fn svc() -> (Arc<AppService>, Repos) {
+        let repos = repos();
+        let app = Arc::new(AppService::new(
+            repos.clone(),
+            Arc::new(Engine::default()),
+            Arc::new(DefaultSplitter),
+        ));
+        (app, repos)
+    }
+
+    #[tokio::test]
+    async fn run_sync_stores_and_records_the_first_server_time() {
+        let (app, repos) = svc();
+        let f = Fake::new(vec![page(
+            vec![cs("1", "A", Some("[G]a"), "published")],
+            None,
+            "2026-01-01T00:00:00Z",
+        )]);
+        let r = run_sync(&app, &*repos.settings, &f, true, 5).await.unwrap();
+        assert_eq!(r.added, 1);
+        assert!(repos.songs.get(&capo_song_id("1")).unwrap().is_some());
+        assert_eq!(
+            repos.settings.get(KEY_LAST_SYNC).unwrap().as_deref(),
+            Some("2026-01-01T00:00:00Z")
+        );
+    }
+
+    #[tokio::test]
+    async fn run_sync_unauthorized_keeps_songs_and_cursor() {
+        let (app, repos) = svc();
+        let f = Fake::new(vec![page(
+            vec![cs("1", "A", Some("[G]a"), "published")],
+            None,
+            "2026-01-01T00:00:00Z",
+        )]);
+        run_sync(&app, &*repos.settings, &f, true, 5).await.unwrap();
+        let f = Fake::new(vec![Err(CapoError::Unauthorized)]);
+        let e = run_sync(&app, &*repos.settings, &f, false, 6)
+            .await
+            .unwrap_err();
+        assert_eq!(e.code, "capo_unauthorized");
+        assert!(repos.songs.get(&capo_song_id("1")).unwrap().is_some());
+        assert_eq!(
+            repos.settings.get(KEY_LAST_SYNC).unwrap().as_deref(),
+            Some("2026-01-01T00:00:00Z")
+        );
+    }
+
+    #[tokio::test]
+    async fn run_sync_network_error_writes_no_cursor() {
+        let (app, repos) = svc();
+        let f = Fake::new(vec![Err(CapoError::Network("down".into()))]);
+        let e = run_sync(&app, &*repos.settings, &f, true, 5)
+            .await
+            .unwrap_err();
+        assert_eq!(e.code, "capo_network");
+        assert_eq!(repos.settings.get(KEY_LAST_SYNC).unwrap(), None);
+    }
+
+    #[tokio::test]
+    async fn run_sync_in_worship_mode_is_locked_and_silent() {
+        let (app, repos) = svc();
+        app.dispatch(
+            &ClientCtx::local_operator(),
+            None,
+            Command::ServiceMode { on: true },
+        );
+        // No pages queued: any request would panic ("unexpected extra request").
+        let f = Fake::new(vec![]);
+        let e = run_sync(&app, &*repos.settings, &f, true, 5)
+            .await
+            .unwrap_err();
+        assert_eq!(e.code, "locked");
+        assert!(f.calls.lock().unwrap().is_empty());
+        assert_eq!(repos.settings.get(KEY_LAST_SYNC).unwrap(), None);
+    }
+
+    #[tokio::test]
+    async fn run_sync_incremental_uses_the_saved_cursor_and_full_ignores_it() {
+        let (app, repos) = svc();
+        repos
+            .settings
+            .set(KEY_LAST_SYNC, "2026-01-01T00:00:00Z")
+            .unwrap();
+        let f = Fake::new(vec![
+            page(vec![], None, "2026-02-01T00:00:00Z"),
+            page(vec![], None, "2026-03-01T00:00:00Z"),
+        ]);
+        run_sync(&app, &*repos.settings, &f, false, 5)
+            .await
+            .unwrap();
+        run_sync(&app, &*repos.settings, &f, true, 5).await.unwrap();
+        let calls = f.calls.lock().unwrap();
+        assert_eq!(calls[0].0.as_deref(), Some("2026-01-01T00:00:00Z"));
+        assert_eq!(calls[1].0, None);
+    }
+
+    #[test]
+    fn config_json_never_carries_the_token() {
+        let v = serde_json::to_value(CapoConfig {
+            url: Some("https://x".into()),
+            connected: true,
+            last_sync: None,
+        })
+        .unwrap();
+        assert!(v.get("token").is_none());
+        assert_eq!(v["connected"], true);
+    }
+
+    #[test]
+    fn missing_credentials_are_not_connected() {
+        let r = repos();
+        assert_eq!(
+            saved_credentials(&*r.settings).unwrap_err().code,
+            "capo_not_connected"
+        );
+        r.settings.set(KEY_URL, "https://x").unwrap();
+        assert!(saved_credentials(&*r.settings).is_err());
     }
 }

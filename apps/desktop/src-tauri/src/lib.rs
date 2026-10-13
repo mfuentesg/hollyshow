@@ -3,8 +3,6 @@
 //! webview. Business rules live in `hollyshow-app`.
 
 mod bibles;
-// wired by the Capo IPC commands
-#[allow(dead_code)]
 mod capo;
 mod commands;
 mod health;
@@ -132,6 +130,10 @@ pub fn run() {
             media::media_list,
             media::media_remove,
             media::media_credits,
+            capo::capo_get_config,
+            capo::capo_connect,
+            capo::capo_sync,
+            capo::capo_disconnect,
             updater::update_check,
             updater::update_download,
             updater::update_status,
@@ -158,6 +160,7 @@ pub fn run() {
                 state.paths.backups.clone(),
             );
             bibles::install_in_background(handle.clone(), state.clone());
+            capo::sync_on_start(state.clone());
             bridge_updates(handle.clone(), state.clone());
             start_remote(state.clone());
             windows::restore_windows(&handle);

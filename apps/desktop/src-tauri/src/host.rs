@@ -22,7 +22,7 @@ fn err(code: &str, message: impl ToString) -> WireError {
     }
 }
 
-fn storage(e: hollyshow_storage_api::StorageError) -> WireError {
+pub(crate) fn storage(e: hollyshow_storage_api::StorageError) -> WireError {
     use hollyshow_storage_api::StorageError as E;
     match e {
         E::NotFound(m) => err("not_found", m),
