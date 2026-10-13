@@ -544,6 +544,32 @@
       "intro": "Funciones opcionales, apagadas por defecto. Si proyectas por cable HDMI no necesitas ninguna.",
       "remote": "Control remoto y congregación",
       "remoteHint": "Permite usar celulares como control, escenario o vista de la congregación por la red Wi-Fi. Al apagarlo se detiene el servidor y se oculta todo lo relacionado."
+    },
+    "capo": {
+      "title": "Capo",
+      "intro": "Importa canciones publicadas desde tu servidor Capo. Las canciones se agregan o actualizan aquí; nunca se elimina nada.",
+      "url": "URL de Capo",
+      "urlHint": "Dirección de tu servidor Capo, p. ej. https://capo.example.com",
+      "token": "Token de acceso",
+      "tokenHint": "Se crea en Capo. Se guarda en este equipo y no se vuelve a mostrar.",
+      "connect": "Conectar",
+      "syncing": "Sincronizando…",
+      "connected": "Conectado",
+      "lastSync": "Última sincronización: {{time}}",
+      "neverSynced": "Aún sin sincronizar",
+      "syncNow": "Sincronizar ahora",
+      "disconnect": "Desconectar",
+      "resultTitle": "Resultado de la sincronización",
+      "summary": "{{added}} agregadas, {{updated}} actualizadas, {{skipped}} omitidas",
+      "failedTitle": "Canciones que no se pudieron importar ({{n}})",
+      "errors": {
+        "unauthorized": "El token no es válido o fue revocado.",
+        "network": "No se pudo contactar con Capo. Revisa la URL y tu conexión.",
+        "protocol": "Capo envió una respuesta inesperada.",
+        "url": "La URL de Capo no es válida.",
+        "notConnected": "Capo no está conectado.",
+        "generic": "Algo salió mal al comunicarse con Capo."
+      }
     }
   },
   "startup": {

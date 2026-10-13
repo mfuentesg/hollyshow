@@ -11,6 +11,7 @@ workspace = true
 
 [dependencies]
 hollyshow-core.workspace = true
+serde.workspace = true
 thiserror.workspace = true
 # Read-only XML tree. DTDs are rejected by default, so entity-expansion bombs cannot occur.
 roxmltree = "0.20"

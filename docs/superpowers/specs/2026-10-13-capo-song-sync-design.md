@@ -1,7 +1,7 @@
 # Capo song sync: design
 
 Date: 2026-10-13
-Status: draft, awaiting review
+Status: implemented (see plan for deviations). Verified by automated tests (cargo, vitest, jest); the manual GUI end-to-end (Tauri window plus a local Capo) has not been performed.
 
 ## Goal
 
@@ -126,12 +126,12 @@ defined in `hollyshow-core` with `#[ts(export)]` and generated with `pnpm gen:ty
 
 ### 2.5 Errors
 
-| Case                     | Behavior                                                                        |
-| ------------------------ | ------------------------------------------------------------------------------- |
-| 401 from Capo            | Report "token invalid or revoked"; keep existing songs; do not retry in a loop. |
-| Network or timeout       | Report offline; keep existing songs; retry at next trigger.                     |
-| Malformed song           | Skip that song, include in report, continue.                                    |
-| Malformed response/paging| Abort the run without updating `last_sync`.                                     |
+| Case                      | Behavior                                                                        |
+| ------------------------- | ------------------------------------------------------------------------------- |
+| 401 from Capo             | Report "token invalid or revoked"; keep existing songs; do not retry in a loop. |
+| Network or timeout        | Report offline; keep existing songs; retry at next trigger.                     |
+| Malformed song            | Skip that song, include in report, continue.                                    |
+| Malformed response/paging | Abort the run without updating `last_sync`.                                     |
 
 ### 2.6 HollyShow tests
 
@@ -153,3 +153,19 @@ so Capo can add fields without breaking it.
 - Token storage mechanism in the desktop shell (keychain vs settings).
 - Mapping Capo's single `content` into HollyShow sections and arrangements, including whether chords are preserved.
 - Whether the work is delivered as two independent PRs (Capo endpoint first, HollyShow importer second).
+
+## Deviations
+
+Mirrors "Deviations from the spec" in `docs/superpowers/plans/2026-10-13-capo-song-sync.md`, plus two notes:
+
+- `proxy.ts` in Capo only matches `/`, `/login`, `/dashboard/*` and the invitation path, so `/api/v1/*` is not intercepted. No `proxy.ts` change was needed.
+- Sync lives in the desktop shell (`apps/desktop/src-tauri/src/capo.rs`), not `crates/app`: `crates/app` has no HTTP client and network features (`bibles.rs`, `media.rs`) already live in the shell. Writes still go through `AppService::write_library_if`, so the locked-mode gate and `library_changed` are unchanged.
+- Capo's song column is `lyrics` (ChordPro text) and visibility is `status`: `draft | published | archived`. HollyShow syncs `published` songs only; the endpoint returns `status` so the client decides.
+- Rate limiting is dropped: tokens are revocable, results are paged and capped at 500, and Capo has no shared limiter to reuse.
+- HollyShow stores the token in the settings table under a `capo.` key and adds that prefix to `is_volatile` so library exports never carry it. No keychain facility exists in the shell.
+- The token management UI (Configuración > API in Capo) is exported by Capo through `features/api-tokens/client.ts` (FBA: consumers import only via `@/features/api-tokens`).
+- The settings key prefix `capo.` is reserved in `is_reserved()` (`host.rs`), so the generic `get_setting`/`set_setting` commands cannot read the token or redirect the URL/cursor.
+- Frontend TypeScript types for the Capo commands are hand-written in `apps/desktop/src/api/host.ts` rather than generated with ts-rs (spec 2.4), consistent with `SongImportResult`.
+- The start-up sync only logs; there is no status line (spec 2.3). The "Última sincronización" time in settings is the only visible signal.
+- Capo's SQL visibility rules (own + team songs, tag visibility, revoked tokens) are verified manually on a scratch Postgres, not by automated SQL tests (spec 1.4).
+- Incremental syncs overlap by 5 minutes: `updated_since` is the stored `capo.last_sync` minus 5 minutes (an unparseable stored value triggers a full sync). Capo's `updated_at` is the transaction start, so a late commit could otherwise be missed. Upserts are idempotent and `updated_since` is inclusive; the cost is some songs re-saved and reported as updated. The stored `last_sync` stays the first page's `server_time`.

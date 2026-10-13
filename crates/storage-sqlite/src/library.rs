@@ -79,13 +79,15 @@ pub struct ImportReport {
 }
 
 /// Settings owned by this machine: the running session, paired devices and the server secrets
-/// (`server.*`), window placement and the image-bank token. They are neither exported (a shared
+/// (`server.*`), window placement, the image-bank token and the Capo connection (`capo.*`: server
+/// URL, personal token, last sync). They are neither exported (a shared
 /// library file must not carry device tokens) nor imported nor wiped by a replace.
 fn is_volatile(key: &str) -> bool {
     key.starts_with("session.")
         || key.starts_with("server.")
         || key.starts_with("windows.")
         || key == "media.openverseToken"
+        || key.starts_with("capo.")
 }
 
 impl Store {

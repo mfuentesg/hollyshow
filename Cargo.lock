@@ -2057,6 +2057,7 @@ dependencies = [
  "hollyshow-storage-sqlite",
  "keepawake",
  "log",
+ "reqwest",
  "rfd",
  "rusqlite",
  "serde",
@@ -2138,6 +2139,7 @@ version = "0.1.0"
 dependencies = [
  "hollyshow-core",
  "roxmltree",
+ "serde",
  "thiserror 2.0.21",
 ]
 
@@ -4039,6 +4041,7 @@ dependencies = [
  "rustls-platform-verifier",
  "serde",
  "serde_json",
+ "serde_urlencoded",
  "sync_wrapper",
  "tokio",
  "tokio-rustls",

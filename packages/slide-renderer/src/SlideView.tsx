@@ -114,7 +114,12 @@ export function SlideView(props: SlideViewProps) {
   const [out, setOut] = useState<{ frame: TextFrameData; token: number } | null>(null);
   const frameId = frame ? `${frame.id}@${theme.id}` : "";
 
+  // The first frame is laid out for the default box (before the element is measured), so fading
+  // out of it on mount would show a stale, oversized copy of the slide.
+  const shownFrameId = useRef(frameId);
   useIsoLayoutEffect(() => {
+    if (shownFrameId.current === frameId) return;
+    shownFrameId.current = frameId;
     const last = prevFrame.current;
     if (animated && last && frame && spec.kind !== "cut" && spec.durationMs > 0) {
       setOut({ frame: last, token: ++tokenRef.current });

@@ -8,14 +8,16 @@ El código manda sobre este documento: si divergen, corrige el documento en el m
 ```
 apps/desktop/            Tauri 2 + React (operador, salida, escenario: una SPA, una ruta por ventana)
   src/                   routes/{Operator,Output,Stage}.tsx, api/tauri.ts (adaptador HollyApi), i18n/
-  src-tauri/             wiring: IPC commands, ventanas, puente motor -> webviews (solo depende de app)
+  src-tauri/             wiring: IPC commands, ventanas, puente motor -> webviews (solo depende de app);
+                         `capo.rs`: cliente HTTP y sincronización de canciones desde Capo
 apps/remote/             SPA móvil (mobile-first); su dist/ se embebe en crates/server (rust-embed)
 crates/core/             dominio PURO: tipos, Command (cable) / EngineCommand (interno), reductor, protocolo
                          de cable, proyección por rol. Solo serde + ts-rs: sin tokio, sin red, sin BD.
 crates/engine/           Engine: dueño del estado, reloj del host, dedupe por (sesión, id), broadcast (tokio)
 crates/storage-api/      traits de repositorio + error. MemoryStore tras la feature `testing`
 crates/storage-sqlite/   implementación SQLite (rusqlite bundled + FTS5) de esos traits
-crates/songs/            SlideSplitter (+ DefaultSplitter), importadores (OpenLyrics, ChordPro, OpenSong, texto)
+crates/songs/            SlideSplitter (+ DefaultSplitter), importadores (OpenLyrics, ChordPro, OpenSong, texto) y el
+                         mapeador puro de Capo (`capo.rs`: `CapoSong` -> `Song`, id `capo:<uuid>`, etiqueta `capo`)
 crates/bible/            parser de referencias, importadores, build_bible_slide (composición del slide bíblico)
 crates/app/              CASOS DE USO: autorización por rol, enriquecimiento de comandos, playlist -> show,
                          consultas, persistencia de sesión, RoleFeed (proyección + lag). Único punto de entrada.
@@ -307,7 +309,28 @@ registra con `app.manage`.
 | `recovery.rs` | Autosave cada 5 s, copia horaria, volcado de la sesión desde el _panic hook_ (en otro hilo con tope de 1,5 s para no bloquearse si el pánico ocurre con el lock del motor tomado)                                                                                                                                                         |
 | `power.rs`    | Evita la suspensión mientras el modo culto está activo (`keepawake`: IOKit / `SetThreadExecutionState` / D-Bus); si la plataforma lo rechaza solo se registra                                                                                                                                                                             |
 | `health.rs`   | CPU/RAM del proceso (`sysinfo`) y fps medidos por la ventana de salida (`report_output_stats`)                                                                                                                                                                                                                                            |
+| `capo.rs`     | Sincronización de canciones desde Capo (ver «Sincronización con Capo» abajo): fuente HTTP con política de URL, `fetch_all`, `store_songs`, `run_sync`, comandos `capo_get_config` / `capo_connect` / `capo_sync` / `capo_disconnect` y sincronización en segundo plano al arrancar                                                        |
 | `updater.rs`  | Actualización estilo VS Code (comprobar a los 30 s y cada 6 h, descargar en segundo plano, instalar al salir si hay culto o salida en vivo)                                                                                                                                                                                               |
+
+**Sincronización con Capo** (`capo.rs` + `crates/songs/src/capo.rs`). El mapeador puro vive en `crates/songs` (sin red ni BD);
+la red y el almacenamiento viven en el shell, no en `crates/app`, porque ahí ya están las funciones de red (`bibles.rs`, `media.rs`).
+
+- **Flujo.** `GET <url>/api/v1/songs` con `Authorization: Bearer <token>`, paginado (200 por página, máx. 500) con cursor
+  y `updated_since` (la `server_time` de la primera página de la última sincronización correcta; `capo_connect` hace una sincronización completa, sin `updated_since`). `fetch_all` pide todas las páginas;
+  `store_songs` guarda solo las canciones con estado `published`. El id local es `capo:<uuid de Capo>` y toda canción lleva la etiqueta `capo`.
+- **Escritura.** Capo gana: la canción local se sobrescribe en cada cambio recibido. **Nunca se borra nada** local.
+  Las escrituras pasan por `AppService::write_library_if`, así que el modo culto las rechaza con `locked` (sin tocar `capo.last_sync`)
+  y se llama a `library_changed`.
+- **Ajustes de la máquina.** `capo.url`, `capo.token` y `capo.last_sync` son volátiles (`is_volatile`): la exportación, la
+  importación y el borrado de la copia de la biblioteca nunca los tocan. El token no se devuelve al webview
+  (`capo_get_config` solo informa si hay conexión) y se guarda en la tabla `settings` en texto plano (no hay llavero del SO). Ojo: las copias de seguridad de la BD (`VACUUM INTO`: diaria e instantáneas horarias en `<datos>/backups`) copian
+  toda la base, `settings` incluida, así que **el token sí está en esas copias**; `is_volatile` solo lo excluye de exportar, importar y reemplazar la biblioteca.
+- **Política de URL.** Se exige `https`, salvo `localhost`/loopback y hosts de red privada; sin credenciales en la URL; sin redirecciones;
+  tiempo límite de 30 s; respuesta limitada a 32 MiB leída en streaming.
+- **Arranque.** `sync_on_start` lanza una sincronización en segundo plano que solo registra (no muestra errores).
+- **`last_sync`** avanza solo tras una ejecución completa y correcta; un 401 conserva todas las canciones locales.
+- **Límite conocido.** La sincronización incremental no ve borrados, salidas de equipo ni cambios solo de etiquetas en Capo;
+  se refrescan al editar la canción o al reconectar / sincronizar completo.
 
 **Monitores (hot-plug).** Tauri no emite evento al conectar o desconectar pantallas: `watch_monitors` consulta cada 1,5 s. Si el
 monitor de una ventana desaparece, **primero** se pone la salida en negro (`SetOutputLayers { blackout: true }`, que el modo culto

@@ -16,6 +16,11 @@ export function createTauriHost(): HostApi {
     deleteSong: (id) => call<void>("deleteSong")({ id }),
     importSongs: (files) =>
       call<Awaited<ReturnType<HostApi["importSongs"]>>>("importSongs")({ files }),
+    capoGetConfig: () => call<Awaited<ReturnType<HostApi["capoGetConfig"]>>>("capoGetConfig")(),
+    capoConnect: (url, token) =>
+      call<Awaited<ReturnType<HostApi["capoConnect"]>>>("capoConnect")({ url, token }),
+    capoSync: () => call<Awaited<ReturnType<HostApi["capoSync"]>>>("capoSync")(),
+    capoDisconnect: () => call<void>("capoDisconnect")(),
     savePlaylist: (playlist) => call<typeof playlist>("savePlaylist")({ playlist }),
     deletePlaylist: (id) => call<void>("deletePlaylist")({ id }),
     saveTheme: (theme) => call<typeof theme>("saveTheme")({ theme }),
