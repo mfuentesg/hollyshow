@@ -164,3 +164,8 @@ Mirrors "Deviations from the spec" in `docs/superpowers/plans/2026-10-13-capo-so
 - Rate limiting is dropped: tokens are revocable, results are paged and capped at 500, and Capo has no shared limiter to reuse.
 - HollyShow stores the token in the settings table under a `capo.` key and adds that prefix to `is_volatile` so library exports never carry it. No keychain facility exists in the shell.
 - The token management UI (Configuración > API in Capo) is exported by Capo through `features/api-tokens/client.ts` (FBA: consumers import only via `@/features/api-tokens`).
+- The settings key prefix `capo.` is reserved in `is_reserved()` (`host.rs`), so the generic `get_setting`/`set_setting` commands cannot read the token or redirect the URL/cursor.
+- Frontend TypeScript types for the Capo commands are hand-written in `apps/desktop/src/api/host.ts` rather than generated with ts-rs (spec 2.4), consistent with `SongImportResult`.
+- The start-up sync only logs; there is no status line (spec 2.3). The "Última sincronización" time in settings is the only visible signal.
+- Capo's SQL visibility rules (own + team songs, tag visibility, revoked tokens) are verified manually on a scratch Postgres, not by automated SQL tests (spec 1.4).
+- Incremental syncs overlap by 5 minutes: `updated_since` is the stored `capo.last_sync` minus 5 minutes (an unparseable stored value triggers a full sync). Capo's `updated_at` is the transaction start, so a late commit could otherwise be missed. Upserts are idempotent and `updated_since` is inclusive; the cost is some songs re-saved and reported as updated. The stored `last_sync` stays the first page's `server_time`.

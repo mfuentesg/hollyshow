@@ -254,6 +254,22 @@ fn wire(e: CapoError) -> WireError {
     }
 }
 
+/// Incremental syncs re-fetch this far behind the stored cursor: Capo stamps `updated_at` with
+/// the transaction start, so a song committed just after the export snapshot can carry a stamp
+/// older than the reported `server_time`. Upserts are idempotent and `updated_since` inclusive.
+const SYNC_OVERLAP_MINUTES: i64 = 5;
+
+/// The `updated_since` for an incremental run, or None (full sync) if the stored cursor is not
+/// a valid RFC 3339 timestamp.
+fn since_with_margin(stored: &str) -> Option<String> {
+    let t = chrono::DateTime::parse_from_rfc3339(stored).ok()?;
+    let t = t.checked_sub_signed(chrono::Duration::minutes(SYNC_OVERLAP_MINUTES))?;
+    Some(
+        t.with_timezone(&chrono::Utc)
+            .to_rfc3339_opts(chrono::SecondsFormat::Millis, true),
+    )
+}
+
 /// One sync: fetch (async, before any lock), then store under the library gate. `capo.last_sync`
 /// moves forward only once the songs are safely stored. Refuses to start in worship mode, before
 /// any network traffic.
@@ -269,9 +285,10 @@ pub async fn run_sync(
         None
     } else {
         let st = settings.clone();
-        blocking(move || st.get(KEY_LAST_SYNC))
+        let stored = blocking(move || st.get(KEY_LAST_SYNC))
             .await?
-            .map_err(storage_err)?
+            .map_err(storage_err)?;
+        stored.as_deref().and_then(since_with_margin)
     };
     let (songs, server_time) = fetch_all(src, since.as_deref()).await.map_err(wire)?;
     let (app, settings) = (app.clone(), settings.clone());
@@ -763,8 +780,40 @@ mod tests {
         run_sync(&app, &repos.settings, &f, false, 5).await.unwrap();
         run_sync(&app, &repos.settings, &f, true, 5).await.unwrap();
         let calls = f.calls.lock().unwrap();
-        assert_eq!(calls[0].0.as_deref(), Some("2026-01-01T00:00:00Z"));
+        // The saved cursor is rewound by the safety margin; a full run sends nothing.
+        assert_eq!(calls[0].0.as_deref(), Some("2025-12-31T23:55:00.000Z"));
         assert_eq!(calls[1].0, None);
+        // The stored cursor is the first page's server_time, unchanged.
+        assert_eq!(
+            repos.settings.get(KEY_LAST_SYNC).unwrap().as_deref(),
+            Some("2026-03-01T00:00:00Z")
+        );
+    }
+
+    #[tokio::test]
+    async fn run_sync_incremental_margin_handles_offsets() {
+        let (app, repos) = svc();
+        repos
+            .settings
+            .set(KEY_LAST_SYNC, "2026-01-01T02:00:00.500+02:00")
+            .unwrap();
+        let f = Fake::new(vec![page(vec![], None, "2026-02-01T00:00:00Z")]);
+        run_sync(&app, &repos.settings, &f, false, 5).await.unwrap();
+        let calls = f.calls.lock().unwrap();
+        assert_eq!(calls[0].0.as_deref(), Some("2025-12-31T23:55:00.500Z"));
+    }
+
+    #[tokio::test]
+    async fn run_sync_unparseable_stored_cursor_falls_back_to_a_full_sync() {
+        let (app, repos) = svc();
+        repos.settings.set(KEY_LAST_SYNC, "garbage").unwrap();
+        let f = Fake::new(vec![page(vec![], None, "2026-02-01T00:00:00Z")]);
+        run_sync(&app, &repos.settings, &f, false, 5).await.unwrap();
+        assert_eq!(f.calls.lock().unwrap()[0].0, None);
+        assert_eq!(
+            repos.settings.get(KEY_LAST_SYNC).unwrap().as_deref(),
+            Some("2026-02-01T00:00:00Z")
+        );
     }
 
     #[test]

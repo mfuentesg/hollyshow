@@ -37,10 +37,13 @@ pub(crate) fn storage(e: hollyshow_storage_api::StorageError) -> WireError {
 
 // ---- settings --------------------------------------------------------------------------------
 
-/// Keys the webview must not touch: session recovery, paired devices and crash detection are
-/// owned by the host.
+/// Keys the webview must not touch: session recovery, paired devices, crash detection and the Capo
+/// credentials/cursor are owned by the host.
 fn is_reserved(key: &str) -> bool {
-    key.starts_with("session.") || key.starts_with("server.") || key.starts_with("windows.")
+    key.starts_with("session.")
+        || key.starts_with("server.")
+        || key.starts_with("windows.")
+        || key.starts_with("capo.")
 }
 
 #[tauri::command(async)]
@@ -393,10 +396,18 @@ mod tests {
             "session.running",
             "server.devices.v1",
             "windows.v1",
+            "capo.token",
+            "capo.url",
+            "capo.last_sync",
         ] {
             assert!(is_reserved(k), "{k}");
         }
-        for k in ["ui.language", "media.openverseToken", "remote.pairingRole"] {
+        for k in [
+            "ui.language",
+            "media.openverseToken",
+            "remote.pairingRole",
+            "capoeira",
+        ] {
             assert!(!is_reserved(k), "{k}");
         }
     }
