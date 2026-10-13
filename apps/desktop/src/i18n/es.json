@@ -538,6 +538,12 @@
       "imported": "Importado: {{songs}} canciones, {{themes}} temas, {{playlists}} servicios.",
       "invalid": "El archivo no es una biblioteca de HollyShow.",
       "reportTable": "Informe de uso"
+    },
+    "features": {
+      "title": "Funciones",
+      "intro": "Funciones opcionales, apagadas por defecto. Si proyectas por cable HDMI no necesitas ninguna.",
+      "remote": "Control remoto y congregación",
+      "remoteHint": "Permite usar celulares como control, escenario o vista de la congregación por la red Wi-Fi. Al apagarlo se detiene el servidor y se oculta todo lo relacionado."
     }
   },
   "startup": {

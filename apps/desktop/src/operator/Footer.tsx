@@ -10,7 +10,7 @@ function pinLabel(pin: string): string {
 /** Health strip: output fps, CPU/RAM, remote URL + PIN and the wall clock. */
 export function Footer() {
   const { t } = useTranslation();
-  const { health, pairing } = useOperator();
+  const { health, pairing, features } = useOperator();
   const now = useNow(1000);
   const clock = new Date(now).toLocaleTimeString(undefined, { hour12: false });
   return (
@@ -28,17 +28,19 @@ export function Footer() {
           })}
         </span>
       )}
-      <span>
-        {pairing?.enabled ? (
-          <>
-            {t("footer.remote")}:{" "}
-            <span className="mono strong">{pairing.url.replace(/^https?:\/\//, "")}</span> · PIN{" "}
-            <span className="mono strong">{pinLabel(pairing.pin)}</span>
-          </>
-        ) : (
-          t("footer.remoteOff")
-        )}
-      </span>
+      {features.remote && (
+        <span>
+          {pairing?.enabled ? (
+            <>
+              {t("footer.remote")}:{" "}
+              <span className="mono strong">{pairing.url.replace(/^https?:\/\//, "")}</span> · PIN{" "}
+              <span className="mono strong">{pinLabel(pairing.pin)}</span>
+            </>
+          ) : (
+            t("footer.remoteOff")
+          )}
+        </span>
+      )}
       <UpdateFooterIndicator />
       <span className="push-right mono strong" aria-label={t("footer.clock")}>
         {clock}

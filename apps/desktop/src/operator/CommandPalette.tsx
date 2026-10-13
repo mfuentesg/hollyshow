@@ -252,12 +252,16 @@ export function CommandPalette({ onClose, onOpenTemplates, onOpenHelp }: Palette
         label: t("palette.goOutputs"),
         run: go("/operator/settings/outputs"),
       },
-      {
-        id: "a:remote",
-        group: "actions",
-        label: t("palette.goRemote"),
-        run: go("/operator/settings/remote"),
-      },
+      ...(op.features.remote
+        ? [
+            {
+              id: "a:remote",
+              group: "actions" as const,
+              label: t("palette.goRemote"),
+              run: go("/operator/settings/remote"),
+            },
+          ]
+        : []),
       {
         id: "a:versions",
         group: "actions",

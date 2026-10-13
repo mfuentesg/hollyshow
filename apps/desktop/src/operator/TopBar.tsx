@@ -75,15 +75,17 @@ export function TopBar() {
             <span className="hs-sr-only">{look.enabled ? t("outputs.on") : t("outputs.off")}</span>
           </button>
         ))}
-        <button
-          type="button"
-          className="hs-pill hs-pill--button"
-          onClick={() => nav("/operator/settings/remote")}
-          title={t("settings.remote.title")}
-        >
-          <IconPhone size={14} />
-          {t("topbar.remotes", { count: connected })}
-        </button>
+        {op.features.remote && (
+          <button
+            type="button"
+            className="hs-pill hs-pill--button"
+            onClick={() => nav("/operator/settings/remote")}
+            title={t("settings.remote.title")}
+          >
+            <IconPhone size={14} />
+            {t("topbar.remotes", { count: connected })}
+          </button>
+        )}
         <button
           type="button"
           className={`hs-pill hs-pill--button${view.serviceMode ? " hs-pill--amber" : ""}`}

@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Ajustes — Funciones</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&amp;family=Geist+Mono:wght@400;600&amp;family=Archivo:wght@600;800&amp;display=swap" rel="stylesheet">
+<style>body{margin:0;background:#0F1115}</style>
+</helmet>
+<div style="min-height: 900px; background: #0F1115; color: #E8EAF0; font-family: 'Geist', system-ui, sans-serif; display: grid; grid-template-columns: 260px 1fr">
+  <aside style="padding: 24px 16px; border-right: 1px solid #2A2F3A; background: #12151B; display: flex; flex-direction: column; gap: 4px">
+    <h2 style="margin: 0 0 12px 8px; font-size: 12px; letter-spacing: 1px; text-transform: uppercase; color: #9AA3B2">Ajustes</h2>
+    <span style="padding: 10px 12px; border-radius: 8px; color: #9AA3B2">Salidas</span>
+    <span style="padding: 10px 12px; border-radius: 8px; color: #9AA3B2">Biblia</span>
+    <span style="padding: 10px 12px; border-radius: 8px; color: #9AA3B2">Biblioteca</span>
+    <span style="padding: 10px 12px; border-radius: 8px; color: #9AA3B2">Idioma</span>
+    <span style="padding: 10px 12px; border-radius: 8px; background: #3A2C10; color: #FFD27A; font-weight: 600">Funciones</span>
+    <span style="padding: 10px 12px; border-radius: 8px; color: #9AA3B2">Actualizaciones</span>
+  </aside>
+  <main style="padding: 40px 56px; display: flex; flex-direction: column; gap: 24px">
+    <header>
+      <h1 style="margin: 0 0 8px; font-size: 24px; font-weight: 600; letter-spacing: -0.02em">Funciones</h1>
+      <p style="margin: 0; color: #9AA3B2; max-width: 60ch; line-height: 1.5">Funciones opcionales, apagadas por defecto. Si proyectas por cable HDMI no necesitas ninguna.</p>
+    </header>
+    <section style="display: grid; gap: 8px; max-width: 560px; padding: 20px 24px; border: 1px solid #2A2F3A; border-radius: 12px; background: #171A21; box-shadow: 0 10px 24px -14px rgba(5,7,12,.7), inset 0 1px 0 rgba(255,255,255,.04)">
+      <div style="display: flex; align-items: center; justify-content: space-between; gap: 16px">
+        <span style="font-weight: 600">Control remoto y congregación</span>
+        <span role="switch" aria-checked="false" style="width: 44px; height: 26px; border-radius: 999px; background: #2A2F3A; position: relative"><span style="position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: #9AA3B2"></span></span>
+      </div>
+      <p style="margin: 0; font-size: 14px; color: #9AA3B2; line-height: 1.5; max-width: 60ch">Permite usar celulares como control, escenario o vista de la congregación por la red Wi-Fi. Al apagarlo se detiene el servidor y se oculta todo lo relacionado.</p>
+    </section>
+    <p style="margin: 0; font-size: 13px; color: #9AA3B2; max-width: 60ch">Al activarlo aparecen: la pestaña «Remoto» en Ajustes, el indicador de dispositivos en la barra superior y la dirección con PIN en el pie.</p>
+  </main>
+</div>
+</x-dc>
+</body>
+</html>

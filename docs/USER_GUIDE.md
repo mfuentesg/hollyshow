@@ -25,7 +25,7 @@ HollyShow proyecta letras, versículos y medios durante el culto, y se controla 
 ## 4. Emparejar el celular (control remoto) con QR
 
 1. Conecta el computador y el celular a la **misma red Wi-Fi**.
-2. En HollyShow abre Remoto > «Emparejar dispositivo» y elige el rol (operador, pastor, músico o congregación).
+2. En HollyShow abre Ajustes > Funciones > «Control remoto y congregación» (apagado por defecto) y luego Remoto > «Emparejar dispositivo» y elige el rol (operador, pastor, músico o congregación).
 3. Escanea el código QR con la cámara del celular: se abre la página del remoto en el navegador. No hay que instalar nada.
 4. Cada PIN y cada QR **sirve una sola vez** (el primer celular que se empareje lo consume, por PIN o por QR) y **caduca a los 2 minutos** (puedes cambiarlo entre 1 y 10 minutos en Ajustes > Remoto > «Validez del PIN y del QR»). La pantalla muestra la cuenta atrás y el botón **«Generar nuevo»**; genera un código para cada dispositivo.
 5. Si un dispositivo falla 5 veces el PIN, queda **bloqueado 5 minutos** (aunque luego acierte). Espera o empareja desde otro celular.

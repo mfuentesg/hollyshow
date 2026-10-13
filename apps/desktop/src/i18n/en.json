@@ -538,6 +538,12 @@
       "imported": "Imported: {{songs}} songs, {{themes}} themes, {{playlists}} services.",
       "invalid": "The file is not a HollyShow library.",
       "reportTable": "Usage report table"
+    },
+    "features": {
+      "title": "Features",
+      "intro": "Optional features, off by default. If you project over an HDMI cable you need none of them.",
+      "remote": "Remote control and congregation",
+      "remoteHint": "Lets phones act as remote, stage display or congregation view over Wi-Fi. Turning it off stops the server and hides everything related."
     }
   },
   "startup": {
