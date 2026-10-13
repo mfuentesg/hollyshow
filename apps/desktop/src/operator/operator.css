@@ -1632,3 +1632,19 @@ button.picklist__row:hover {
   padding-top: 14px;
   border-top: 1px solid color-mix(in srgb, var(--hs-border) 60%, transparent);
 }
+
+/* Settings forms: fields keep a readable width instead of stretching to the page. */
+.settings-main .hs-select,
+.settings-main .hs-input {
+  max-width: 440px;
+}
+.settings-main .hs-field,
+.settings-main .stack > .muted.small {
+  max-width: 640px;
+}
+.pairing {
+  max-width: 600px;
+}
+.settings-main .hs-switch {
+  max-width: 640px;
+}
