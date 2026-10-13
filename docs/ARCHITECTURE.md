@@ -323,7 +323,8 @@ la red y el almacenamiento viven en el shell, no en `crates/app`, porque ahí ya
   y se llama a `library_changed`.
 - **Ajustes de la máquina.** `capo.url`, `capo.token` y `capo.last_sync` son volátiles (`is_volatile`): la exportación, la
   importación y el borrado de la copia de la biblioteca nunca los tocan. El token no se devuelve al webview
-  (`capo_get_config` solo informa si hay conexión) y se guarda en la tabla `settings` en texto plano (no hay llavero del SO).
+  (`capo_get_config` solo informa si hay conexión) y se guarda en la tabla `settings` en texto plano (no hay llavero del SO). Ojo: las copias de seguridad de la BD (`VACUUM INTO`: diaria e instantáneas horarias en `<datos>/backups`) copian
+  toda la base, `settings` incluida, así que **el token sí está en esas copias**; `is_volatile` solo lo excluye de exportar, importar y reemplazar la biblioteca.
 - **Política de URL.** Se exige `https`, salvo `localhost`/loopback y hosts de red privada; sin credenciales en la URL; sin redirecciones;
   tiempo límite de 30 s; respuesta limitada a 32 MiB leída en streaming.
 - **Arranque.** `sync_on_start` lanza una sincronización en segundo plano que solo registra (no muestra errores).

@@ -50,7 +50,7 @@ Por defecto el remoto usa HTTP sin cifrar, adecuado solo para una red Wi-Fi de c
 
 Si usas Capo para mantener tu repertorio, HollyShow puede traer esas canciones a la biblioteca local para buscarlas, ponerlas en listas y usarlas sin internet durante el culto.
 
-1. **Crea un token en Capo:** entra a Capo, ve a Ajustes > API y crea un token personal. Cópialo en el momento: solo se muestra una vez.
+1. **Crea un token en Capo:** entra a Capo, abre Configuración, elige la pestaña «API» (Tokens de API), escribe un nombre y pulsa «Crear token». Cópialo en el momento: solo se muestra una vez.
 2. **Conecta HollyShow:** abre Ajustes > Capo, escribe la **URL de Capo** (por ejemplo `https://capo.example.com`) y pega el **Token de acceso**; pulsa «Conectar». Al terminar verás cuántas canciones se agregaron, actualizaron u omitieron, y cuáles no se pudieron importar.
 3. **Sincronizar ahora:** pulsa el botón cuando quieras traer los cambios. HollyShow también sincroniza solo, en segundo plano, cada vez que arranca.
 4. **Desconectar:** borra la URL y el token de este equipo. Las canciones ya importadas se conservan.
@@ -65,7 +65,7 @@ Si usas Capo para mantener tu repertorio, HollyShow puede traer esas canciones a
 **Limitaciones**
 
 - La sincronización de cada arranque solo trae lo que cambió. No detecta borrados, salidas de un equipo ni cambios solo de etiquetas hechos en Capo; editar la canción en Capo o desconectar y volver a conectar (sincronización completa) lo actualiza.
-- El token se guarda en este equipo, en la base de datos local, **en texto plano** (no se usa el llavero del sistema). No aparece en las copias de seguridad ni en la exportación de la biblioteca, pero protege el equipo y revoca el token en Capo si se pierde.
+- El token se guarda en este equipo, en la base de datos local, **en texto plano** (no se usa el llavero del sistema). No se incluye en la exportación ni en la importación de la biblioteca, pero **sí queda dentro de las copias de seguridad automáticas** (diarias y horarias, carpeta `backups` del directorio de datos de HollyShow), porque son copias completas de la base de datos: trátalas como datos sensibles. Protege el equipo y revoca el token en Capo si se pierde.
 - Por seguridad, la URL debe ser `https://` (se admite `http://` solo para `localhost` o una red privada), sin usuario ni contraseña en la dirección, y no se siguen redirecciones.
 - **Modo culto:** mientras está activo no se puede sincronizar (aparece un aviso de bloqueo); desactívalo y vuelve a intentarlo.
 - Si ves «El token no es válido o fue revocado», crea un token nuevo en Capo y vuelve a conectar; tus canciones locales no se tocan.

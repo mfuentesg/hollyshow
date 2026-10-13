@@ -1,7 +1,7 @@
 # Capo song sync: design
 
 Date: 2026-10-13
-Status: implemented (see plan for deviations)
+Status: implemented (see plan for deviations). Verified by automated tests (cargo, vitest, jest); the manual GUI end-to-end (Tauri window plus a local Capo) has not been performed.
 
 ## Goal
 
@@ -163,5 +163,4 @@ Mirrors "Deviations from the spec" in `docs/superpowers/plans/2026-10-13-capo-so
 - Capo's song column is `lyrics` (ChordPro text) and visibility is `status`: `draft | published | archived`. HollyShow syncs `published` songs only; the endpoint returns `status` so the client decides.
 - Rate limiting is dropped: tokens are revocable, results are paged and capped at 500, and Capo has no shared limiter to reuse.
 - HollyShow stores the token in the settings table under a `capo.` key and adds that prefix to `is_volatile` so library exports never carry it. No keychain facility exists in the shell.
-- The token management UI is exported by Capo through `features/api-tokens/client.ts` (FBA: consumers import only via `@/features/api-tokens`).
-- The sync is part of the desktop shell, not `crates/app` (see above); `crates/songs` holds only the pure mapper.
+- The token management UI (Configuración > API in Capo) is exported by Capo through `features/api-tokens/client.ts` (FBA: consumers import only via `@/features/api-tokens`).
