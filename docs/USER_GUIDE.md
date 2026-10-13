@@ -46,13 +46,37 @@ Por defecto el remoto usa HTTP sin cifrar, adecuado solo para una red Wi-Fi de c
 - **Informe CCLI:** en Ajustes > Biblioteca e informes elige el rango de fechas y pulsa «Generar informe». Cada canción se cuenta una vez por sesión de presentación (no al cambiar de diapositiva ni al volver a ella en 30 minutos). Puedes copiar o descargar el CSV con título, autor, número CCLI, veces y última vez. El registro de uso sobrevive a los reinicios de la app.
 - **Enlaces externos** (notas de versión, créditos de imágenes, licencias): se abren en el navegador del sistema, nunca dentro de la app, y solo si son `https://`.
 
-## 6. Avisos del firewall
+## 6. Sincronizar con Capo
+
+Si usas Capo para mantener tu repertorio, HollyShow puede traer esas canciones a la biblioteca local para buscarlas, ponerlas en listas y usarlas sin internet durante el culto.
+
+1. **Crea un token en Capo:** entra a Capo, ve a Ajustes > API y crea un token personal. Cópialo en el momento: solo se muestra una vez.
+2. **Conecta HollyShow:** abre Ajustes > Capo, escribe la **URL de Capo** (por ejemplo `https://capo.example.com`) y pega el **Token de acceso**; pulsa «Conectar». Al terminar verás cuántas canciones se agregaron, actualizaron u omitieron, y cuáles no se pudieron importar.
+3. **Sincronizar ahora:** pulsa el botón cuando quieras traer los cambios. HollyShow también sincroniza solo, en segundo plano, cada vez que arranca.
+4. **Desconectar:** borra la URL y el token de este equipo. Las canciones ya importadas se conservan.
+
+**Qué se sincroniza**
+
+- Las canciones **publicadas** que el dueño del token puede ver en Capo: las suyas y las de sus equipos. Las canciones en borrador o archivadas se omiten.
+- Cada canción llega con su letra y acordes y con la etiqueta `capo`.
+- **Capo manda:** si editas en HollyShow una canción que vino de Capo, la próxima vez que cambie en Capo se sobrescribirá. Haz tus cambios en Capo para que no se pierdan.
+- **Nunca se borra nada** en HollyShow: si archivas o eliminas una canción en Capo, o sales de un equipo, la copia local se queda (solo deja de actualizarse).
+
+**Limitaciones**
+
+- La sincronización de cada arranque solo trae lo que cambió. No detecta borrados, salidas de un equipo ni cambios solo de etiquetas hechos en Capo; editar la canción en Capo o desconectar y volver a conectar (sincronización completa) lo actualiza.
+- El token se guarda en este equipo, en la base de datos local, **en texto plano** (no se usa el llavero del sistema). No aparece en las copias de seguridad ni en la exportación de la biblioteca, pero protege el equipo y revoca el token en Capo si se pierde.
+- Por seguridad, la URL debe ser `https://` (se admite `http://` solo para `localhost` o una red privada), sin usuario ni contraseña en la dirección, y no se siguen redirecciones.
+- **Modo culto:** mientras está activo no se puede sincronizar (aparece un aviso de bloqueo); desactívalo y vuelve a intentarlo.
+- Si ves «El token no es válido o fue revocado», crea un token nuevo en Capo y vuelve a conectar; tus canciones locales no se tocan.
+
+## 7. Avisos del firewall
 
 - **Windows:** al primer inicio aparece «Windows Defender Firewall ha bloqueado algunas características». Marca **Redes privadas** y pulsa «Permitir acceso». Si la red de la iglesia está como «Pública», cámbiala a «Privada» o crea la regla en Seguridad de Windows > Firewall.
 - **macOS:** aparece «¿Quieres que la aplicación HollyShow acepte conexiones de red entrantes?». Pulsa **Permitir**. Si lo negaste, ve a Ajustes del Sistema > Red > Firewall > Opciones y permite HollyShow.
 - **Linux:** si usas `ufw`, permite el puerto que muestra Remoto > Diagnóstico (`sudo ufw allow <puerto>/tcp`).
 
-## 7. Solución de problemas
+## 8. Solución de problemas
 
 **El celular no abre la página o se desconecta**
 

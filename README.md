@@ -10,6 +10,7 @@ con control remoto desde el móvil por la red local. Hecha con Tauri 2, React y 
 - Orden del culto con plantillas, modo culto (bloquea cierres accidentales), temporizadores y edición en vivo.
 - Varias salidas (proyector, escenario) y temas configurables; paleta de comandos con Ctrl/Cmd+K.
 - Control remoto web para móvil con emparejamiento por PIN/QR de un solo uso (caduca en minutos) y HTTPS opcional con certificado autofirmado; desactivado por defecto.
+- Sincronización opcional de canciones desde Capo (Ajustes > Capo): se importan por token, Capo manda y nunca se borra nada.
 - Informe de uso de canciones para CCLI (Ajustes > Biblioteca e informes), exportable a CSV.
 - Copias de seguridad automáticas, exportación e importación de la biblioteca, interfaz en español (inglés secundario).
 

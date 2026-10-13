@@ -47,42 +47,44 @@ Create a branch first: `cd ~/code/capo && git switch -c feat/api-tokens-songs-ex
 ### Task 1: Token utilities
 
 **Files:**
+
 - Create: `features/api-tokens/lib/token.ts`
 - Create: `features/api-tokens/index.ts`
 - Test: `features/api-tokens/__tests__/token.test.ts`
 
 **Interfaces:**
+
 - Produces: `generateToken(): { token: string; hash: string }`, `hashToken(token: string): string`, `parseBearer(header: string | null): string | null`, `TOKEN_PREFIX = "capo_"`.
 
 - [ ] **Step 1: Write the failing test**
 
 ```ts
 // features/api-tokens/__tests__/token.test.ts
-import { generateToken, hashToken, parseBearer, TOKEN_PREFIX } from "../lib/token"
+import { generateToken, hashToken, parseBearer, TOKEN_PREFIX } from "../lib/token";
 
 describe("token utilities", () => {
   it("generates a prefixed token whose hash is the sha256 hex of the token", () => {
-    const { token, hash } = generateToken()
-    expect(token.startsWith(TOKEN_PREFIX)).toBe(true)
-    expect(token.length).toBeGreaterThan(TOKEN_PREFIX.length + 40)
-    expect(hash).toMatch(/^[0-9a-f]{64}$/)
-    expect(hashToken(token)).toBe(hash)
-  })
+    const { token, hash } = generateToken();
+    expect(token.startsWith(TOKEN_PREFIX)).toBe(true);
+    expect(token.length).toBeGreaterThan(TOKEN_PREFIX.length + 40);
+    expect(hash).toMatch(/^[0-9a-f]{64}$/);
+    expect(hashToken(token)).toBe(hash);
+  });
 
   it("never repeats", () => {
-    expect(generateToken().token).not.toBe(generateToken().token)
-  })
+    expect(generateToken().token).not.toBe(generateToken().token);
+  });
 
   it("parses a bearer header", () => {
-    expect(parseBearer("Bearer capo_abc")).toBe("capo_abc")
-    expect(parseBearer("bearer capo_abc")).toBe("capo_abc")
-  })
+    expect(parseBearer("Bearer capo_abc")).toBe("capo_abc");
+    expect(parseBearer("bearer capo_abc")).toBe("capo_abc");
+  });
 
   it.each([null, "", "Bearer", "Bearer ", "Basic abc", "capo_abc", "Bearer a b"])(
     "rejects %p",
-    (h) => expect(parseBearer(h)).toBeNull()
-  )
-})
+    (h) => expect(parseBearer(h)).toBeNull(),
+  );
+});
 ```
 
 - [ ] **Step 2: Run it to verify it fails**
@@ -94,29 +96,29 @@ Expected: FAIL, "Cannot find module '../lib/token'".
 
 ```ts
 // features/api-tokens/lib/token.ts
-import { createHash, randomBytes } from "node:crypto"
+import { createHash, randomBytes } from "node:crypto";
 
-export const TOKEN_PREFIX = "capo_"
+export const TOKEN_PREFIX = "capo_";
 
 export function hashToken(token: string): string {
-  return createHash("sha256").update(token).digest("hex")
+  return createHash("sha256").update(token).digest("hex");
 }
 
 export function generateToken(): { token: string; hash: string } {
-  const token = TOKEN_PREFIX + randomBytes(32).toString("base64url")
-  return { token, hash: hashToken(token) }
+  const token = TOKEN_PREFIX + randomBytes(32).toString("base64url");
+  return { token, hash: hashToken(token) };
 }
 
 export function parseBearer(header: string | null): string | null {
-  if (!header) return null
-  const match = /^Bearer ([^\s]+)$/i.exec(header.trim())
-  return match ? match[1] : null
+  if (!header) return null;
+  const match = /^Bearer ([^\s]+)$/i.exec(header.trim());
+  return match ? match[1] : null;
 }
 ```
 
 ```ts
 // features/api-tokens/index.ts
-export { generateToken, hashToken, parseBearer, TOKEN_PREFIX } from "./lib/token"
+export { generateToken, hashToken, parseBearer, TOKEN_PREFIX } from "./lib/token";
 ```
 
 - [ ] **Step 4: Run it to verify it passes**
@@ -136,10 +138,12 @@ Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>"
 ### Task 2: Migration (table and export function)
 
 **Files:**
+
 - Create: `supabase/migrations/20261013120000_api_tokens_and_songs_export.sql`
 - Modify: `lib/supabase/database.types.ts` (regenerated)
 
 **Interfaces:**
+
 - Produces: table `api_tokens`; RPC `export_songs_for_token(p_token_hash text, p_since timestamptz, p_after_updated timestamptz, p_after_id uuid, p_limit int)` returning rows `{ id uuid, title text, artist text, key text, bpm int, lyrics text, status text, tags text[], updated_at timestamptz, valid boolean }`. When the hash is unknown or revoked it returns exactly one row with `valid = false` and the other columns null; otherwise it returns only valid rows (`valid = true`).
 
 - [ ] **Step 1: Write the migration**
@@ -255,18 +259,34 @@ Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>"
 ### Task 3: `GET /api/v1/songs`
 
 **Files:**
+
 - Create: `app/api/v1/songs/route.ts`
 - Create: `features/api-tokens/lib/cursor.ts` (+ export from `index.ts`)
 - Test: `app/api/v1/songs/__tests__/route.test.ts`, `features/api-tokens/__tests__/cursor.test.ts`
 
 **Interfaces:**
+
 - Consumes: `parseBearer`, `hashToken` (Task 1); RPC `export_songs_for_token` (Task 2).
 - Produces: HTTP contract (also consumed by HollyShow Task 6):
 
 ```json
-{ "songs": [ { "id": "uuid", "title": "…", "artist": "…|null", "key": "…|null", "bpm": 120,
-               "lyrics": "…|null", "status": "published", "tags": ["…"], "updated_at": "ISO" } ],
-  "next_cursor": "opaque|null", "server_time": "ISO" }
+{
+  "songs": [
+    {
+      "id": "uuid",
+      "title": "…",
+      "artist": "…|null",
+      "key": "…|null",
+      "bpm": 120,
+      "lyrics": "…|null",
+      "status": "published",
+      "tags": ["…"],
+      "updated_at": "ISO"
+    }
+  ],
+  "next_cursor": "opaque|null",
+  "server_time": "ISO"
+}
 ```
 
 The route uses an anonymous Supabase client (no cookies): `createClient` from `@supabase/supabase-js` with `env.required.supabaseUrl` / `supabasePublishableKey`.
@@ -275,39 +295,45 @@ The route uses an anonymous Supabase client (no cookies): `createClient` from `@
 
 ```ts
 // features/api-tokens/__tests__/cursor.test.ts
-import { decodeCursor, encodeCursor } from "../lib/cursor"
+import { decodeCursor, encodeCursor } from "../lib/cursor";
 
 describe("cursor", () => {
   it("round-trips", () => {
-    const c = { updatedAt: "2026-01-02T03:04:05.000Z", id: "11111111-1111-1111-1111-111111111111" }
-    expect(decodeCursor(encodeCursor(c))).toEqual(c)
-  })
-  it.each(["", "not-base64!!", Buffer.from("{}").toString("base64url"),
-           Buffer.from('{"updatedAt":"x","id":"y"}').toString("base64url")])(
-    "rejects %p", (raw) => expect(decodeCursor(raw)).toBeNull())
-})
+    const c = { updatedAt: "2026-01-02T03:04:05.000Z", id: "11111111-1111-1111-1111-111111111111" };
+    expect(decodeCursor(encodeCursor(c))).toEqual(c);
+  });
+  it.each([
+    "",
+    "not-base64!!",
+    Buffer.from("{}").toString("base64url"),
+    Buffer.from('{"updatedAt":"x","id":"y"}').toString("base64url"),
+  ])("rejects %p", (raw) => expect(decodeCursor(raw)).toBeNull());
+});
 ```
 
 - [ ] **Step 2: Run it to verify it fails**, then implement:
 
 ```ts
 // features/api-tokens/lib/cursor.ts
-export interface SongCursor { updatedAt: string; id: string }
+export interface SongCursor {
+  updatedAt: string;
+  id: string;
+}
 
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export function encodeCursor(c: SongCursor): string {
-  return Buffer.from(JSON.stringify(c)).toString("base64url")
+  return Buffer.from(JSON.stringify(c)).toString("base64url");
 }
 
 export function decodeCursor(raw: string): SongCursor | null {
   try {
-    const v = JSON.parse(Buffer.from(raw, "base64url").toString("utf8"))
-    if (typeof v?.updatedAt !== "string" || Number.isNaN(Date.parse(v.updatedAt))) return null
-    if (typeof v?.id !== "string" || !UUID.test(v.id)) return null
-    return { updatedAt: v.updatedAt, id: v.id }
+    const v = JSON.parse(Buffer.from(raw, "base64url").toString("utf8"));
+    if (typeof v?.updatedAt !== "string" || Number.isNaN(Date.parse(v.updatedAt))) return null;
+    if (typeof v?.id !== "string" || !UUID.test(v.id)) return null;
+    return { updatedAt: v.updatedAt, id: v.id };
   } catch {
-    return null
+    return null;
   }
 }
 ```
@@ -319,154 +345,161 @@ Add `export { encodeCursor, decodeCursor } from "./lib/cursor"` and `export type
 ```ts
 // app/api/v1/songs/__tests__/route.test.ts
 /** @jest-environment node */
-import { GET } from "../route"
+import { GET } from "../route";
 
-const rpc = jest.fn()
-jest.mock("@supabase/supabase-js", () => ({ createClient: () => ({ rpc }) }))
+const rpc = jest.fn();
+jest.mock("@supabase/supabase-js", () => ({ createClient: () => ({ rpc }) }));
 jest.mock("@/lib/env", () => ({
-  env: { required: { supabaseUrl: "http://x", supabasePublishableKey: "k" }, optional: {} }
-}))
+  env: { required: { supabaseUrl: "http://x", supabasePublishableKey: "k" }, optional: {} },
+}));
 
 const req = (qs = "", auth: string | null = "Bearer capo_tok") =>
   new Request(`http://localhost/api/v1/songs${qs}`, {
-    headers: auth ? { authorization: auth } : {}
-  })
+    headers: auth ? { authorization: auth } : {},
+  });
 
 const row = (n: number) => ({
-  id: `00000000-0000-0000-0000-00000000000${n}`, title: `T${n}`, artist: null, key: "G",
-  bpm: 100, lyrics: "[G]la", status: "published", tags: [], updated_at: `2026-01-0${n}T00:00:00Z`,
-  valid: true
-})
+  id: `00000000-0000-0000-0000-00000000000${n}`,
+  title: `T${n}`,
+  artist: null,
+  key: "G",
+  bpm: 100,
+  lyrics: "[G]la",
+  status: "published",
+  tags: [],
+  updated_at: `2026-01-0${n}T00:00:00Z`,
+  valid: true,
+});
 
-beforeEach(() => rpc.mockReset())
+beforeEach(() => rpc.mockReset());
 
 describe("GET /api/v1/songs", () => {
   it("401 without a bearer header", async () => {
-    const res = await GET(req("", null))
-    expect(res.status).toBe(401)
-    expect(await res.json()).toEqual({ error: "unauthorized" })
-    expect(rpc).not.toHaveBeenCalled()
-  })
+    const res = await GET(req("", null));
+    expect(res.status).toBe(401);
+    expect(await res.json()).toEqual({ error: "unauthorized" });
+    expect(rpc).not.toHaveBeenCalled();
+  });
 
   it("401 with the same body for an unknown or revoked token", async () => {
-    rpc.mockResolvedValue({ data: [{ valid: false }], error: null })
-    const res = await GET(req())
-    expect(res.status).toBe(401)
-    expect(await res.json()).toEqual({ error: "unauthorized" })
-  })
+    rpc.mockResolvedValue({ data: [{ valid: false }], error: null });
+    const res = await GET(req());
+    expect(res.status).toBe(401);
+    expect(await res.json()).toEqual({ error: "unauthorized" });
+  });
 
   it("hashes the token before calling the database", async () => {
-    rpc.mockResolvedValue({ data: [], error: null })
-    await GET(req())
-    const args = rpc.mock.calls[0][1]
-    expect(args.p_token_hash).toMatch(/^[0-9a-f]{64}$/)
-    expect(JSON.stringify(args)).not.toContain("capo_tok")
-  })
+    rpc.mockResolvedValue({ data: [], error: null });
+    await GET(req());
+    const args = rpc.mock.calls[0][1];
+    expect(args.p_token_hash).toMatch(/^[0-9a-f]{64}$/);
+    expect(JSON.stringify(args)).not.toContain("capo_tok");
+  });
 
   it("returns songs, server_time and a null cursor on the last page", async () => {
-    rpc.mockResolvedValue({ data: [row(1), row(2)], error: null })
-    const body = await (await GET(req("?limit=5"))).json()
-    expect(body.songs.map((s: { id: string }) => s.id)).toHaveLength(2)
-    expect(body.songs[0]).not.toHaveProperty("valid")
-    expect(body.next_cursor).toBeNull()
-    expect(Date.parse(body.server_time)).not.toBeNaN()
-  })
+    rpc.mockResolvedValue({ data: [row(1), row(2)], error: null });
+    const body = await (await GET(req("?limit=5"))).json();
+    expect(body.songs.map((s: { id: string }) => s.id)).toHaveLength(2);
+    expect(body.songs[0]).not.toHaveProperty("valid");
+    expect(body.next_cursor).toBeNull();
+    expect(Date.parse(body.server_time)).not.toBeNaN();
+  });
 
   it("returns a cursor when the page is full and passes it back", async () => {
-    rpc.mockResolvedValue({ data: [row(1), row(2)], error: null })
-    const first = await (await GET(req("?limit=2"))).json()
-    expect(first.next_cursor).toEqual(expect.any(String))
-    rpc.mockResolvedValue({ data: [], error: null })
-    await GET(req(`?limit=2&cursor=${first.next_cursor}`))
-    expect(rpc.mock.calls[1][1].p_after_id).toBe(row(2).id)
-    expect(rpc.mock.calls[1][1].p_after_updated).toBe(row(2).updated_at)
-  })
+    rpc.mockResolvedValue({ data: [row(1), row(2)], error: null });
+    const first = await (await GET(req("?limit=2"))).json();
+    expect(first.next_cursor).toEqual(expect.any(String));
+    rpc.mockResolvedValue({ data: [], error: null });
+    await GET(req(`?limit=2&cursor=${first.next_cursor}`));
+    expect(rpc.mock.calls[1][1].p_after_id).toBe(row(2).id);
+    expect(rpc.mock.calls[1][1].p_after_updated).toBe(row(2).updated_at);
+  });
 
   it("400 for a bad cursor, bad updated_since or bad limit", async () => {
     for (const qs of ["?cursor=zzz", "?updated_since=nope", "?limit=0", "?limit=abc"]) {
-      expect((await GET(req(qs))).status).toBe(400)
+      expect((await GET(req(qs))).status).toBe(400);
     }
-  })
+  });
 
   it("clamps limit to 500", async () => {
-    rpc.mockResolvedValue({ data: [], error: null })
-    await GET(req("?limit=9999"))
-    expect(rpc.mock.calls[0][1].p_limit).toBe(500)
-  })
+    rpc.mockResolvedValue({ data: [], error: null });
+    await GET(req("?limit=9999"));
+    expect(rpc.mock.calls[0][1].p_limit).toBe(500);
+  });
 
   it("500 with a generic body when the database fails", async () => {
-    rpc.mockResolvedValue({ data: null, error: { message: "boom" } })
-    const res = await GET(req())
-    expect(res.status).toBe(500)
-    expect(await res.json()).toEqual({ error: "internal" })
-  })
-})
+    rpc.mockResolvedValue({ data: null, error: { message: "boom" } });
+    const res = await GET(req());
+    expect(res.status).toBe(500);
+    expect(await res.json()).toEqual({ error: "internal" });
+  });
+});
 ```
 
 - [ ] **Step 4: Run it to verify it fails** (`Cannot find module '../route'`), then implement:
 
 ```ts
 // app/api/v1/songs/route.ts
-import { createClient } from "@supabase/supabase-js"
-import { NextResponse } from "next/server"
-import { env } from "@/lib/env"
-import { decodeCursor, encodeCursor, hashToken, parseBearer } from "@/features/api-tokens"
+import { createClient } from "@supabase/supabase-js";
+import { NextResponse } from "next/server";
+import { env } from "@/lib/env";
+import { decodeCursor, encodeCursor, hashToken, parseBearer } from "@/features/api-tokens";
 
-const DEFAULT_LIMIT = 200
-const MAX_LIMIT = 500
-const unauthorized = () => NextResponse.json({ error: "unauthorized" }, { status: 401 })
-const badRequest = (msg: string) => NextResponse.json({ error: msg }, { status: 400 })
+const DEFAULT_LIMIT = 200;
+const MAX_LIMIT = 500;
+const unauthorized = () => NextResponse.json({ error: "unauthorized" }, { status: 401 });
+const badRequest = (msg: string) => NextResponse.json({ error: msg }, { status: 400 });
 
 export async function GET(request: Request) {
-  const token = parseBearer(request.headers.get("authorization"))
-  if (!token) return unauthorized()
+  const token = parseBearer(request.headers.get("authorization"));
+  if (!token) return unauthorized();
 
-  const url = new URL(request.url)
-  const rawLimit = url.searchParams.get("limit")
-  let limit = DEFAULT_LIMIT
+  const url = new URL(request.url);
+  const rawLimit = url.searchParams.get("limit");
+  let limit = DEFAULT_LIMIT;
   if (rawLimit !== null) {
-    limit = Number(rawLimit)
-    if (!Number.isInteger(limit) || limit < 1) return badRequest("invalid_limit")
-    limit = Math.min(limit, MAX_LIMIT)
+    limit = Number(rawLimit);
+    if (!Number.isInteger(limit) || limit < 1) return badRequest("invalid_limit");
+    limit = Math.min(limit, MAX_LIMIT);
   }
 
-  const since = url.searchParams.get("updated_since")
-  if (since !== null && Number.isNaN(Date.parse(since))) return badRequest("invalid_updated_since")
+  const since = url.searchParams.get("updated_since");
+  if (since !== null && Number.isNaN(Date.parse(since))) return badRequest("invalid_updated_since");
 
-  const rawCursor = url.searchParams.get("cursor")
-  const cursor = rawCursor === null ? null : decodeCursor(rawCursor)
-  if (rawCursor !== null && !cursor) return badRequest("invalid_cursor")
+  const rawCursor = url.searchParams.get("cursor");
+  const cursor = rawCursor === null ? null : decodeCursor(rawCursor);
+  if (rawCursor !== null && !cursor) return badRequest("invalid_cursor");
 
   const supabase = createClient(env.required.supabaseUrl, env.required.supabasePublishableKey, {
-    auth: { persistSession: false, autoRefreshToken: false }
-  })
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
   const { data, error } = await supabase.rpc("export_songs_for_token", {
     p_token_hash: hashToken(token),
     p_since: since,
     p_after_updated: cursor?.updatedAt ?? null,
     p_after_id: cursor?.id ?? null,
-    p_limit: limit
-  })
+    p_limit: limit,
+  });
 
   if (error) {
-    console.error("songs export failed:", error.message)
-    return NextResponse.json({ error: "internal" }, { status: 500 })
+    console.error("songs export failed:", error.message);
+    return NextResponse.json({ error: "internal" }, { status: 500 });
   }
-  const rows = data ?? []
-  if (rows.length === 1 && rows[0].valid === false) return unauthorized()
+  const rows = data ?? [];
+  if (rows.length === 1 && rows[0].valid === false) return unauthorized();
 
-  const songs = rows.map(({ valid: _valid, ...song }) => song)
-  const last = songs[songs.length - 1]
+  const songs = rows.map(({ valid: _valid, ...song }) => song);
+  const last = songs[songs.length - 1];
   const nextCursor =
     songs.length === limit && last
       ? encodeCursor({ updatedAt: last.updated_at, id: last.id })
-      : null
+      : null;
 
   return NextResponse.json({
     songs,
     next_cursor: nextCursor,
-    server_time: new Date().toISOString()
-  })
+    server_time: new Date().toISOString(),
+  });
 }
 ```
 
@@ -487,11 +520,13 @@ Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>"
 ### Task 4: Token management UI
 
 **Files:**
+
 - Create: `features/api-tokens/api/actions.ts`, `features/api-tokens/components/api-tokens-settings.tsx`, `features/api-tokens/components/index.ts`
 - Modify: `features/api-tokens/index.ts`; the settings page that renders `PaletteSettings`/`ProfileSettings` (find with `grep -rn "PaletteSettings" app`); the i18n message files (find with `ls`/`pnpm i18n:validate`; add keys under `settings.apiTokens.*` in every locale).
 - Test: `features/api-tokens/__tests__/actions.test.ts`, `features/api-tokens/__tests__/api-tokens-settings.test.tsx`
 
 **Interfaces:**
+
 - Consumes: `generateToken` (Task 1); table `api_tokens` (Task 2).
 - Produces: server actions `createApiTokenAction(name: string): Promise<{ token: string; id: string }>`, `revokeApiTokenAction(id: string): Promise<void>`, `listApiTokensAction(): Promise<ApiTokenRow[]>` where `ApiTokenRow = { id: string; name: string; created_at: string; last_used_at: string | null; revoked_at: string | null }`; component `ApiTokensSettings`.
 
@@ -501,59 +536,61 @@ Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>"
 
 ```ts
 // features/api-tokens/api/actions.ts
-"use server"
+"use server";
 
-import { createClient } from "@/lib/supabase/server"
-import { generateToken } from "../lib/token"
+import { createClient } from "@/lib/supabase/server";
+import { generateToken } from "../lib/token";
 
 export interface ApiTokenRow {
-  id: string
-  name: string
-  created_at: string
-  last_used_at: string | null
-  revoked_at: string | null
+  id: string;
+  name: string;
+  created_at: string;
+  last_used_at: string | null;
+  revoked_at: string | null;
 }
 
 async function requireUser() {
-  const supabase = await createClient()
-  const { data: { user } } = await supabase.auth.getUser()
-  if (!user) throw new Error("Not authenticated")
-  return { supabase, user }
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) throw new Error("Not authenticated");
+  return { supabase, user };
 }
 
 export async function createApiTokenAction(name: string): Promise<{ id: string; token: string }> {
-  const trimmed = name.trim()
-  if (!trimmed) throw new Error("Name is required")
-  const { supabase, user } = await requireUser()
-  const { token, hash } = generateToken()
+  const trimmed = name.trim();
+  if (!trimmed) throw new Error("Name is required");
+  const { supabase, user } = await requireUser();
+  const { token, hash } = generateToken();
   const { data, error } = await supabase
     .from("api_tokens")
     .insert({ user_id: user.id, name: trimmed.slice(0, 80), token_hash: hash })
     .select("id")
-    .single()
-  if (error) throw error
-  return { id: data.id, token }
+    .single();
+  if (error) throw error;
+  return { id: data.id, token };
 }
 
 export async function revokeApiTokenAction(id: string): Promise<void> {
-  const { supabase, user } = await requireUser()
+  const { supabase, user } = await requireUser();
   const { error } = await supabase
     .from("api_tokens")
     .update({ revoked_at: new Date().toISOString() })
     .eq("id", id)
-    .eq("user_id", user.id)
-  if (error) throw error
+    .eq("user_id", user.id);
+  if (error) throw error;
 }
 
 export async function listApiTokensAction(): Promise<ApiTokenRow[]> {
-  const { supabase, user } = await requireUser()
+  const { supabase, user } = await requireUser();
   const { data, error } = await supabase
     .from("api_tokens")
     .select("id,name,created_at,last_used_at,revoked_at")
     .eq("user_id", user.id)
-    .order("created_at", { ascending: false })
-  if (error) throw error
-  return data ?? []
+    .order("created_at", { ascending: false });
+  if (error) throw error;
+  return data ?? [];
 }
 ```
 
@@ -584,11 +621,13 @@ Create a branch first: `cd ~/code/hollyshow && git switch -c feat/capo-song-sync
 ### Task 5: Pure Capo-to-Song mapper
 
 **Files:**
+
 - Create: `crates/songs/src/capo.rs`
 - Modify: `crates/songs/src/lib.rs` (add `pub mod capo;` and `pub use capo::{song_from_capo, CapoSong};`), `crates/songs/Cargo.toml` only if `serde` with `derive` is not already a dependency.
 - Test: unit tests inside `crates/songs/src/capo.rs`
 
 **Interfaces:**
+
 - Produces:
 
 ```rust
@@ -780,11 +819,13 @@ Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>"
 ### Task 6: Sync core in the desktop shell
 
 **Files:**
+
 - Create: `apps/desktop/src-tauri/src/capo.rs`
 - Modify: `apps/desktop/src-tauri/src/lib.rs` (add `mod capo;`), `apps/desktop/src-tauri/Cargo.toml` (add `reqwest = { version = "0.13.5", default-features = false, features = ["rustls", "json"] }`)
 - Test: unit tests inside `capo.rs`
 
 **Interfaces:**
+
 - Consumes: `CapoSong`, `song_from_capo`, `capo_song_id` (Task 5); `hollyshow_storage_api::Repos`.
 - Produces (used by Task 8):
 
@@ -1136,6 +1177,7 @@ Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>"
 ### Task 7: Keep the token out of exports
 
 **Files:**
+
 - Modify: `crates/storage-sqlite/src/library.rs` (the `is_volatile` function near line 81)
 - Test: existing tests in `crates/storage-sqlite/src/library.rs` (find them with `grep -n "is_volatile\|session\." crates/storage-sqlite/src/library.rs`)
 
@@ -1165,10 +1207,12 @@ Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>"
 ### Task 8: IPC commands, ACL and start-up sync
 
 **Files:**
+
 - Modify: `apps/desktop/src-tauri/src/capo.rs` (add commands), `apps/desktop/src-tauri/src/lib.rs` (`generate_handler!` plus the start-up hook), `apps/desktop/src-tauri/build.rs` (`COMMANDS`), `apps/desktop/src-tauri/capabilities/default.json`; regenerate/commit `apps/desktop/src-tauri/permissions/autogenerated/capo_*.toml` if that directory is tracked (`git ls-files apps/desktop/src-tauri/permissions | head`).
 - Test: unit tests in `capo.rs`; the existing `manifest_matches_handler` test in `lib.rs`.
 
 **Interfaces:**
+
 - Consumes: `fetch_all`, `store_songs`, `HttpSource`, `check_base_url`, `CapoSyncReport` (Task 6); `AppState` (`state.app`, `state.store`), `blocking`, `now_ms` from `crate::state`.
 - Produces IPC commands (names are mirrored by Task 9):
   - `capo_get_config() -> CapoConfig { url: Option<String>, connected: bool, last_sync: Option<String> }` (never the token)
@@ -1190,11 +1234,12 @@ pub async fn run_sync(
 ```
 
 Behavior: `app.ensure_unlocked()?` first; `since = None` when `full` else `settings.get("capo.last_sync")`; `fetch_all`; `app.write_library_if(LibraryScope::Songs, |r| r.added + r.updated > 0, || Ok(store_songs(app.repos(), &songs, now_ms)))`; only after that returns `Ok`, `settings.set("capo.last_sync", &server_time)`. Map `CapoError` to `WireError` with codes `capo_unauthorized`, `capo_network`, `capo_protocol`, `capo_url`. Tests (build them like `remote.rs` tests do: `let repos = MemoryStore::repos(); let app = AppService::new(repos.clone(), Arc::new(Engine::default()), Arc::new(DefaultSplitter));`, with settings in `repos.settings`):
-  - success stores songs, publishes the change, and writes `capo.last_sync` equal to the first page's `server_time`;
-  - `CapoError::Unauthorized` leaves existing songs intact, returns a `capo_unauthorized` error and does NOT write `capo.last_sync`;
-  - a `Network` error does not write `capo.last_sync`;
-  - with service (worship) mode on, `run_sync` returns the `locked` error, never calls the source (the `Fake` panics on any request) and does not touch `capo.last_sync`;
-  - an incremental run passes the saved `capo.last_sync` as `since`; a full run passes `None`.
+
+- success stores songs, publishes the change, and writes `capo.last_sync` equal to the first page's `server_time`;
+- `CapoError::Unauthorized` leaves existing songs intact, returns a `capo_unauthorized` error and does NOT write `capo.last_sync`;
+- a `Network` error does not write `capo.last_sync`;
+- with service (worship) mode on, `run_sync` returns the `locked` error, never calls the source (the `Fake` panics on any request) and does not touch `capo.last_sync`;
+- an incremental run passes the saved `capo.last_sync` as `since`; a full run passes `None`.
 
 - [ ] **Step 2: Run to verify failure**
 
@@ -1288,10 +1333,12 @@ Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>"
 ### Task 9: Frontend API and "Capo" settings tab
 
 **Files:**
+
 - Modify: `apps/desktop/src/api/host.ts` (types, `HostApi`, `HOST_COMMANDS`), `apps/desktop/src/api/hostTauri.ts`, `apps/desktop/src/api/demo/backend.ts`, `apps/desktop/src/operator/settings/SettingsLayout.tsx` (+ the router file that registers the settings routes, find with `grep -rn "LibrarySettings" apps/desktop/src`), the i18n files under `apps/desktop/src/i18n/`.
 - Create: `apps/desktop/src/operator/settings/CapoSettings.tsx`, `apps/desktop/src/operator/settings/CapoSettings.test.tsx`
 
 **Interfaces:**
+
 - Consumes: IPC commands from Task 8 (camelCase keys follow `HOST_COMMANDS` convention: `capoGetConfig: "capo_get_config"`, `capoConnect: "capo_connect"`, `capoSync: "capo_sync"`, `capoDisconnect: "capo_disconnect"`).
 - Produces:
 
@@ -1331,6 +1378,7 @@ Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>"
 ### Task 10: Docs and end-to-end check
 
 **Files:**
+
 - Modify: `docs/ARCHITECTURE.md` (module map: mention `crates/songs` Capo mapper and `apps/desktop/src-tauri/src/capo.rs`; data-flow note that the token lives in a volatile `capo.*` setting), `docs/USER_GUIDE.md` (new "Sincronizar con Capo" section: generate token in Capo, paste URL + token, what gets synced, Capo wins, nothing is deleted), `README.md` (one line in the features list) if the repo lists features there.
 - Update: `docs/superpowers/specs/2026-10-13-capo-song-sync-design.md` status to "implemented" and fold in the deviations listed at the top of this plan.
 
