@@ -1,4 +1,11 @@
 /* Design tokens: «Cabina nocturna». Source of truth: docs/design/README.md and Main.dc.html. */
+@import "@fontsource/geist-sans/400.css";
+@import "@fontsource/geist-sans/500.css";
+@import "@fontsource/geist-sans/600.css";
+@import "@fontsource/geist-sans/700.css";
+@import "@fontsource/geist-mono/400.css";
+@import "@fontsource/geist-mono/600.css";
+/* Kept for projection themes that name these families. */
 @import "@fontsource/instrument-sans/400.css";
 @import "@fontsource/instrument-sans/500.css";
 @import "@fontsource/instrument-sans/600.css";
@@ -26,9 +33,9 @@
   --hs-preview-border: #5b9bff;
   --hs-ok: #2fa36b;
 
-  --hs-font-ui: "Instrument Sans", system-ui, sans-serif;
-  --hs-font-mono: "JetBrains Mono", ui-monospace, monospace;
-  --hs-font-projection: "Archivo", "Instrument Sans", system-ui, sans-serif;
+  --hs-font-ui: "Geist", system-ui, sans-serif;
+  --hs-font-mono: "Geist Mono", ui-monospace, monospace;
+  --hs-font-projection: "Archivo", "Geist", system-ui, sans-serif;
 
   /* Derived surfaces and tints (Operator / Bible / SongEditor mockups). */
   --hs-chrome: #12151b;
@@ -64,6 +71,8 @@ body {
   color: var(--hs-text);
   font-family: var(--hs-font-ui);
   -webkit-font-smoothing: antialiased;
+  font-feature-settings: "ss01", "cv11";
+  letter-spacing: -0.005em;
 }
 
 *,

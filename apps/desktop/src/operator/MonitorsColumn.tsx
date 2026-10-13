@@ -101,24 +101,19 @@ export function MonitorsColumn() {
         </Button>
       </div>
 
-      <div className="row gap-8">
-        <Button style={{ flex: 1 }} onClick={() => void send(cmd.prev(view))} title="←">
+      <div className="transport">
+        <Button onClick={() => void send(cmd.prev(view))} title="←">
           ◀ {t("operator.prev")}
         </Button>
         <Button
-          style={{ flex: 1 }}
+          className="transport__take"
           disabled={!view.preview}
           onClick={() => void send(cmd.takePreview())}
           title="Enter"
         >
           {t("operator.takePreview")}
         </Button>
-        <Button
-          variant="primary"
-          style={{ flex: 1 }}
-          onClick={() => void send(cmd.next(view))}
-          title="→ / Space"
-        >
+        <Button variant="primary" onClick={() => void send(cmd.next(view))} title="→ / Space">
           {t("operator.next")} ▶
         </Button>
       </div>

@@ -15,13 +15,13 @@ body{margin:0}
 a{color:#F2B544}a:hover{color:#FFD27A}
 </style>
 </helmet>
-<div style="width: 1280px; height: 720px; background: #000000; color: #FFFFFF; font-family: 'Instrument Sans', sans-serif; box-sizing: border-box; padding: 28px 36px; display: flex; flex-direction: column; gap: 20px">
+<div style="width: 1280px; height: 720px; background: #000000; color: #FFFFFF; font-family: 'Geist', sans-serif; box-sizing: border-box; padding: 28px 36px; display: flex; flex-direction: column; gap: 20px">
 
   <div style="display: flex; align-items: center; gap: 24px">
-    <span style="font: 700 44px 'JetBrains Mono', monospace">10:11</span>
+    <span style="font: 700 44px 'Geist Mono', monospace">10:11</span>
     <div style="display: flex; flex-direction: column">
       <span style="font-size: 14px; color: #9AA3B2">Canción · Santo, santo, santo</span>
-      <span style="font: 700 22px 'JetBrains Mono', monospace; color: #2FA36B">Quedan 3:12</span>
+      <span style="font: 700 22px 'Geist Mono', monospace; color: #2FA36B">Quedan 3:12</span>
     </div>
     <div style="margin-left: auto; display: flex; gap: 8px">
       <sc-for list="{{arr}}" as="a" hint-placeholder-count="5">
@@ -38,9 +38,9 @@ a{color:#F2B544}a:hover{color:#FFD27A}
   <div style="flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 8px">
     <span style="font-size: 16px; font-weight: 700; letter-spacing: 1.5px; color: #FF8A8E">● ACTUAL · V1</span>
     <div style="font-family: Archivo, sans-serif; font-weight: 800; font-size: 50px; line-height: 1.15">
-      <sc-if value="{{chords}}" hint-placeholder-val="{{ true }}"><div style="font: 700 26px 'JetBrains Mono', monospace; color: #F2B544; white-space: pre">D          G     D      A</div></sc-if>
+      <sc-if value="{{chords}}" hint-placeholder-val="{{ true }}"><div style="font: 700 26px 'Geist Mono', monospace; color: #F2B544; white-space: pre">D          G     D      A</div></sc-if>
       <div>¡Santo! ¡Santo! ¡Santo! te adoro reverente,</div>
-      <sc-if value="{{chords}}" hint-placeholder-val="{{ true }}"><div style="font: 700 26px 'JetBrains Mono', monospace; color: #F2B544; white-space: pre">D       G       D   A    D</div></sc-if>
+      <sc-if value="{{chords}}" hint-placeholder-val="{{ true }}"><div style="font: 700 26px 'Geist Mono', monospace; color: #F2B544; white-space: pre">D       G       D   A    D</div></sc-if>
       <div>Dios en tres personas, bendita Trinidad</div>
     </div>
   </div>
@@ -57,7 +57,7 @@ class Component extends DCLogic {
     const keys = ['V1', 'V2', 'V3', 'V1', 'F'];
     const arr = keys.map((k, i) => ({
       k,
-      style: 'min-width: 48px; height: 40px; display: inline-flex; align-items: center; justify-content: center; padding: 0 10px; border-radius: 8px; font: 700 18px \'JetBrains Mono\', monospace; ' + (i === 0 ? 'background: #D13438; color: #FFFFFF' : i === 1 ? 'border: 2px solid #5B9BFF; color: #8DB8FF' : 'border: 1px solid #3A404D; color: #9AA3B2')
+      style: 'min-width: 48px; height: 40px; display: inline-flex; align-items: center; justify-content: center; padding: 0 10px; border-radius: 8px; font: 700 18px \'Geist Mono\', monospace; ' + (i === 0 ? 'background: #D13438; color: #FFFFFF' : i === 1 ? 'border: 2px solid #5B9BFF; color: #8DB8FF' : 'border: 1px solid #3A404D; color: #9AA3B2')
     }));
     return { arr, chords: this.props.chords ?? true };
   }

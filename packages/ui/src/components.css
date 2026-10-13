@@ -384,3 +384,42 @@
     animation: none !important;
   }
 }
+
+/* Refinement pass: tactile press, spring easing, tinted depth. Transform/opacity only. */
+:root {
+  --hs-ease-spring: cubic-bezier(0.16, 1, 0.3, 1);
+  --hs-shadow-raise: 0 10px 24px -14px rgba(5, 7, 12, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.04);
+}
+.hs-btn,
+.hs-iconbtn,
+.hs-chip,
+.hs-tab {
+  transition:
+    background 0.18s var(--hs-ease-spring),
+    border-color 0.18s var(--hs-ease-spring),
+    transform 0.18s var(--hs-ease-spring);
+}
+.hs-btn:active:not(:disabled),
+.hs-iconbtn:active:not(:disabled),
+.hs-chip:active:not(:disabled) {
+  transform: translateY(1px) scale(0.98);
+}
+.hs-btn--primary {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28);
+}
+.hs-btn:hover:not(:disabled):not(.hs-btn--ghost) {
+  box-shadow: var(--hs-shadow-raise);
+}
+@media (prefers-reduced-motion: reduce) {
+  .hs-btn,
+  .hs-iconbtn,
+  .hs-chip,
+  .hs-tab {
+    transition: none;
+  }
+  .hs-btn:active:not(:disabled),
+  .hs-iconbtn:active:not(:disabled),
+  .hs-chip:active:not(:disabled) {
+    transform: none;
+  }
+}
