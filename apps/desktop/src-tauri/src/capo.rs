@@ -1,0 +1,435 @@
+//! Capo song sync: fetch the user's songs from a Capo server and store them in the local library.
+//! Network and storage are separated so each is testable: [`fetch_all`] (async, over a
+//! [`CapoSource`]) then [`store_songs`] (sync, run inside `AppService::write_library_if`).
+
+use hollyshow_songs::capo::{capo_song_id, song_from_capo, CapoSong};
+use hollyshow_storage_api::Repos;
+use serde::{Deserialize, Serialize};
+use std::collections::HashSet;
+use std::net::IpAddr;
+use std::time::Duration;
+
+const MAX_PAGES: usize = 1000;
+const MAX_BODY: usize = 32 * 1024 * 1024;
+const PAGE_SIZE: u32 = 200;
+
+#[derive(Debug, PartialEq)]
+pub enum CapoError {
+    Unauthorized,
+    Network(String),
+    Protocol(String),
+    BadUrl(String),
+}
+
+impl std::fmt::Display for CapoError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::Unauthorized => f.write_str("token invalido o revocado"),
+            Self::Network(m) => write!(f, "sin conexion con Capo: {m}"),
+            Self::Protocol(m) => write!(f, "respuesta inesperada de Capo: {m}"),
+            Self::BadUrl(m) => write!(f, "URL de Capo no valida: {m}"),
+        }
+    }
+}
+
+#[derive(Debug, Deserialize)]
+pub struct Page {
+    pub songs: Vec<CapoSong>,
+    pub next_cursor: Option<String>,
+    pub server_time: String,
+}
+
+#[allow(async_fn_in_trait)]
+pub trait CapoSource {
+    async fn page(&self, since: Option<&str>, cursor: Option<&str>) -> Result<Page, CapoError>;
+}
+
+fn is_private_host(host: &str) -> bool {
+    if host.eq_ignore_ascii_case("localhost") || host.ends_with(".local") || host.ends_with(".lan")
+    {
+        return true;
+    }
+    match host.trim_matches(['[', ']']).parse::<IpAddr>() {
+        Ok(IpAddr::V4(ip)) => ip.is_loopback() || ip.is_private() || ip.is_link_local(),
+        Ok(IpAddr::V6(ip)) => ip.is_loopback() || (ip.segments()[0] & 0xfe00) == 0xfc00,
+        Err(_) => false,
+    }
+}
+
+/// `https` anywhere; plain `http` only for loopback / private-network hosts (a Capo on the LAN or
+/// a development server). No credentials in the URL.
+pub fn check_base_url(raw: &str) -> Result<reqwest::Url, CapoError> {
+    let url = reqwest::Url::parse(raw.trim()).map_err(|e| CapoError::BadUrl(e.to_string()))?;
+    if !url.username().is_empty() || url.password().is_some() {
+        return Err(CapoError::BadUrl(
+            "no se admiten credenciales en la URL".into(),
+        ));
+    }
+    let host = url
+        .host_str()
+        .ok_or_else(|| CapoError::BadUrl("falta el host".into()))?;
+    match url.scheme() {
+        "https" => Ok(url),
+        "http" if is_private_host(host) => Ok(url),
+        "http" => Err(CapoError::BadUrl(
+            "fuera de la red local se requiere https".into(),
+        )),
+        s => Err(CapoError::BadUrl(format!("esquema no admitido: {s}"))),
+    }
+}
+
+pub struct HttpSource {
+    client: reqwest::Client,
+    endpoint: reqwest::Url,
+    token: String,
+}
+
+impl HttpSource {
+    pub fn new(base_url: &str, token: &str) -> Result<Self, CapoError> {
+        let base = check_base_url(base_url)?;
+        let endpoint = base
+            .join("/api/v1/songs")
+            .map_err(|e| CapoError::BadUrl(e.to_string()))?;
+        let client = reqwest::Client::builder()
+            .timeout(Duration::from_secs(30))
+            .redirect(reqwest::redirect::Policy::none())
+            .user_agent(concat!("HollyShow/", env!("CARGO_PKG_VERSION")))
+            .build()
+            .map_err(|e| CapoError::Network(e.to_string()))?;
+        Ok(Self {
+            client,
+            endpoint,
+            token: token.trim().to_string(),
+        })
+    }
+}
+
+impl CapoSource for HttpSource {
+    async fn page(&self, since: Option<&str>, cursor: Option<&str>) -> Result<Page, CapoError> {
+        let mut req = self
+            .client
+            .get(self.endpoint.clone())
+            .bearer_auth(&self.token)
+            .query(&[("limit", PAGE_SIZE.to_string())]);
+        if let Some(s) = since {
+            req = req.query(&[("updated_since", s)]);
+        }
+        if let Some(c) = cursor {
+            req = req.query(&[("cursor", c)]);
+        }
+        let res = req
+            .send()
+            .await
+            .map_err(|e| CapoError::Network(e.to_string()))?;
+        match res.status().as_u16() {
+            200 => {}
+            401 | 403 => return Err(CapoError::Unauthorized),
+            s => return Err(CapoError::Protocol(format!("HTTP {s}"))),
+        }
+        if res.content_length().is_some_and(|n| n as usize > MAX_BODY) {
+            return Err(CapoError::Protocol("respuesta demasiado grande".into()));
+        }
+        let bytes = res
+            .bytes()
+            .await
+            .map_err(|e| CapoError::Network(e.to_string()))?;
+        if bytes.len() > MAX_BODY {
+            return Err(CapoError::Protocol("respuesta demasiado grande".into()));
+        }
+        serde_json::from_slice(&bytes).map_err(|e| CapoError::Protocol(e.to_string()))
+    }
+}
+
+/// Reads every page. Returns the songs and the FIRST page's `server_time` (the next sync's
+/// `updated_since`, so edits made while paging are picked up again rather than missed).
+pub async fn fetch_all(
+    src: &impl CapoSource,
+    since: Option<&str>,
+) -> Result<(Vec<CapoSong>, String), CapoError> {
+    let mut songs = Vec::new();
+    let mut cursor: Option<String> = None;
+    let mut seen = HashSet::new();
+    let mut first_time: Option<String> = None;
+    for _ in 0..MAX_PAGES {
+        let page = src.page(since, cursor.as_deref()).await?;
+        first_time.get_or_insert(page.server_time);
+        songs.extend(page.songs);
+        match page.next_cursor {
+            None => return Ok((songs, first_time.unwrap_or_default())),
+            Some(c) => {
+                if !seen.insert(c.clone()) {
+                    return Err(CapoError::Protocol("paginacion repetida".into()));
+                }
+                cursor = Some(c);
+            }
+        }
+    }
+    Err(CapoError::Protocol("demasiadas paginas".into()))
+}
+
+#[derive(Debug, Default, PartialEq, Serialize)]
+pub struct CapoSyncReport {
+    pub added: u32,
+    pub updated: u32,
+    pub skipped: u32,
+    pub failed: Vec<(String, String)>,
+}
+
+/// Upserts `published` songs by their deterministic id. Other statuses are skipped and nothing
+/// is ever deleted. A song that cannot be mapped or saved is reported and the rest continue.
+pub fn store_songs(repos: &Repos, songs: &[CapoSong], now_ms: i64) -> CapoSyncReport {
+    let mut report = CapoSyncReport::default();
+    for c in songs {
+        if c.status != "published" {
+            report.skipped += 1;
+            continue;
+        }
+        let updated_at = chrono::DateTime::parse_from_rfc3339(&c.updated_at)
+            .map(|d| d.timestamp_millis())
+            .unwrap_or(now_ms);
+        let song = match song_from_capo(c, updated_at) {
+            Ok(s) => s,
+            Err(e) => {
+                report.failed.push((c.title.clone(), e.to_string()));
+                continue;
+            }
+        };
+        let existed = matches!(repos.songs.get(&capo_song_id(&c.id)), Ok(Some(_)));
+        match repos.songs.save(&song) {
+            Ok(()) if existed => report.updated += 1,
+            Ok(()) => report.added += 1,
+            Err(e) => report.failed.push((c.title.clone(), e.to_string())),
+        }
+    }
+    report
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use hollyshow_storage_api::Repos;
+    use std::sync::Mutex;
+
+    fn cs(id: &str, title: &str, lyrics: Option<&str>, status: &str) -> CapoSong {
+        CapoSong {
+            id: id.into(),
+            title: title.into(),
+            artist: None,
+            key: None,
+            bpm: None,
+            lyrics: lyrics.map(String::from),
+            status: status.into(),
+            tags: vec![],
+            updated_at: "2026-01-02T03:04:05Z".into(),
+        }
+    }
+
+    struct Fake {
+        pages: Mutex<Vec<Result<Page, CapoError>>>,
+        calls: Mutex<Vec<(Option<String>, Option<String>)>>,
+    }
+    impl Fake {
+        fn new(pages: Vec<Result<Page, CapoError>>) -> Self {
+            Self {
+                pages: Mutex::new(pages.into_iter().rev().collect()),
+                calls: Mutex::default(),
+            }
+        }
+    }
+    impl CapoSource for Fake {
+        async fn page(&self, since: Option<&str>, cursor: Option<&str>) -> Result<Page, CapoError> {
+            self.calls
+                .lock()
+                .unwrap()
+                .push((since.map(Into::into), cursor.map(Into::into)));
+            self.pages
+                .lock()
+                .unwrap()
+                .pop()
+                .expect("unexpected extra request")
+        }
+    }
+    fn page(songs: Vec<CapoSong>, next: Option<&str>, t: &str) -> Result<Page, CapoError> {
+        Ok(Page {
+            songs,
+            next_cursor: next.map(Into::into),
+            server_time: t.into(),
+        })
+    }
+
+    #[tokio::test]
+    async fn follows_cursors_and_keeps_the_first_server_time() {
+        let f = Fake::new(vec![
+            page(
+                vec![cs("1", "A", Some("[G]a"), "published")],
+                Some("c1"),
+                "T1",
+            ),
+            page(vec![cs("2", "B", Some("[G]b"), "published")], None, "T2"),
+        ]);
+        let (songs, t) = fetch_all(&f, Some("S")).await.unwrap();
+        assert_eq!(songs.len(), 2);
+        assert_eq!(t, "T1");
+        let calls = f.calls.lock().unwrap();
+        assert_eq!(calls[0], (Some("S".into()), None));
+        assert_eq!(calls[1], (Some("S".into()), Some("c1".into())));
+    }
+
+    #[tokio::test]
+    async fn a_repeated_cursor_is_a_protocol_error() {
+        let f = Fake::new(vec![
+            page(vec![], Some("c"), "T"),
+            page(vec![], Some("c"), "T"),
+        ]);
+        assert!(matches!(
+            fetch_all(&f, None).await,
+            Err(CapoError::Protocol(_))
+        ));
+    }
+
+    #[tokio::test]
+    async fn unauthorized_propagates() {
+        let f = Fake::new(vec![Err(CapoError::Unauthorized)]);
+        assert_eq!(
+            fetch_all(&f, None).await.unwrap_err(),
+            CapoError::Unauthorized
+        );
+    }
+
+    fn repos() -> Repos {
+        hollyshow_storage_api::memory::MemoryStore::repos()
+    }
+
+    #[test]
+    fn store_adds_then_updates_without_duplicating() {
+        let r = repos();
+        let songs = vec![
+            cs("1", "Amén", Some("[G]uno"), "published"),
+            cs("2", "Amén", Some("[G]dos"), "published"),
+        ];
+        let first = store_songs(&r, &songs, 10);
+        assert_eq!(
+            (
+                first.added,
+                first.updated,
+                first.skipped,
+                first.failed.len()
+            ),
+            (2, 0, 0, 0)
+        );
+        let second = store_songs(&r, &songs, 20);
+        assert_eq!((second.added, second.updated), (0, 2));
+        assert_eq!(r.songs.search("", 100).unwrap().len(), 2);
+    }
+
+    #[test]
+    fn archived_and_draft_songs_are_skipped_and_never_deleted() {
+        let r = repos();
+        store_songs(&r, &[cs("1", "A", Some("[G]a"), "published")], 10);
+        let rep = store_songs(
+            &r,
+            &[
+                cs("1", "A", Some("[G]a"), "archived"),
+                cs("2", "B", Some("[G]b"), "draft"),
+            ],
+            20,
+        );
+        assert_eq!(rep.skipped, 2);
+        assert!(r.songs.get(&capo_song_id("1")).unwrap().is_some());
+        assert!(r.songs.get(&capo_song_id("2")).unwrap().is_none());
+    }
+
+    #[test]
+    fn a_bad_song_is_reported_and_does_not_stop_the_rest() {
+        let r = repos();
+        let rep = store_songs(
+            &r,
+            &[
+                cs("1", "Sin letra", None, "published"),
+                cs("2", "Buena", Some("[G]ok"), "published"),
+            ],
+            10,
+        );
+        assert_eq!(rep.added, 1);
+        assert_eq!(rep.failed.len(), 1);
+        assert_eq!(rep.failed[0].0, "Sin letra");
+    }
+
+    #[test]
+    fn base_url_policy() {
+        assert!(check_base_url("https://capo.example.com").is_ok());
+        assert!(check_base_url("http://localhost:3000").is_ok());
+        assert!(check_base_url("http://127.0.0.1:3000").is_ok());
+        assert!(check_base_url("http://192.168.1.20:3000").is_ok());
+        assert!(check_base_url("http://capo.example.com").is_err());
+        assert!(check_base_url("ftp://capo.example.com").is_err());
+        assert!(check_base_url("not a url").is_err());
+        assert!(check_base_url("https://user:pw@capo.example.com").is_err());
+    }
+
+    async fn serve_once(response: String) -> (u16, tokio::task::JoinHandle<String>) {
+        use tokio::io::{AsyncReadExt, AsyncWriteExt};
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let port = listener.local_addr().unwrap().port();
+        let h = tokio::spawn(async move {
+            let (mut s, _) = listener.accept().await.unwrap();
+            let mut buf = vec![0u8; 8192];
+            let mut got = String::new();
+            while !got.contains("\r\n\r\n") {
+                let n = s.read(&mut buf).await.unwrap();
+                if n == 0 {
+                    break;
+                }
+                got.push_str(&String::from_utf8_lossy(&buf[..n]));
+            }
+            s.write_all(response.as_bytes()).await.unwrap();
+            s.shutdown().await.unwrap();
+            got
+        });
+        (port, h)
+    }
+
+    fn http_response(status: &str, body: &str) -> String {
+        format!(
+            "HTTP/1.1 {status}\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
+            body.len()
+        )
+    }
+
+    #[tokio::test]
+    async fn http_source_sends_bearer_and_parses_a_page() {
+        let body = r#"{"songs":[{"id":"1","title":"A","artist":null,"key":null,"bpm":null,"lyrics":"[G]a","status":"published","tags":[],"updated_at":"2026-01-02T03:04:05Z"}],"next_cursor":null,"server_time":"T"}"#;
+        let (port, h) = serve_once(http_response("200 OK", body)).await;
+        let src = HttpSource::new(&format!("http://127.0.0.1:{port}"), " capo_tok ").unwrap();
+        let page = src.page(None, None).await.unwrap();
+        assert_eq!(page.songs.len(), 1);
+        assert_eq!(page.server_time, "T");
+        let req = h.await.unwrap();
+        assert!(req.starts_with("GET /api/v1/songs?limit=200"), "{req}");
+        assert!(
+            req.to_lowercase()
+                .contains("authorization: bearer capo_tok\r\n"),
+            "{req}"
+        );
+    }
+
+    #[tokio::test]
+    async fn http_401_is_unauthorized() {
+        let (port, _h) = serve_once(http_response("401 Unauthorized", "{}")).await;
+        let src = HttpSource::new(&format!("http://127.0.0.1:{port}"), "capo_tok").unwrap();
+        assert_eq!(
+            src.page(None, None).await.unwrap_err(),
+            CapoError::Unauthorized
+        );
+    }
+
+    #[tokio::test]
+    async fn http_non_json_200_is_a_protocol_error() {
+        let (port, _h) = serve_once(http_response("200 OK", "<html>nope</html>")).await;
+        let src = HttpSource::new(&format!("http://127.0.0.1:{port}"), "capo_tok").unwrap();
+        assert!(matches!(
+            src.page(None, None).await,
+            Err(CapoError::Protocol(_))
+        ));
+    }
+}

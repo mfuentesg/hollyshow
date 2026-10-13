@@ -3,6 +3,9 @@
 //! webview. Business rules live in `hollyshow-app`.
 
 mod bibles;
+// wired by the Capo IPC commands
+#[allow(dead_code)]
+mod capo;
 mod commands;
 mod health;
 mod host;

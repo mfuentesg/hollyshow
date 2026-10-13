@@ -44,9 +44,11 @@ sysinfo = { version = "0.37", default-features = false, features = ["system"] }
 keepawake = "0.6"
 chrono = { version = "0.4", default-features = false, features = ["clock"] }
 rfd = "0.15"
+reqwest = { version = "0.13.5", default-features = false, features = ["rustls", "json", "query"] }
 
 [dev-dependencies]
 tauri = { version = "2", features = ["test"] }
 rusqlite.workspace = true
 hollyshow-storage-api = { workspace = true, features = ["testing"] }
 tempfile = "3"
+tokio = { workspace = true, features = ["rt", "macros", "net", "io-util"] }
