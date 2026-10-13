@@ -1564,3 +1564,71 @@ button.picklist__row:hover {
   background: var(--hs-live-tint);
   border-color: var(--hs-live-border);
 }
+
+/* Section colour coding: a thin top stripe and a tinted key. Muted hues, chorus carries the accent. */
+.tile {
+  --sec: transparent;
+  position: relative;
+}
+.tile::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 3px;
+  background: var(--sec);
+  z-index: 1;
+}
+.tile[data-section="V"] {
+  --sec: #5f6b80;
+}
+.tile[data-section="C"] {
+  --sec: var(--hs-amber);
+}
+.tile[data-section="P"] {
+  --sec: #6f9bbd;
+}
+.tile[data-section="U"] {
+  --sec: #b68a6a;
+}
+.tile[data-section="I"],
+.tile[data-section="F"],
+.tile[data-section="T"],
+.tile[data-section="N"] {
+  --sec: #7d8594;
+}
+.tile .key {
+  color: color-mix(in srgb, var(--sec) 70%, #fff);
+}
+.tile:not([data-section]) .key {
+  color: var(--hs-text-secondary);
+}
+
+/* Bible reference field: same surface as every other input. */
+.refbox__input {
+  padding: 0 14px;
+  border-radius: 10px;
+  border: 1px solid var(--hs-border);
+  background: var(--hs-bg);
+  color: var(--hs-text);
+  letter-spacing: 0.02em;
+}
+.refbox__input:focus-visible {
+  outline: 2px solid var(--hs-amber);
+  outline-offset: 2px;
+}
+.refbox.is-invalid .refbox__input {
+  border-color: var(--hs-live-border);
+}
+
+/* Bible side panel: field labels match the section-label style. */
+.field-block > .muted:first-child,
+.field-block > label.muted {
+  font: 600 11px var(--hs-font-ui);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.field-block + .field-block {
+  margin-top: 8px;
+  padding-top: 14px;
+  border-top: 1px solid color-mix(in srgb, var(--hs-border) 60%, transparent);
+}

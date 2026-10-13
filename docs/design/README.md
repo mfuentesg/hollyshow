@@ -31,5 +31,7 @@ Refinamiento: pulsación táctil (`translateY(1px) scale(.98)`), easing `cubic-b
 - Monitores: En vivo es el protagonista (anillo rojo tintado); Preview pasa a una tira compacta. Transporte en dos niveles: «Anterior» + «Siguiente» (primario) y «Preview → En vivo» debajo, sin saltos de línea.
 - Diapositivas: marco más suave, elevación al pasar el cursor, anillo tintado para en vivo / preview.
 - Listas (canciones, secciones de Ajustes) comparten el lenguaje de filas planas con riel ámbar; el contenido de Ajustes se limita a 860 px.
-- Columna derecha: secciones separadas por línea fina con etiqueta en versalitas (sin tarjetas anidadas); acciones de fila compactas y sin borde.
+- Columna derecha: secciones separadas por línea fina con etiqueta en versalitas (sin tarjetas anidadas; reflejado en `Operator.dc.html`); acciones de fila compactas y sin borde.
 - Acciones destructivas en barras de edición: contorno rojo tenue hasta el hover.
+- Diapositivas: franja superior por tipo de sección (verso pizarra, coro ámbar, pre-coro azul, puente arcilla), tonos apagados.
+- Biblia: campo de referencia con la misma superficie que el resto de inputs; etiquetas de panel en versalitas con línea fina.

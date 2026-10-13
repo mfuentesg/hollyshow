@@ -161,6 +161,7 @@ export function SlideGrid() {
                 <button
                   type="button"
                   data-slide-tile
+                  data-section={key?.[0]}
                   className={["tile", live && "is-live", prev && "is-preview"]
                     .filter(Boolean)
                     .join(" ")}
