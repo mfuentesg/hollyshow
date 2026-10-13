@@ -3,7 +3,7 @@
 //! [`CapoSource`]) then [`store_songs`] (sync, run inside `AppService::write_library_if`).
 
 use crate::host::storage as storage_err;
-use crate::state::{now_ms, AppState};
+use crate::state::{blocking, now_ms, AppState};
 use hollyshow_app::AppService;
 use hollyshow_core::{LibraryScope, WireError};
 use hollyshow_songs::capo::{capo_song_id, song_from_capo, CapoSong};
@@ -11,6 +11,7 @@ use hollyshow_storage_api::{Repos, SettingsRepo};
 use serde::{Deserialize, Serialize};
 use std::collections::HashSet;
 use std::net::IpAddr;
+use std::sync::Arc;
 use std::time::Duration;
 use tauri::State;
 
@@ -257,8 +258,8 @@ fn wire(e: CapoError) -> WireError {
 /// moves forward only once the songs are safely stored. Refuses to start in worship mode, before
 /// any network traffic.
 pub async fn run_sync(
-    app: &AppService,
-    settings: &dyn SettingsRepo,
+    app: &Arc<AppService>,
+    settings: &Arc<dyn SettingsRepo>,
     src: &impl CapoSource,
     full: bool,
     now_ms: i64,
@@ -267,18 +268,25 @@ pub async fn run_sync(
     let since = if full {
         None
     } else {
-        settings.get(KEY_LAST_SYNC).map_err(storage_err)?
+        let st = settings.clone();
+        blocking(move || st.get(KEY_LAST_SYNC))
+            .await?
+            .map_err(storage_err)?
     };
     let (songs, server_time) = fetch_all(src, since.as_deref()).await.map_err(wire)?;
-    let report = app.write_library_if(
-        LibraryScope::Songs,
-        |r: &CapoSyncReport| r.added + r.updated > 0,
-        || Ok(store_songs(app.repos(), &songs, now_ms)),
-    )?;
-    settings
-        .set(KEY_LAST_SYNC, &server_time)
-        .map_err(storage_err)?;
-    Ok(report)
+    let (app, settings) = (app.clone(), settings.clone());
+    blocking(move || {
+        let report = app.write_library_if(
+            LibraryScope::Songs,
+            |r: &CapoSyncReport| r.added + r.updated > 0,
+            || Ok(store_songs(app.repos(), &songs, now_ms)),
+        )?;
+        settings
+            .set(KEY_LAST_SYNC, &server_time)
+            .map_err(storage_err)?;
+        Ok(report)
+    })
+    .await?
 }
 
 fn not_connected() -> WireError {
@@ -299,18 +307,20 @@ fn saved_credentials(settings: &dyn SettingsRepo) -> Result<(String, String), Wi
 
 /// Incremental sync with the saved credentials (shared by `capo_sync` and the start-up sync).
 async fn sync_saved(state: &AppState) -> Result<CapoSyncReport, WireError> {
-    let settings = &*state.app.repos().settings;
-    let (url, token) = saved_credentials(settings)?;
+    let settings = state.app.repos().settings.clone();
+    let st = settings.clone();
+    let (url, token) = blocking(move || saved_credentials(&*st)).await??;
     let src = HttpSource::new(&url, &token).map_err(wire)?;
-    run_sync(&state.app, settings, &src, false, now_ms()).await
+    run_sync(&state.app, &settings, &src, false, now_ms()).await
 }
 
 /// Background sync at start-up when a Capo is connected. Only logs: it never blocks start-up,
 /// shows a dialog or fails the app (worship mode simply skips it).
 pub fn sync_on_start(state: AppState) {
     tauri::async_runtime::spawn(async move {
-        match state.app.repos().settings.get(KEY_TOKEN) {
-            Ok(Some(t)) if !t.is_empty() => {}
+        let st = state.app.repos().settings.clone();
+        match blocking(move || st.get(KEY_TOKEN)).await {
+            Ok(Ok(Some(t))) if !t.is_empty() => {}
             _ => return,
         }
         match sync_saved(&state).await {
@@ -344,24 +354,21 @@ pub async fn capo_connect(
     token: String,
 ) -> Result<CapoSyncReport, WireError> {
     let src = HttpSource::new(&url, &token).map_err(wire)?;
-    let report = run_sync(
-        &state.app,
-        &*state.app.repos().settings,
-        &src,
-        true,
-        now_ms(),
-    )
-    .await?;
+    let settings = state.app.repos().settings.clone();
+    let report = run_sync(&state.app, &settings, &src, true, now_ms()).await?;
     // Credentials are saved only once they have been proven to work.
-    let s = &*state.app.repos().settings;
-    let saved = s
-        .set(KEY_URL, url.trim())
-        .and_then(|()| s.set(KEY_TOKEN, token.trim()));
-    if let Err(e) = saved {
-        // Do not leave a cursor that belongs to a server we failed to remember.
-        let _ = s.remove(KEY_LAST_SYNC);
-        return Err(storage_err(e));
-    }
+    blocking(move || {
+        let saved = settings
+            .set(KEY_URL, url.trim())
+            .and_then(|()| settings.set(KEY_TOKEN, token.trim()));
+        if let Err(e) = saved {
+            // Do not leave a cursor that belongs to a server we failed to remember.
+            let _ = settings.remove(KEY_LAST_SYNC);
+            return Err(storage_err(e));
+        }
+        Ok(())
+    })
+    .await??;
     Ok(report)
 }
 
@@ -664,7 +671,6 @@ mod tests {
     use hollyshow_core::Command;
     use hollyshow_engine::Engine;
     use hollyshow_songs::DefaultSplitter;
-    use std::sync::Arc;
 
     fn svc() -> (Arc<AppService>, Repos) {
         let repos = repos();
@@ -684,7 +690,7 @@ mod tests {
             None,
             "2026-01-01T00:00:00Z",
         )]);
-        let r = run_sync(&app, &*repos.settings, &f, true, 5).await.unwrap();
+        let r = run_sync(&app, &repos.settings, &f, true, 5).await.unwrap();
         assert_eq!(r.added, 1);
         assert!(repos.songs.get(&capo_song_id("1")).unwrap().is_some());
         assert_eq!(
@@ -701,9 +707,9 @@ mod tests {
             None,
             "2026-01-01T00:00:00Z",
         )]);
-        run_sync(&app, &*repos.settings, &f, true, 5).await.unwrap();
+        run_sync(&app, &repos.settings, &f, true, 5).await.unwrap();
         let f = Fake::new(vec![Err(CapoError::Unauthorized)]);
-        let e = run_sync(&app, &*repos.settings, &f, false, 6)
+        let e = run_sync(&app, &repos.settings, &f, false, 6)
             .await
             .unwrap_err();
         assert_eq!(e.code, "capo_unauthorized");
@@ -718,7 +724,7 @@ mod tests {
     async fn run_sync_network_error_writes_no_cursor() {
         let (app, repos) = svc();
         let f = Fake::new(vec![Err(CapoError::Network("down".into()))]);
-        let e = run_sync(&app, &*repos.settings, &f, true, 5)
+        let e = run_sync(&app, &repos.settings, &f, true, 5)
             .await
             .unwrap_err();
         assert_eq!(e.code, "capo_network");
@@ -735,7 +741,7 @@ mod tests {
         );
         // No pages queued: any request would panic ("unexpected extra request").
         let f = Fake::new(vec![]);
-        let e = run_sync(&app, &*repos.settings, &f, true, 5)
+        let e = run_sync(&app, &repos.settings, &f, true, 5)
             .await
             .unwrap_err();
         assert_eq!(e.code, "locked");
@@ -754,10 +760,8 @@ mod tests {
             page(vec![], None, "2026-02-01T00:00:00Z"),
             page(vec![], None, "2026-03-01T00:00:00Z"),
         ]);
-        run_sync(&app, &*repos.settings, &f, false, 5)
-            .await
-            .unwrap();
-        run_sync(&app, &*repos.settings, &f, true, 5).await.unwrap();
+        run_sync(&app, &repos.settings, &f, false, 5).await.unwrap();
+        run_sync(&app, &repos.settings, &f, true, 5).await.unwrap();
         let calls = f.calls.lock().unwrap();
         assert_eq!(calls[0].0.as_deref(), Some("2026-01-01T00:00:00Z"));
         assert_eq!(calls[1].0, None);
