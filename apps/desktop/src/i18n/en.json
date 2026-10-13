@@ -544,6 +544,32 @@
       "intro": "Optional features, off by default. If you project over an HDMI cable you need none of them.",
       "remote": "Remote control and congregation",
       "remoteHint": "Lets phones act as remote, stage display or congregation view over Wi-Fi. Turning it off stops the server and hides everything related."
+    },
+    "capo": {
+      "title": "Capo",
+      "intro": "Import published songs from your Capo server. Songs are added or updated here; nothing is ever deleted.",
+      "url": "Capo URL",
+      "urlHint": "Address of your Capo server, e.g. https://capo.example.com",
+      "token": "Access token",
+      "tokenHint": "Created in Capo. It is stored on this computer and never shown again.",
+      "connect": "Connect",
+      "syncing": "Syncing…",
+      "connected": "Connected",
+      "lastSync": "Last sync: {{time}}",
+      "neverSynced": "Not synced yet",
+      "syncNow": "Sync now",
+      "disconnect": "Disconnect",
+      "resultTitle": "Sync result",
+      "summary": "{{added}} added, {{updated}} updated, {{skipped}} skipped",
+      "failedTitle": "Songs that could not be imported ({{n}})",
+      "errors": {
+        "unauthorized": "The token is invalid or was revoked.",
+        "network": "Could not reach Capo. Check the URL and your connection.",
+        "protocol": "Capo sent an unexpected response.",
+        "url": "The Capo URL is not valid.",
+        "notConnected": "Capo is not connected.",
+        "generic": "Something went wrong while talking to Capo."
+      }
     }
   },
   "startup": {

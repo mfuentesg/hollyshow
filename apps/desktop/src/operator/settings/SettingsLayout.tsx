@@ -7,6 +7,7 @@ const TABS = [
   { to: "bible", key: "settings.bible.title" },
   { to: "remote", key: "settings.remote.title", flag: "remote" },
   { to: "library", key: "settings.library.title" },
+  { to: "capo", key: "settings.capo.title" },
   { to: "language", key: "settings.language.title" },
   { to: "features", key: "settings.features.title" },
   { to: "updates", key: "settings.updates.title" },

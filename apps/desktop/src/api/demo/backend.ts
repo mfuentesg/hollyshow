@@ -594,6 +594,18 @@ export function createDemoBackend(seed: DemoSeed = {}): DemoBackend {
       imported.forEach((s) => songs.set(s.id, s));
       return { imported, failed };
     },
+    async capoGetConfig() {
+      return { url: null, connected: false, lastSync: null };
+    },
+    async capoConnect() {
+      await new Promise((r) => setTimeout(r, 50));
+      return { added: 0, updated: 0, skipped: 0, failed: [] };
+    },
+    async capoSync() {
+      await new Promise((r) => setTimeout(r, 50));
+      return { added: 0, updated: 0, skipped: 0, failed: [] };
+    },
+    async capoDisconnect() {},
     async savePlaylist(p) {
       playlists.set(p.id, p);
       if (p.id === activeId) touch();

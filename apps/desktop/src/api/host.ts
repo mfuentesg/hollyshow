@@ -93,6 +93,21 @@ export interface SongImportResult {
   failed: [string, string][];
 }
 
+/** Capo connection state. The token is never sent to the UI. */
+export interface CapoConfig {
+  url: string | null;
+  connected: boolean;
+  lastSync: string | null;
+}
+
+export interface CapoSyncReport {
+  added: number;
+  updated: number;
+  skipped: number;
+  /** `[song title, reason]` for songs that could not be imported. */
+  failed: [string, string][];
+}
+
 export type BibleImportFormat =
   "auto" | "hsb" | "osis" | "usfm" | "zefania" | "opensong" | "tabular";
 
@@ -164,6 +179,10 @@ export interface HostApi {
   saveSong(song: Song): Promise<Song>;
   deleteSong(id: SongId): Promise<void>;
   importSongs(files: SongImportFile[]): Promise<SongImportResult>;
+  capoGetConfig(): Promise<CapoConfig>;
+  capoConnect(url: string, token: string): Promise<CapoSyncReport>;
+  capoSync(): Promise<CapoSyncReport>;
+  capoDisconnect(): Promise<void>;
   savePlaylist(playlist: Playlist): Promise<Playlist>;
   deletePlaylist(id: PlaylistId): Promise<void>;
   saveTheme(theme: Theme): Promise<Theme>;
@@ -224,6 +243,10 @@ export const HOST_COMMANDS = {
   saveSong: "save_song",
   deleteSong: "delete_song",
   importSongs: "import_songs",
+  capoGetConfig: "capo_get_config",
+  capoConnect: "capo_connect",
+  capoSync: "capo_sync",
+  capoDisconnect: "capo_disconnect",
   savePlaylist: "save_playlist",
   deletePlaylist: "delete_playlist",
   saveTheme: "save_theme",
