@@ -65,6 +65,7 @@ mod connections;
 mod devices;
 mod http;
 mod mdns;
+mod media;
 mod net;
 mod pairing;
 mod ratelimit;
@@ -81,6 +82,7 @@ pub use config::{
 pub use connections::{ConnKind, ConnectionInfo, Counts};
 pub use devices::PairedDevice;
 pub use http::{Diagnostics, PairingOffer};
+pub use media::MediaSource;
 pub use net::{local_interfaces, Interface, Peer};
 pub use pairing::PairError;
 
@@ -111,6 +113,11 @@ pub struct Server {
 }
 
 impl Server {
+    /// Lets network screens load the media library over HTTP (`/media/<id>`).
+    pub fn set_media_source(&self, source: Arc<dyn MediaSource>) {
+        self.shared.set_media_source(Some(source));
+    }
+
     pub fn new(app: App) -> Self {
         Self {
             shared: Shared::new(app.service, app.config),
@@ -387,6 +394,72 @@ mod tests {
         )
     }
 
+    struct OneFile(std::path::PathBuf);
+    impl MediaSource for OneFile {
+        fn path_of(&self, id: &str) -> Option<std::path::PathBuf> {
+            (id == "clip.mp4").then(|| self.0.clone())
+        }
+    }
+
+    async fn media_request(
+        source: Option<Arc<dyn MediaSource>>,
+        path: &str,
+        range: Option<&str>,
+    ) -> (StatusCode, axum::http::HeaderMap, Vec<u8>) {
+        let server = Server::new(test_app());
+        if let Some(s) = source {
+            server.set_media_source(s);
+        }
+        let router = server
+            .router()
+            .layer(MockConnectInfo(net::Peer(SocketAddr::from((
+                [192, 168, 1, 9],
+                5000,
+            )))));
+        let mut req = Request::get(path);
+        if let Some(r) = range {
+            req = req.header("range", r);
+        }
+        let res = router
+            .oneshot(req.body(Body::empty()).unwrap())
+            .await
+            .unwrap();
+        let (status, headers) = (res.status(), res.headers().clone());
+        let body = res.into_body().collect().await.unwrap().to_bytes().to_vec();
+        (status, headers, body)
+    }
+
+    #[tokio::test]
+    async fn media_is_streamed_with_range_support_and_never_leaves_the_library() {
+        let dir = tempfile::tempdir().unwrap();
+        let file = dir.path().join("clip.mp4");
+        std::fs::write(&file, b"0123456789").unwrap();
+        let src = || Some(Arc::new(OneFile(file.clone())) as Arc<dyn MediaSource>);
+
+        let (st, h, body) = media_request(src(), "/media/clip.mp4", None).await;
+        assert_eq!((st, body.as_slice()), (StatusCode::OK, &b"0123456789"[..]));
+        assert_eq!(h["content-type"], "video/mp4");
+        assert_eq!(h["accept-ranges"], "bytes");
+
+        let (st, h, body) = media_request(src(), "/media/clip.mp4", Some("bytes=2-4")).await;
+        assert_eq!(
+            (st, body.as_slice()),
+            (StatusCode::PARTIAL_CONTENT, &b"234"[..])
+        );
+        assert_eq!(h["content-range"], "bytes 2-4/10");
+
+        let (st, _, _) = media_request(src(), "/media/clip.mp4", Some("bytes=50-")).await;
+        assert_eq!(st, StatusCode::RANGE_NOT_SATISFIABLE);
+
+        let (st, _, _) = media_request(src(), "/media/other.png", None).await;
+        assert_eq!(st, StatusCode::NOT_FOUND);
+        let (st, _, _) = media_request(src(), "/media/..%2Fsecret", None).await;
+        assert_eq!(st, StatusCode::NOT_FOUND);
+        // A host with no library answers 404, not the app shell.
+        let (st, _, _) = media_request(None, "/media/clip.mp4", None).await;
+        assert_eq!(st, StatusCode::NOT_FOUND);
+    }
+
     #[tokio::test]
     async fn health_reports_protocol_version() {
         let (status, body) = get_path("/health").await;
@@ -404,6 +477,14 @@ mod tests {
         assert_eq!(status, StatusCode::OK);
         let (status, _) = get_path("/assets/missing.js").await;
         assert_eq!(status, StatusCode::NOT_FOUND);
+    }
+
+    #[tokio::test]
+    async fn a_tv_output_route_serves_the_app() {
+        let (status, body) = get_path("/output/tv1").await;
+        assert_eq!(status, StatusCode::OK);
+        // Not one of the OBS pages: the SPA (which renders the output once paired).
+        assert!(!String::from_utf8_lossy(&body).contains("background: transparent"));
     }
 
     #[tokio::test]

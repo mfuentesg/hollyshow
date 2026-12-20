@@ -22,6 +22,16 @@ HollyShow proyecta letras, versículos y medios durante el culto, y se controla 
 3. Usa «Probar salida» para ver el patrón; el modo culto oculta distracciones del operador durante el servicio.
 4. Si la salida aparece en la pantalla equivocada, reasígnala en Ajustes > Salidas.
 
+### Pantallas por Wi-Fi (sin cable) — experimental
+
+Una TV, un Chromecast o un Fire Stick con navegador puede mostrar una salida sin HDMI:
+
+1. Activa el control remoto y empareja la TV con el rol **Escenario** (PIN o QR, como en la sección 4).
+2. En el navegador de la TV abre `http://<ip-del-computador>:<puerto>/output/<id>`, donde `<id>` es el id de la salida (por ejemplo `main`). La TV dibuja la misma salida que el proyector, con su tema y capas, y recuerda el emparejamiento.
+3. Si el Wi-Fi se corta, la pantalla conserva lo último que mostró y se reconecta sola.
+
+Los fondos e imágenes de la biblioteca se sirven por la misma red (`/media/<id>`). Cualquier equipo de la red local que conozca un id puede pedir ese archivo; no hay nada privado en la biblioteca, pero mantén el control remoto apagado en redes que no sean de confianza.
+
 ## 4. Emparejar el celular (control remoto) con QR
 
 1. Conecta el computador y el celular a la **misma red Wi-Fi**.

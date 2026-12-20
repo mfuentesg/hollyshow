@@ -78,7 +78,9 @@ impl Role {
                     | QueryRequest::GetPassage { .. }
                     | QueryRequest::SearchBible { .. }
             ),
-            Role::Stage | Role::Congregation => false,
+            // A stage / output screen needs the themes to draw the live slide like the projector.
+            Role::Stage => matches!(q, QueryRequest::ListThemes),
+            Role::Congregation => false,
         }
     }
 
@@ -618,5 +620,13 @@ mod tests {
         assert!(Role::Operator.can_dispatch(&Command::Blackout { on: true }));
         assert!(Role::Pastor.can_query(&QueryRequest::ListBibleVersions));
         assert!(!Role::Pastor.can_query(&QueryRequest::ListPlaylists));
+    }
+
+    #[test]
+    fn stage_may_only_read_themes() {
+        assert!(Role::Stage.can_query(&QueryRequest::ListThemes));
+        assert!(!Role::Stage.can_query(&QueryRequest::ListPlaylists));
+        assert!(!Role::Stage.can_query(&QueryRequest::ListBibleVersions));
+        assert!(!Role::Congregation.can_query(&QueryRequest::ListThemes));
     }
 }

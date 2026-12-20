@@ -7,8 +7,8 @@ use crate::state::now_ms;
 use hollyshow_app::AppService;
 use hollyshow_core::Role;
 use hollyshow_server::{
-    clamp_pairing_ttl, App, PairingOffer, RunningServer, Server, ServerConfig, TlsConfig,
-    DEFAULT_PAIRING_TTL, DEFAULT_PORT,
+    clamp_pairing_ttl, App, MediaSource, PairingOffer, RunningServer, Server, ServerConfig,
+    TlsConfig, DEFAULT_PAIRING_TTL, DEFAULT_PORT,
 };
 use hollyshow_storage_api::SettingsRepo;
 use serde::Serialize;
@@ -106,6 +106,8 @@ pub struct Remote {
     settings: Arc<dyn SettingsRepo>,
     /// Where the HTTPS certificate is kept.
     tls_dir: PathBuf,
+    /// The media library, served to network screens at `/media/<id>`.
+    media: Arc<dyn MediaSource>,
     server: Mutex<Server>,
     running: Mutex<Option<RunningServer>>,
     offer: Mutex<Option<CachedOffer>>,
@@ -129,9 +131,10 @@ impl Remote {
         service: Arc<AppService>,
         settings: Arc<dyn SettingsRepo>,
         data_dir: PathBuf,
+        media: Arc<dyn MediaSource>,
     ) -> Self {
         let tls_dir = data_dir.join("tls");
-        let server = Self::build_server(&service, settings.as_ref(), &tls_dir, None);
+        let server = Self::build_server(&service, settings.as_ref(), &tls_dir, None, &media);
         let rt = tokio::runtime::Builder::new_multi_thread()
             .worker_threads(SERVER_WORKERS)
             .thread_name("lan-server")
@@ -143,6 +146,7 @@ impl Remote {
             service,
             settings,
             tls_dir,
+            media,
             server: Mutex::new(server),
             running: Mutex::new(None),
             offer: Mutex::new(None),
@@ -156,6 +160,7 @@ impl Remote {
         settings: &dyn SettingsRepo,
         tls_dir: &std::path::Path,
         port: Option<u16>,
+        media: &Arc<dyn MediaSource>,
     ) -> Server {
         let port = port.unwrap_or_else(|| {
             settings
@@ -173,10 +178,12 @@ impl Remote {
             .is_some_and(|v| v == "1")
             .then(|| tls_dir.to_path_buf());
         let ttl = parse_ttl_minutes(settings.get(TTL_KEY).ok().flatten().as_deref());
-        Server::new(App {
+        let server = Server::new(App {
             service: service.clone(),
             config: config_for(port, https, ttl),
-        })
+        });
+        server.set_media_source(media.clone());
+        server
     }
 
     pub fn https_wanted(&self) -> bool {
@@ -203,8 +210,13 @@ impl Remote {
         if was_running {
             self.stop().await;
         }
-        *lock(&self.server) =
-            Self::build_server(&self.service, self.settings.as_ref(), &self.tls_dir, None);
+        *lock(&self.server) = Self::build_server(
+            &self.service,
+            self.settings.as_ref(),
+            &self.tls_dir,
+            None,
+            &self.media,
+        );
         if was_running {
             self.start().await?;
         }
@@ -267,6 +279,7 @@ impl Remote {
                     self.settings.as_ref(),
                     &self.tls_dir,
                     Some(0),
+                    &self.media,
                 );
                 let again = fallback.clone();
                 let r = self
@@ -428,7 +441,18 @@ mod tests {
         ));
         // Port 0 and no mDNS interference in tests: the setting below picks a free port.
         repos.settings.set(PORT_KEY, "65000").unwrap();
-        Remote::new(svc, repos.settings, tempfile::tempdir().unwrap().keep())
+        struct NoMedia;
+        impl MediaSource for NoMedia {
+            fn path_of(&self, _: &str) -> Option<PathBuf> {
+                None
+            }
+        }
+        Remote::new(
+            svc,
+            repos.settings,
+            tempfile::tempdir().unwrap().keep(),
+            Arc::new(NoMedia),
+        )
     }
 
     #[test]

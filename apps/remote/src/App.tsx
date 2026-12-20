@@ -18,6 +18,7 @@ import { RemoteProvider, useRemote } from "./state/RemoteContext";
 import { Congregation } from "./ui/Congregation";
 import { Musician } from "./ui/Musician";
 import { Operator } from "./ui/Operator";
+import { OutputScreen, outputIdFromPath } from "./ui/OutputScreen";
 import { PairScreen, errorKey } from "./ui/Pair";
 import { Pastor } from "./ui/Pastor";
 import { Header, OfflineBanner } from "./ui/common";
@@ -157,7 +158,11 @@ function Connected({
 
 function RoleScreen({ fallback }: { fallback: Role }) {
   const { session } = useRemote();
-  switch (session.role ?? fallback) {
+  const role = session.role ?? fallback;
+  // A paired stage screen (or the operator, to preview it) opened at /output/<id> is a TV output.
+  const outputId = outputIdFromPath(location.pathname);
+  if (outputId && (role === "stage" || role === "operator")) return <OutputScreen id={outputId} />;
+  switch (role) {
     case "operator":
       return <Operator />;
     case "pastor":

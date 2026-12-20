@@ -437,6 +437,29 @@ async fn only_the_operator_can_navigate_and_pastor_is_limited() {
 }
 
 #[tokio::test]
+async fn a_stage_screen_may_read_themes_and_nothing_else() {
+    let h = start().await;
+    let stage = pair(&h, Role::Stage, "TV 1").await;
+    let (mut ws, _) = join(&h, "stage", Some(&stage)).await;
+    send(
+        &mut ws,
+        json!({"type":"query","id":"t1","query":{"kind":"listThemes"}}),
+    )
+    .await;
+    let r = recv_type(&mut ws, "queryResult").await;
+    assert_eq!(r["error"], Value::Null);
+    assert!(r["result"]["items"].is_array());
+    send(
+        &mut ws,
+        json!({"type":"query","id":"t2","query":{"kind":"searchSongs","text":"a","limit":5}}),
+    )
+    .await;
+    let r = recv_type(&mut ws, "queryResult").await;
+    assert_eq!(r["error"]["code"], "forbidden");
+    h.running.shutdown().await;
+}
+
+#[tokio::test]
 async fn concurrent_next_with_the_same_expected_version_advances_exactly_one_slide() {
     let h = start().await;
     let token = pair(&h, Role::Operator, "Operador").await;
