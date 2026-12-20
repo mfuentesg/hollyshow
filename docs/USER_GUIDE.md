@@ -30,7 +30,7 @@ Una TV, un Chromecast o un Fire Stick con navegador puede mostrar una salida sin
 2. En el navegador de la TV abre `http://<ip-del-computador>:<puerto>/output/<id>`, donde `<id>` es el id de la salida (por ejemplo `main`). La TV dibuja la misma salida que el proyector, con su tema y capas, y recuerda el emparejamiento.
 3. Si el Wi-Fi se corta, la pantalla conserva lo último que mostró y se reconecta sola.
 
-Limitación actual: los fondos de imagen o video de la biblioteca aún no se sirven por red; los fondos de color y degradado sí.
+Los fondos e imágenes de la biblioteca se sirven por la misma red (`/media/<id>`). Cualquier equipo de la red local que conozca un id puede pedir ese archivo; no hay nada privado en la biblioteca, pero mantén el control remoto apagado en redes que no sean de confianza.
 
 ## 4. Emparejar el celular (control remoto) con QR
 

@@ -43,6 +43,7 @@ pub fn routes(shared: Arc<Shared>) -> Router {
     // API's because a page load fetches several assets.
     let web = Router::new()
         .route("/ws", get(ws_upgrade))
+        .route("/media/{id}", get(crate::media::serve))
         .route("/output/full", get(|| async { output_page("full") }))
         .route(
             "/output/lower-third",

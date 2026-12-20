@@ -30,6 +30,8 @@ pub struct Shared {
     pub mdns_active: AtomicBool,
     /// The current HTTPS certificate while TLS is enabled (replaced when the LAN addresses change).
     pub tls: RwLock<Option<Arc<TlsIdentity>>>,
+    /// The media library, when the host provides one (`/media/<id>` is a 404 without it).
+    pub media: RwLock<Option<Arc<dyn crate::media::MediaSource>>>,
 }
 
 impl Shared {
@@ -64,6 +66,7 @@ impl Shared {
             port: AtomicU16::new(config.bind.port()),
             mdns_active: AtomicBool::new(false),
             tls: RwLock::new(None),
+            media: RwLock::new(None),
             service,
             config,
         })
@@ -71,6 +74,14 @@ impl Shared {
 
     pub fn tls_identity(&self) -> Option<Arc<TlsIdentity>> {
         self.tls.read().unwrap_or_else(|p| p.into_inner()).clone()
+    }
+
+    pub fn media_source(&self) -> Option<Arc<dyn crate::media::MediaSource>> {
+        self.media.read().unwrap_or_else(|p| p.into_inner()).clone()
+    }
+
+    pub fn set_media_source(&self, m: Option<Arc<dyn crate::media::MediaSource>>) {
+        *self.media.write().unwrap_or_else(|p| p.into_inner()) = m;
     }
 
     pub fn set_tls_identity(&self, id: Option<Arc<TlsIdentity>>) {
