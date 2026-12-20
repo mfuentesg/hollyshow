@@ -407,6 +407,14 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn a_tv_output_route_serves_the_app() {
+        let (status, body) = get_path("/output/tv1").await;
+        assert_eq!(status, StatusCode::OK);
+        // Not one of the OBS pages: the SPA (which renders the output once paired).
+        assert!(!String::from_utf8_lossy(&body).contains("background: transparent"));
+    }
+
+    #[tokio::test]
     async fn obs_pages_are_transparent_and_distinct() {
         for (path, mode) in [
             ("/output/full", "full"),
