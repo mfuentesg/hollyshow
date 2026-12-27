@@ -94,6 +94,17 @@ pub struct HttpSource {
 /// `<base path>/api/v1/songs`, keeping any sub-path Capo is hosted under.
 fn songs_endpoint(base: &reqwest::Url) -> Result<reqwest::Url, CapoError> {
     let mut url = base.clone();
+    // An address copied from Capo's own pages (`/dashboard/...`) means Capo's root.
+    let under_dashboard = url
+        .path_segments()
+        .and_then(|mut p| p.position(|s| s == "dashboard"));
+    if let Some(i) = under_dashboard {
+        let root: Vec<String> = url
+            .path_segments()
+            .map(|p| p.take(i).map(str::to_string).collect())
+            .unwrap_or_default();
+        url.set_path(&root.join("/"));
+    }
     url.path_segments_mut()
         .map_err(|_| CapoError::BadUrl("URL base no valida".into()))?
         .pop_if_empty()
@@ -671,6 +682,15 @@ mod tests {
             ("https://host/", "https://host/api/v1/songs"),
             ("https://host/capo", "https://host/capo/api/v1/songs"),
             ("https://host/capo/", "https://host/capo/api/v1/songs"),
+            // Pasted from the browser while creating the token.
+            (
+                "https://host/dashboard/settings",
+                "https://host/api/v1/songs",
+            ),
+            (
+                "https://host/capo/dashboard",
+                "https://host/capo/api/v1/songs",
+            ),
         ] {
             let url = check_base_url(base).unwrap();
             assert_eq!(songs_endpoint(&url).unwrap().as_str(), want, "{base}");

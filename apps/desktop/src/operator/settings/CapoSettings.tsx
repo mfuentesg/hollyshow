@@ -47,12 +47,13 @@ export function CapoSettings() {
     try {
       const r = await fn();
       setReport(r ?? null);
+      // Only after success: a failed attempt keeps what was pasted.
+      setToken("");
       setConfig(await host.capoGetConfig());
     } catch (e) {
       const key = ERROR_KEYS[errorCode(e) ?? ""];
       setError(key ? t(key) : t("settings.capo.errors.generic"));
     } finally {
-      setToken("");
       setBusy(false);
     }
   };

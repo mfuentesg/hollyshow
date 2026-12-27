@@ -118,8 +118,8 @@ describe("CapoSettings", () => {
     await user.click(screen.getByRole("button", { name: "Conectar" }));
     expect(await screen.findByText(text)).toBeInTheDocument();
     expect(screen.queryByText("raw backend message")).not.toBeInTheDocument();
-    // The token never lingers in the field after an attempt.
-    expect(screen.getByLabelText("Token de acceso")).toHaveValue("");
+    // A failed attempt keeps the token (hidden, in memory only) to retry without pasting it again.
+    expect(screen.getByLabelText("Token de acceso")).toHaveValue("secret-token");
   });
 
   it("disconnects and returns to the form", async () => {
