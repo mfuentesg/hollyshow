@@ -91,6 +91,21 @@ describe("Remote control panel", () => {
     expect(await within(panel).findByText("1 equipo conectado")).toBeInTheDocument();
   });
 
+  it("closes on its own once the device that was being paired connects", async () => {
+    const { backend, user } = await open();
+    await user.click(screen.getByRole("button", { name: "Conectar celular" }));
+    await screen.findByRole("img", { name: "Código para el celular" });
+    const devices = await backend.host.listDevices();
+    vi.spyOn(backend.host, "listDevices").mockResolvedValue([
+      ...devices,
+      { ...devices[0]!, id: "new", name: "iPhone nuevo", connected: true },
+    ]);
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument(), {
+      timeout: 2500,
+    });
+    expect(screen.getByText("iPhone nuevo conectado")).toBeInTheDocument();
+  });
+
   it("shows a request that arrives while it is open, and Space never allows it", async () => {
     const requests: PairingRequest[] = [];
     const { backend, user, panel } = await open({ pairingRequests: requests });

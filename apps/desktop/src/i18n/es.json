@@ -42,6 +42,7 @@
     }
   },
   "remote": {
+    "paired": "{{name}} conectado",
     "title": "Control remoto",
     "short": "Remoto",
     "subtitle": "Por la red Wi-Fi, sin cuenta",
