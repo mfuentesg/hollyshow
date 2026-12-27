@@ -1,0 +1,31 @@
+{
+  "hostId": "5B1C0C6E-0000-4000-8000-000000000001",
+  "songToken": "A1#3",
+  "songId": "A1B2C3D4-0000-4000-8000-000000000002",
+  "title": "Sublime gracia",
+  "artist": "John Newton",
+  "capoSongId": null,
+  "phase": "playing",
+  "setlistIndex": 0,
+  "sections": [
+    {
+      "sectionId": "S1",
+      "name": "Verse 1",
+      "type": "verse",
+      "startBeat": 0.0,
+      "lengthBeats": 32.0
+    },
+    {
+      "sectionId": "S2",
+      "name": "Chorus",
+      "type": "chorus",
+      "startBeat": 32.0,
+      "lengthBeats": 32.0
+    }
+  ],
+  "sectionIndex": 1,
+  "queuedIndex": null,
+  "beat": 32.0,
+  "bpm": 72.0,
+  "pass": 0
+}

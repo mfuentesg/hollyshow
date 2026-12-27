@@ -9,6 +9,7 @@ pub mod bible;
 pub mod command;
 pub mod error;
 pub mod event;
+pub mod follow;
 pub mod ids;
 pub mod playlist;
 pub mod protocol;
@@ -23,6 +24,7 @@ pub use bible::*;
 pub use command::{Command, Ctx, EngineCommand, Restore};
 pub use error::{CoreError, WireError};
 pub use event::{Event, LibraryScope, Update};
+pub use follow::*;
 pub use ids::*;
 pub use playlist::*;
 pub use protocol::{
