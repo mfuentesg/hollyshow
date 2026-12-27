@@ -179,7 +179,7 @@ export function PreviewBadge({ children = "PREVIEW" }: { children?: ReactNode })
 }
 
 /** Brand mark: a screen with lyric lines. Source: design/logo/hollyshow-1-screen.svg. */
-export function Logo({ size = 32 }: { size?: number }) {
+export function Logo({ size = 32 }: { size?: number | string }) {
   return (
     <svg width={size} height={size} viewBox="0 0 824 824" aria-hidden="true">
       <rect width="824" height="824" rx="185" fill="#1C1E24" />

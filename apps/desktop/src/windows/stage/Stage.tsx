@@ -1,4 +1,5 @@
 import { fitFontSize, canvasMeasure, useBox, useFontEpoch } from "@hollyshow/slide-renderer";
+import { Logo } from "@hollyshow/ui";
 import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import { useTranslation } from "react-i18next";
 import { useApi } from "../../api/context";
@@ -152,6 +153,9 @@ export function Stage() {
   return (
     <div style={root} data-window="stage">
       <header style={{ display: "flex", alignItems: "center", gap: u(24) }}>
+        <span style={{ display: "flex", width: u(48), height: u(48), flex: "none" }}>
+          <Logo size="100%" />
+        </span>
         <span style={{ font: `600 ${u(56)}/1 ${NUM}`, fontVariantNumeric: "tabular-nums" }}>
           {formatClock(now)}
         </span>
