@@ -6,6 +6,7 @@ import {
   type ApiUpdate,
   type BibleVersion,
   type Command,
+  type FollowStatus,
   type HollyApi,
   type MonitorInfo,
   type Passage,
@@ -60,6 +61,8 @@ export interface DemoBackend {
   api: HollyApi;
   host: HostApi;
   readonly state: PresentationState;
+  /** What the follow screen shows; tests and the demo change it directly. */
+  follow: FollowStatus;
 }
 
 const LOCKED = new Set(["updateSlide", "setOutputLook", "removeOutput"]);
@@ -294,6 +297,16 @@ export function createDemoBackend(seed: DemoSeed = {}): DemoBackend {
     };
   }
 
+  const follow: FollowStatus = {
+    state: "off",
+    connected: false,
+    playback: null,
+    link: null,
+    suggestedSong: null,
+    suggestedSections: {},
+    problem: null,
+  };
+
   async function dispatch(cmd: Command): Promise<Ack> {
     log.push(cmd);
     if (state.serviceMode && LOCKED.has(cmd.kind)) return ack(false, "locked", "service mode");
@@ -305,6 +318,12 @@ export function createDemoBackend(seed: DemoSeed = {}): DemoBackend {
         reloadShow();
         return ack(true);
       }
+      case "setFollow":
+        follow.state = cmd.state;
+        return ack(true);
+      case "saveSongLink":
+        follow.link = cmd.link;
+        return ack(true);
       case "refreshShow":
         reloadShow();
         return ack(true);
@@ -506,6 +525,9 @@ export function createDemoBackend(seed: DemoSeed = {}): DemoBackend {
       }
       case "listThemes":
         res = { kind: "themes", items: [...themes.values()] };
+        break;
+      case "getFollow":
+        res = { kind: "follow", status: structuredClone(follow) };
         break;
       case "unknown":
         res = { kind: "unknown" };
@@ -805,6 +827,7 @@ export function createDemoBackend(seed: DemoSeed = {}): DemoBackend {
   return {
     api,
     host,
+    follow,
     get state() {
       return state;
     },
