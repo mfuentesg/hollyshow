@@ -68,10 +68,24 @@ export const IconMusic = (p: IconProps) => (
 
 export function Logo({ size = 28 }: { size?: number }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 40 40" aria-hidden="true">
-      <rect x="1" y="1" width="38" height="38" rx="10" fill="#F2B544" />
-      <path d="M20 9c3 4 5 6.5 5 10a5 5 0 0 1-10 0c0-3.5 2-6 5-10z" fill="#1A1405" />
-      <path d="M12 30h16" stroke="#1A1405" strokeWidth="2.5" strokeLinecap="round" />
+    <svg width={size} height={size} viewBox="0 0 824 824" aria-hidden="true">
+      <rect width="824" height="824" rx="185" fill="#1C1E24" />
+      <g transform="scale(0.8046875)">
+        <rect
+          x="178"
+          y="236"
+          width="668"
+          height="456"
+          rx="84"
+          fill="none"
+          stroke="#FFFFFF"
+          strokeWidth="40"
+        />
+        <rect x="362" y="330" width="300" height="56" rx="28" fill="#8C7BFF" />
+        <rect x="282" y="436" width="460" height="56" rx="28" fill="#F5B544" />
+        <rect x="332" y="542" width="360" height="56" rx="28" fill="#FF7EB6" fillOpacity="0.5" />
+        <rect x="362" y="772" width="300" height="40" rx="20" fill="#FFFFFF" />
+      </g>
     </svg>
   );
 }
