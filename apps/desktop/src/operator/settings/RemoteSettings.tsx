@@ -48,7 +48,14 @@ export function RemoteSettings() {
     void host
       .getSetting("remote.pairingRole")
       .then((r) => {
-        if (r === "operator" || r === "pastor" || r === "musician" || r === "stage" || r === "source") setRole(r);
+        if (
+          r === "operator" ||
+          r === "pastor" ||
+          r === "musician" ||
+          r === "stage" ||
+          r === "source"
+        )
+          setRole(r);
       })
       .catch(() => {});
   }, [host]);
