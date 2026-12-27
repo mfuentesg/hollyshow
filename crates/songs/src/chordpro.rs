@@ -5,15 +5,17 @@
 //! `ccli`, `key`, `tempo`, `keywords|tag`, `meta`, `start_of_verse|sov`, `start_of_chorus|soc`,
 //! `start_of_bridge|sob`, `start_of_<anything>`, `end_of_*|eov|eoc|eob`, `comment|c|ci|cb`
 //! (a recognised heading names the next block), `chorus` (replays the last chorus) and
-//! `new_song|ns` (several songs per file). Unknown directives and `#` comments are ignored.
+//! `new_song|ns` (several songs per file), and Capo's `repeat` and `start_of_extend|soex`. Unknown directives and `#` comments are ignored.
 
 use crate::chords::{prefers_flats, transpose_text};
 use crate::common::{
     assemble, clean_input, non_empty, now_ms, parse_bpm, parse_label, parse_section_value, Meta,
-    ParsedLabel, SectionBuilder,
+    ParsedLabel, SectionBuilder, SectionValue,
 };
 use crate::{ImportError, SongImporter};
+use hollyshow_core::text::fold;
 use hollyshow_core::{SectionId, SectionKind, Song};
+use std::collections::HashMap;
 
 #[derive(Debug, Default, Clone)]
 pub struct ChordProImporter {
@@ -32,10 +34,42 @@ struct Open {
     transpose: i32,
     /// Closed by `end_of_*` (blank lines stay inside) rather than by a blank line.
     explicit: bool,
+    /// Folded name a `repeat` can refer to.
+    name: Option<String>,
+    /// Set for `start_of_extend`: the lines are appended to the named section.
+    extend: Option<SectionValue>,
+}
+
+/// A section as written, kept so a `repeat` or an extend can replay it.
+struct Block {
+    id: SectionId,
+    kind: SectionKind,
+    label: String,
+    /// Lyrics before the section's own transposition.
+    source: String,
+    transpose: i32,
+}
+
+struct Named {
+    /// Defined by a `start_of_*` block, which wins over a comment heading.
+    explicit: bool,
+    blocks: Vec<Block>,
+}
+
+/// What is played, in order. Names resolve once the whole song is read.
+enum Step {
+    Play(SectionId),
+    Repeat(SectionValue),
+    Extend { value: SectionValue, body: String },
 }
 
 #[derive(Default)]
 struct Parser {
+    /// Name given by the last comment heading outside a block.
+    comment: Option<String>,
+    names: HashMap<String, Named>,
+    steps: Vec<Step>,
+    warnings: Vec<String>,
     meta: Meta,
     builder: SectionBuilder,
     open: Option<Open>,
@@ -47,21 +81,133 @@ struct Parser {
 impl Parser {
     fn close(&mut self) {
         let Some(o) = self.open.take() else { return };
-        let mut lyrics = o.lines.join("\n");
-        if lyrics.trim().is_empty() {
+        let source = o.lines.join("\n");
+        if let Some(value) = o.extend {
+            self.steps.push(Step::Extend {
+                value,
+                body: source,
+            });
             return;
         }
-        if o.transpose != 0 {
-            let flats = prefers_flats(self.meta.key.as_deref(), &lyrics, o.transpose);
-            lyrics = transpose_text(&lyrics, o.transpose, flats);
+        if source.trim().is_empty() {
+            return;
         }
+        let lyrics = self.transposed(&source, o.transpose);
         let id = self.builder.add(o.kind, o.number, lyrics, None, o.label);
         if o.kind == SectionKind::Chorus {
             self.last_chorus = Some(id.clone());
         }
-        for _ in 0..o.count {
-            self.builder.play(&id);
+        let block = Block {
+            label: self
+                .builder
+                .section(&id)
+                .map(|s| s.label.clone())
+                .unwrap_or_default(),
+            id: id.clone(),
+            kind: o.kind,
+            source,
+            transpose: o.transpose,
+        };
+        if let Some(name) = o.name {
+            self.names.insert(
+                name,
+                Named {
+                    explicit: true,
+                    blocks: vec![block],
+                },
+            );
+        } else if let Some(name) = self.comment.clone().filter(|_| !o.explicit) {
+            let named = self.names.entry(name).or_insert(Named {
+                explicit: false,
+                blocks: vec![],
+            });
+            if !named.explicit {
+                named.blocks.push(block);
+            }
         }
+        for _ in 0..o.count {
+            self.steps.push(Step::Play(id.clone()));
+        }
+    }
+
+    fn transposed(&self, lyrics: &str, semitones: i32) -> String {
+        if semitones == 0 {
+            return lyrics.to_owned();
+        }
+        let flats = prefers_flats(self.meta.key.as_deref(), lyrics, semitones);
+        transpose_text(lyrics, semitones, flats)
+    }
+
+    /// Turns the steps into the play sequence, adding the sections repeats and extends need.
+    fn resolve_steps(&mut self) {
+        let names = std::mem::take(&mut self.names);
+        let mut variants: HashMap<(SectionId, i32), SectionId> = HashMap::new();
+        for step in std::mem::take(&mut self.steps) {
+            match step {
+                Step::Play(id) => self.builder.play(&id),
+                Step::Repeat(value) => {
+                    let Some(named) = names.get(&fold(&value.name)) else {
+                        self.warn_unknown(&value.name);
+                        continue;
+                    };
+                    let mut ids = Vec::new();
+                    for block in &named.blocks {
+                        if value.transpose == block.transpose {
+                            ids.push(block.id.clone());
+                            continue;
+                        }
+                        let key = (block.id.clone(), value.transpose);
+                        let id = match variants.get(&key) {
+                            Some(id) => id.clone(),
+                            None => {
+                                let lyrics = self.transposed(&block.source, value.transpose);
+                                let label = Some(block.label.clone());
+                                let id = self.builder.add(block.kind, None, lyrics, None, label);
+                                variants.insert(key, id.clone());
+                                id
+                            }
+                        };
+                        ids.push(id);
+                    }
+                    for _ in 0..value.count {
+                        ids.iter().for_each(|id| self.builder.play(id));
+                    }
+                }
+                Step::Extend { value, body } => {
+                    let base = names.get(&fold(&value.name));
+                    if base.is_none() {
+                        self.warn_unknown(&value.name);
+                    }
+                    let blocks = base.map_or(&[][..], |n| n.blocks.as_slice());
+                    let source = blocks
+                        .iter()
+                        .map(|b| b.source.as_str())
+                        .chain([body.as_str()])
+                        .filter(|part| !part.trim().is_empty())
+                        .collect::<Vec<_>>()
+                        .join("\n");
+                    if source.is_empty() {
+                        continue;
+                    }
+                    let kind = blocks.first().map_or(SectionKind::Other, |b| b.kind);
+                    let label = value
+                        .label
+                        .clone()
+                        .or_else(|| blocks.first().map(|b| b.label.clone()))
+                        .or_else(|| non_empty(&value.name));
+                    let lyrics = self.transposed(&source, value.transpose);
+                    let id = self.builder.add(kind, None, lyrics, None, label);
+                    for _ in 0..value.count {
+                        self.builder.play(&id);
+                    }
+                }
+            }
+        }
+    }
+
+    fn warn_unknown(&mut self, name: &str) {
+        self.warnings
+            .push(format!("repeticion de una seccion desconocida: {name}"));
     }
 
     fn begin(
@@ -80,6 +226,8 @@ impl Parser {
             count: 1,
             transpose: 0,
             explicit,
+            name: None,
+            extend: None,
         });
     }
 
@@ -97,8 +245,10 @@ impl Parser {
         }
     }
 
-    fn finish(mut self, now: i64) -> Option<Song> {
+    fn finish(mut self, now: i64, warnings: &mut Vec<String>) -> Option<Song> {
         self.close();
+        self.resolve_steps();
+        warnings.append(&mut self.warnings);
         if self.builder.is_empty() {
             return None;
         }
@@ -142,15 +292,37 @@ impl Parser {
                     self.close();
                     self.pending = Some(l);
                 }
+                if !self.open.as_ref().is_some_and(|o| o.explicit) {
+                    self.close();
+                    let name = fold(&parse_section_value(v).name);
+                    // As in Capo, the first heading of a name wins.
+                    self.comment =
+                        Some(name).filter(|n| !n.is_empty() && !self.names.contains_key(n));
+                }
             }
             "chorus" => {
                 self.close();
                 if let Some(id) = self.last_chorus.clone() {
-                    self.builder.play(&id);
+                    self.steps.push(Step::Play(id));
+                }
+            }
+            "repeat" => {
+                self.close();
+                self.comment = None;
+                let value = parse_section_value(v);
+                if !value.name.is_empty() {
+                    self.steps.push(Step::Repeat(value));
+                }
+            }
+            "start_of_extend" | "soex" => {
+                self.comment = None;
+                self.begin(SectionKind::Other, None, None, true);
+                if let Some(o) = &mut self.open {
+                    o.extend = Some(parse_section_value(v));
                 }
             }
             "new_song" | "ns" => {}
-            "eov" | "eoc" | "eob" | "eoi" | "eoo" | "eopc" | "eot" | "eog" => self.close(),
+            "eov" | "eoc" | "eob" | "eoi" | "eoo" | "eopc" | "eoex" | "eot" | "eog" => self.close(),
             _ => {
                 if n.starts_with("end_of_") {
                     self.close();
@@ -188,7 +360,9 @@ impl Parser {
             }
         });
         self.begin(kind, number, label, true);
+        self.comment = None;
         if let Some(o) = &mut self.open {
+            o.name = non_empty(&fold(&value.name));
             o.count = value.count;
             o.transpose = value.transpose;
         }
@@ -201,9 +375,20 @@ impl SongImporter for ChordProImporter {
     }
 
     fn import(&self, input: &str) -> Result<Vec<Song>, ImportError> {
+        self.import_with_warnings(input).map(|(songs, _)| songs)
+    }
+}
+
+impl ChordProImporter {
+    /// Like [`SongImporter::import`], also reporting what could not be honoured.
+    pub fn import_with_warnings(
+        &self,
+        input: &str,
+    ) -> Result<(Vec<Song>, Vec<String>), ImportError> {
         let now = self.now_ms.unwrap_or_else(now_ms);
         let cleaned = clean_input(input);
         let mut songs = Vec::new();
+        let mut warnings = Vec::new();
         let mut p = Parser::default();
         let mut skipping = false;
         for raw in cleaned.lines() {
@@ -220,7 +405,7 @@ impl SongImporter for ChordProImporter {
                     .unwrap_or((inner, ""));
                 let lname = name.trim().to_ascii_lowercase();
                 if matches!(lname.as_str(), "new_song" | "ns") {
-                    if let Some(s) = std::mem::take(&mut p).finish(now) {
+                    if let Some(s) = std::mem::take(&mut p).finish(now, &mut warnings) {
                         songs.push(s);
                     }
                     skipping = false;
@@ -255,13 +440,13 @@ impl SongImporter for ChordProImporter {
             }
             p.lyric_line(line);
         }
-        if let Some(s) = p.finish(now) {
+        if let Some(s) = p.finish(now, &mut warnings) {
             songs.push(s);
         }
         if songs.is_empty() {
             return Err(ImportError::Malformed("ChordPro: no lyrics found".into()));
         }
-        Ok(songs)
+        Ok((songs, warnings))
     }
 }
 
@@ -426,5 +611,40 @@ That [G]saved a [D]wretch like [G]me
         assert_eq!(s.sections.len(), 2);
         assert_eq!(s.sections[0].lyrics, "a\nb");
         assert_eq!(s.sections[1].lyrics, "c");
+    }
+
+    #[test]
+    fn repeat_replays_by_name_even_before_the_definition() {
+        let s = &import(
+            "{repeat: \"CORO\"}\n{sov}\nv\n{eov}\n{soc: Coro}\nc\n{eoc}\n{repeat: coro, 2}\n",
+        )[0];
+        assert_eq!(seq(s), ["c", "v1", "c", "c", "c"]);
+        assert_eq!(s.sections.len(), 2);
+    }
+
+    #[test]
+    fn repeat_of_a_comment_block_replays_all_of_it() {
+        let s = &import("{c: Final riff}\nuno\n\ndos\n{sov}\nv\n{eov}\n{repeat: Final riff}\n")[0];
+        let order = seq(s);
+        assert_eq!(order.len(), 5);
+        assert_eq!(order[3..], order[..2]);
+    }
+
+    #[test]
+    fn repeat_with_transpose_makes_a_variant_and_unknown_warns() {
+        let (songs, warnings) = ChordProImporter { now_ms: Some(1) }
+            .import_with_warnings("{soc: Coro}\n[G]c\n{eoc}\n{repeat: Coro, transpose: 2}\n{repeat: Puente}\n{repeat: Coro, 999999, transpose: 99999999999}\n")
+            .unwrap();
+        assert_eq!(songs[0].sections[1].lyrics, "[A]c");
+        assert_eq!(seq(&songs[0]).len(), 2 + 16);
+        assert_eq!(warnings, ["repeticion de una seccion desconocida: Puente"]);
+    }
+
+    #[test]
+    fn extend_is_the_base_followed_by_the_body() {
+        let s = &import("{soi: Intro}\n[D][A]\n{eoi}\n{start_of_extend: Intro, label: Intro larga}\n[G][Bm]\n{end_of_extend}\n")[0];
+        assert_eq!(s.sections[1].kind, Intro);
+        assert_eq!(s.sections[1].label, "Intro larga");
+        assert_eq!(s.sections[1].lyrics, "[D][A]\n[G][Bm]");
     }
 }
