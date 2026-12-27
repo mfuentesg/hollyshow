@@ -123,6 +123,53 @@ pub(crate) fn parse_label(raw: &str, mut bracketed_hint: bool) -> Option<ParsedL
     })
 }
 
+/// Capo's highest meaningful repeat count or volta pass.
+pub(crate) const MAX_REPEAT: u32 = 16;
+
+/// A Capo directive value: `Name[, count][, flags][, label: X][, transpose: N]`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct SectionValue {
+    pub name: String,
+    pub count: u32,
+    pub label: Option<String>,
+    pub transpose: i32,
+    pub inline: bool,
+}
+
+fn unquote(s: &str) -> &str {
+    s.trim().trim_matches(['"', '\'']).trim()
+}
+
+fn strip_key<'a>(part: &'a str, key: &str) -> Option<&'a str> {
+    let head = part.get(..key.len())?;
+    head.eq_ignore_ascii_case(key)
+        .then(|| part[key.len()..].trim())
+}
+
+pub(crate) fn parse_section_value(raw: &str) -> SectionValue {
+    let mut parts = raw.split(',').map(str::trim);
+    let mut value = SectionValue {
+        name: unquote(parts.next().unwrap_or_default()).to_owned(),
+        count: 1,
+        label: None,
+        transpose: 0,
+        inline: false,
+    };
+    for part in parts {
+        if let Some(label) = strip_key(part, "label:") {
+            value.label = non_empty(unquote(label));
+        } else if let Some(n) = strip_key(part, "transpose:") {
+            value.transpose = n.parse::<i64>().map_or(0, |n| (n % 12) as i32);
+        } else if !part.is_empty() && part.bytes().all(|b| b.is_ascii_digit()) {
+            // Too many digits for u32 is still "a lot": capped like any other count.
+            value.count = part.parse().unwrap_or(MAX_REPEAT).clamp(1, MAX_REPEAT);
+        } else if part == "inline" {
+            value.inline = true;
+        }
+    }
+    value
+}
+
 fn prefix(kind: SectionKind) -> &'static str {
     use SectionKind::*;
     match kind {

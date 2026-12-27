@@ -7,9 +7,10 @@
 //! (a recognised heading names the next block), `chorus` (replays the last chorus) and
 //! `new_song|ns` (several songs per file). Unknown directives and `#` comments are ignored.
 
+use crate::chords::{prefers_flats, transpose_text};
 use crate::common::{
-    assemble, clean_input, non_empty, now_ms, parse_bpm, parse_label, Meta, ParsedLabel,
-    SectionBuilder,
+    assemble, clean_input, non_empty, now_ms, parse_bpm, parse_label, parse_section_value, Meta,
+    ParsedLabel, SectionBuilder,
 };
 use crate::{ImportError, SongImporter};
 use hollyshow_core::{SectionId, SectionKind, Song};
@@ -25,6 +26,10 @@ struct Open {
     number: Option<u32>,
     label: Option<String>,
     lines: Vec<String>,
+    /// Times the section is played.
+    count: u32,
+    /// Semitones applied to this section's chords.
+    transpose: i32,
     /// Closed by `end_of_*` (blank lines stay inside) rather than by a blank line.
     explicit: bool,
 }
@@ -42,15 +47,21 @@ struct Parser {
 impl Parser {
     fn close(&mut self) {
         let Some(o) = self.open.take() else { return };
-        let lyrics = o.lines.join("\n");
+        let mut lyrics = o.lines.join("\n");
         if lyrics.trim().is_empty() {
             return;
+        }
+        if o.transpose != 0 {
+            let flats = prefers_flats(self.meta.key.as_deref(), &lyrics, o.transpose);
+            lyrics = transpose_text(&lyrics, o.transpose, flats);
         }
         let id = self.builder.add(o.kind, o.number, lyrics, None, o.label);
         if o.kind == SectionKind::Chorus {
             self.last_chorus = Some(id.clone());
         }
-        self.builder.play(&id);
+        for _ in 0..o.count {
+            self.builder.play(&id);
+        }
     }
 
     fn begin(
@@ -66,6 +77,8 @@ impl Parser {
             number,
             label,
             lines: vec![],
+            count: 1,
+            transpose: 0,
             explicit,
         });
     }
@@ -137,7 +150,7 @@ impl Parser {
                 }
             }
             "new_song" | "ns" => {}
-            "eov" | "eoc" | "eob" | "eot" | "eog" => self.close(),
+            "eov" | "eoc" | "eob" | "eoi" | "eoo" | "eopc" | "eot" | "eog" => self.close(),
             _ => {
                 if n.starts_with("end_of_") {
                     self.close();
@@ -148,6 +161,9 @@ impl Parser {
                         "sov" => self.start_env("verse", v),
                         "soc" => self.start_env("chorus", v),
                         "sob" => self.start_env("bridge", v),
+                        "soi" => self.start_env("intro", v),
+                        "soo" => self.start_env("outro", v),
+                        "sopc" => self.start_env("pre_chorus", v),
                         _ => {}
                     }
                 }
@@ -156,19 +172,26 @@ impl Parser {
     }
 
     fn start_env(&mut self, env: &str, value: &str) {
-        let from_env = parse_label(env, true);
-        let from_value = parse_label(value, false);
+        let value = parse_section_value(value);
+        let from_env = parse_label(&env.replace('_', " "), true);
+        let from_value = parse_label(&value.name, false);
         let kind = from_env
             .or(from_value)
             .map_or(SectionKind::Other, |l| l.kind);
         // A label like "Verso 2" supplies the number; free text becomes the display label.
         let number = from_value.filter(|l| l.kind == kind).and_then(|l| l.number);
-        let label = if from_value.is_none() {
-            non_empty(value)
-        } else {
-            None
-        };
+        let label = value.label.or_else(|| {
+            if from_value.is_none() {
+                non_empty(&value.name)
+            } else {
+                None
+            }
+        });
         self.begin(kind, number, label, true);
+        if let Some(o) = &mut self.open {
+            o.count = value.count;
+            o.transpose = value.transpose;
+        }
     }
 }
 
@@ -365,5 +388,43 @@ That [G]saved a [D]wretch like [G]me
         assert_eq!(again.sections.len(), s.sections.len());
         assert_eq!(again.sections[0].lyrics, s.sections[0].lyrics);
         assert_eq!(again.key, s.key);
+    }
+
+    fn seq(s: &Song) -> Vec<String> {
+        s.arrangements.first().map_or_else(
+            || {
+                s.sections
+                    .iter()
+                    .map(|x| x.id.as_str().to_owned())
+                    .collect()
+            },
+            |a| a.sequence.iter().map(|i| i.as_str().to_owned()).collect(),
+        )
+    }
+
+    #[test]
+    fn capo_shorthands_make_typed_sections() {
+        let s = &import("{soi}\na\n{eoi}\n{sopc}\nb\n{eopc}\n{start_of_pre_chorus}\nc\n{end_of_pre_chorus}\n{soo}\nd\n{eoo}\n")[0];
+        let kinds: Vec<_> = s.sections.iter().map(|x| x.kind).collect();
+        assert_eq!(kinds, [Intro, PreChorus, PreChorus, Outro]);
+    }
+
+    #[test]
+    fn values_carry_name_count_label_and_transpose() {
+        let s = &import("{sov: \"Verse 2\", 2, forte}\n[G]a\n{eov}\n{soc: Coro, label: Gran coro}\nb\n{eoc}\n{sov: Vamp, vamp, transpose: 2}\n[G]c\n{eov}\n")[0];
+        let labels: Vec<_> = s.sections.iter().map(|x| x.label.as_str()).collect();
+        assert_eq!(labels, ["Verso 2", "Gran coro", "Vamp"]);
+        assert_eq!(s.sections[2].lyrics, "[A]c");
+        assert_eq!(seq(s)[..2], ["v2", "v2"]);
+    }
+
+    #[test]
+    fn unterminated_and_unknown_directives_keep_the_text() {
+        let s = &import(
+            "{sov}\na\n{define: G base-fret 1 frets 3 2 0 0}\n{note: suave}\nb\n{soc}\nc\n",
+        )[0];
+        assert_eq!(s.sections.len(), 2);
+        assert_eq!(s.sections[0].lyrics, "a\nb");
+        assert_eq!(s.sections[1].lyrics, "c");
     }
 }
