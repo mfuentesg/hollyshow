@@ -1,4 +1,5 @@
 import { useTranslation } from "react-i18next";
+import { ConnectPhone } from "./ConnectPhone";
 import { ConnectTracks } from "./ConnectTracks";
 import { useNow } from "../hooks/useNow";
 import { useOperator } from "./OperatorContext";
@@ -42,6 +43,7 @@ export function Footer() {
           )}
         </span>
       )}
+      {features.remote && <ConnectPhone />}
       {features.remote && <ConnectTracks />}
       <UpdateFooterIndicator />
       <span className="push-right mono strong" aria-label={t("footer.clock")}>

@@ -20,6 +20,7 @@
     "allow-delete-theme",
     "allow-get-pairing",
     "allow-get-tracks-pairing",
+    "allow-get-phone-pairing",
     "allow-regenerate-pin",
     "allow-set-remote-enabled",
     "allow-set-pairing-role",

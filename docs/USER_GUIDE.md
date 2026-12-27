@@ -127,3 +127,8 @@ HollyShow puede mover la letra sola cuando Holly Tracks cambia de canción o de 
 - Solo se escucha a un Holly Tracks a la vez.
 - Holly Tracks no puede conectarse si el remoto usa HTTPS.
 - En Windows, la primera vez que enciendas el control remoto, permite HollyShow en el aviso del Firewall (redes privadas).
+
+## Running the service from a phone
+
+1. In HollyShow, press **Connect phone**. The code gives that phone full control of what is projected.
+2. In Holly Tracks on the phone, open **Remote control**, choose **Show** and scan the code.

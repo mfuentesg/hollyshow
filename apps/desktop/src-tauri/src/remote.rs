@@ -112,6 +112,8 @@ pub struct Remote {
     offer: Mutex<Option<CachedOffer>>,
     /// The code Holly Tracks scans, kept apart so it never replaces the one on the settings screen.
     tracks_offer: Mutex<Option<CachedOffer>>,
+    /// The "Connect phone" code: full control, so it is only made when asked for.
+    phone_offer: Mutex<Option<CachedOffer>>,
 }
 
 fn lock<T>(m: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
@@ -150,6 +152,7 @@ impl Remote {
             running: Mutex::new(None),
             offer: Mutex::new(None),
             tracks_offer: Mutex::new(None),
+            phone_offer: Mutex::new(None),
         }
     }
 
@@ -287,6 +290,7 @@ impl Remote {
         *lock(&self.running) = Some(running);
         *lock(&self.offer) = None;
         *lock(&self.tracks_offer) = None;
+        *lock(&self.phone_offer) = None;
         Ok(addr)
     }
 
@@ -296,6 +300,7 @@ impl Remote {
         self.server().cancel_pairing();
         *lock(&self.offer) = None;
         *lock(&self.tracks_offer) = None;
+        *lock(&self.phone_offer) = None;
         if let Some(r) = running {
             let _ = self.rt().spawn(r.shutdown()).await;
         }
@@ -316,6 +321,15 @@ impl Remote {
         let mut info = self.pairing_for(Role::Source, &self.tracks_offer, false)?;
         if !info.qr_url.is_empty() {
             info.qr_url.push_str("&app=tracks");
+        }
+        Ok(info)
+    }
+
+    /// The QR that pairs a phone as operator, without changing the role on the settings screen.
+    pub fn phone_pairing(&self) -> Result<PairingInfo, String> {
+        let mut info = self.pairing_for(Role::Operator, &self.phone_offer, false)?;
+        if !info.qr_url.is_empty() {
+            info.qr_url.push_str("&app=remote");
         }
         Ok(info)
     }
@@ -567,6 +581,21 @@ mod tests {
             p.qr_url,
             "a spent code is replaced"
         );
+        r.stop().await;
+    }
+
+    #[tokio::test]
+    async fn the_phone_code_pairs_an_operator() {
+        let r = remote();
+        r.start().await.unwrap();
+        let shown = r.pairing(false).unwrap();
+        let p = r.phone_pairing().unwrap();
+        assert!(p.qr_url.ends_with("&app=remote"), "{}", p.qr_url);
+        assert_eq!(r.phone_pairing().unwrap().qr_url, p.qr_url);
+        assert_ne!(r.tracks_pairing().unwrap().qr_url, p.qr_url);
+        // The settings screen keeps its own code, for its own role.
+        assert_eq!(r.pairing(false).unwrap().pin, shown.pin);
+        assert_eq!(lock(&r.phone_offer).as_ref().unwrap().role, Role::Operator);
         r.stop().await;
     }
 

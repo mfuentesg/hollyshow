@@ -26,6 +26,7 @@ const COMMANDS: &[&str] = &[
     "delete_theme",
     "get_pairing",
     "get_tracks_pairing",
+    "get_phone_pairing",
     "regenerate_pin",
     "set_remote_enabled",
     "set_pairing_role",

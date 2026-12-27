@@ -100,6 +100,7 @@ pub fn run() {
             host::delete_theme,
             host::get_pairing,
             host::get_tracks_pairing,
+            host::get_phone_pairing,
             host::regenerate_pin,
             host::set_remote_enabled,
             host::set_pairing_role,

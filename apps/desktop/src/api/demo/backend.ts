@@ -735,6 +735,10 @@ export function createDemoBackend(seed: DemoSeed = {}): DemoBackend {
     async getPairing() {
       return pairing;
     },
+    async getPhonePairing() {
+      const qrUrl = pairing.enabled ? `${pairing.url}/?pair=demo-phone&app=remote` : "";
+      return { ...pairing, qrUrl };
+    },
     async getTracksPairing() {
       const qrUrl = pairing.enabled ? `${pairing.url}/?pair=demo-tracks&app=tracks` : "";
       return { ...pairing, qrUrl };

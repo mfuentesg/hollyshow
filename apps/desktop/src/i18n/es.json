@@ -54,6 +54,12 @@
     "error": "No se pudo preparar el código.",
     "close": "Cerrar"
   },
+  "connectPhone": {
+    "title": "Conectar celular",
+    "scan": "En Holly Tracks, abre Control remoto, elige Show y escanea este código. Da control total de lo que se proyecta.",
+    "qrLabel": "Código para el celular",
+    "https": "Holly Tracks no usa HTTPS: desactiva HTTPS en Ajustes › Control remoto para conectar el celular."
+  },
   "footer": {
     "output": "Salida {{fps}} fps · {{dropped}} perdidos",
     "noHealth": "Salida: sin datos",

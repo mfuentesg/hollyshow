@@ -54,6 +54,12 @@
     "error": "Could not prepare the code.",
     "close": "Close"
   },
+  "connectPhone": {
+    "title": "Connect phone",
+    "scan": "In Holly Tracks, open Remote control, choose Show and scan this code. It gives full control of what is projected.",
+    "qrLabel": "Code for the phone",
+    "https": "Holly Tracks cannot use HTTPS: turn HTTPS off in Settings › Remote control to connect the phone."
+  },
   "footer": {
     "output": "Output {{fps}} fps · {{dropped}} dropped",
     "noHealth": "Output: no data",

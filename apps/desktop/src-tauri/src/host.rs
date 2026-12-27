@@ -288,6 +288,11 @@ pub fn get_tracks_pairing(state: State<'_, AppState>) -> Result<PairingInfo, Wir
 }
 
 #[tauri::command(async)]
+pub fn get_phone_pairing(state: State<'_, AppState>) -> Result<PairingInfo, WireError> {
+    state.remote.phone_pairing().map_err(|e| err("remote", e))
+}
+
+#[tauri::command(async)]
 pub fn regenerate_pin(state: State<'_, AppState>) -> Result<PairingInfo, WireError> {
     state.remote.pairing(true).map_err(|e| err("remote", e))
 }
