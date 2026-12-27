@@ -183,7 +183,8 @@ impl AppService {
             );
         }
         let session = &ctx.session;
-        let takes_over = follow::takes_over(&cmd, ctx.role);
+        // Held across the command, so a move the follower is making cannot land on top of it.
+        let mut taken_from = follow::takes_over(&cmd, ctx.role).then(|| self.follower());
         let ack = match cmd {
             Command::ShowBible {
                 passage,
@@ -239,9 +240,10 @@ impl AppService {
             other => self.ack_from(self.engine.dispatch(session, id, other.into())),
         };
         if ack.ok && !ack.duplicate {
-            if takes_over {
-                self.follow.lock().unwrap_or_else(|p| p.into_inner()).hold();
+            if let Some(follower) = taken_from.as_deref_mut() {
+                self.hold_following(follower);
             }
+            drop(taken_from);
             self.note_usage();
             self.persist();
         }

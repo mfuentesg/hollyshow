@@ -122,5 +122,8 @@ HollyShow puede mover la letra sola cuando Holly Tracks cambia de canción o de 
 
 - Si avanzas, retrocedes o usas negro, limpiar, logo o la Biblia, el seguimiento queda **en pausa** hasta que pulses «Retomar».
 - Si se corta la conexión, la pantalla se queda como estaba.
-- Si una sección tiene varias diapositivas, se avanza a mano.
+- Si una sección tiene varias diapositivas, se avanza a mano. Al pulsar «Retomar» dentro de esa sección, la diapositiva se queda donde está.
+- Si la letra o el tipo de una sección vinculada cambian (por ejemplo, al sincronizar con Capo), la pantalla no cambia y se pide revisar el vínculo: ábrelo y pulsa «Guardar vínculo».
+- Solo se escucha a un Holly Tracks a la vez.
+- Holly Tracks no puede conectarse si el remoto usa HTTPS.
 - En Windows, la primera vez que enciendas el control remoto, permite HollyShow en el aviso del Firewall (redes privadas).

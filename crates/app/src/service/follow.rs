@@ -4,18 +4,45 @@
 use super::AppService;
 use hollyshow_core::{
     occurrence, suggest_sections, suggest_song, target_slide, Command, FollowProblem, FollowState,
-    FollowStatus, ItemContent, ItemId, PlaybackPhase, PlaybackState, Role, SectionLink, SessionId,
-    Song, SongId, SongLink, Target,
+    FollowStatus, ItemContent, ItemId, PlaybackPhase, PlaybackState, Role, Section, SectionId,
+    SectionLink, SessionId, Song, SongId, SongLink, Target,
 };
 use hollyshow_storage_api::SettingsRepo;
+use std::collections::BTreeMap;
+use std::ops::Range;
 
 const LINKS_KEY: &str = "follow.links";
 const ON_KEY: &str = "follow.on";
+const MARKS_KEY: &str = "follow.marks";
+
+/// What each linked section read when it was linked: `tracks song → section id → mark`.
+type Marks = BTreeMap<String, BTreeMap<String, String>>;
+
+/// Section ids are positional, so a re-sync can leave the same id on other words. Case, spacing
+/// and punctuation may change without asking for the link to be checked.
+fn mark(section: &Section) -> String {
+    let words: String = section
+        .lyrics
+        .chars()
+        .filter(|c| c.is_alphanumeric())
+        .flat_map(char::to_lowercase)
+        .collect();
+    format!("{:?}|{words}", section.kind)
+}
+
+fn saved_state(state: FollowState) -> &'static str {
+    match state {
+        FollowState::Off => "0",
+        FollowState::Following => "1",
+        FollowState::Held => "held",
+    }
+}
 
 #[derive(Default)]
 pub(super) struct Follower {
     state: FollowState,
     links: Vec<SongLink>,
+    marks: Marks,
     playback: Option<PlaybackState>,
     /// The connected player's session; `None` once it drops.
     source: Option<SessionId>,
@@ -41,14 +68,18 @@ impl Follower {
                 }
             })
             .unwrap_or_default();
-        let state = if read(ON_KEY).as_deref() == Some("1") {
-            FollowState::Following
-        } else {
-            FollowState::Off
+        let marks = read(MARKS_KEY)
+            .and_then(|json| serde_json::from_str(&json).ok())
+            .unwrap_or_default();
+        let state = match read(ON_KEY).as_deref() {
+            Some("1") => FollowState::Following,
+            Some("held") => FollowState::Held,
+            _ => FollowState::Off,
         };
         Self {
             state,
             links,
+            marks,
             ..Self::default()
         }
     }
@@ -60,9 +91,23 @@ impl Follower {
     }
 
     /// The operator put something else on screen: stop following until told to resume.
-    pub(super) fn hold(&mut self) {
-        if self.state == FollowState::Following {
+    fn hold(&mut self) -> bool {
+        let following = self.state == FollowState::Following;
+        if following {
             self.state = FollowState::Held;
+        }
+        following
+    }
+
+    fn changed_since_linked(&self, tracks_song_id: &str, song: &Song, id: &SectionId) -> bool {
+        let saved = self
+            .marks
+            .get(tracks_song_id)
+            .and_then(|m| m.get(id.as_str()));
+        match (saved, song.section(id)) {
+            (_, None) => true,
+            (Some(saved), Some(section)) => *saved != mark(section),
+            (None, Some(_)) => false,
         }
     }
 }
@@ -79,7 +124,8 @@ pub(super) fn takes_over(cmd: &Command, role: Role) -> bool {
 }
 
 enum Action {
-    GoTo(ItemId, u32),
+    /// The item, and the slides the section spans.
+    GoTo(ItemId, Range<usize>),
     Clear,
 }
 
@@ -90,6 +136,10 @@ impl AppService {
             return;
         }
         let mut follower = self.follower();
+        // One player at a time: another one rehearsing must not take the screen.
+        if follower.source.as_ref().is_some_and(|s| *s != ctx.session) {
+            return;
+        }
         follower.source = Some(ctx.session.clone());
         follower.playback = Some(state);
         self.apply_playback(&mut follower);
@@ -105,16 +155,46 @@ impl AppService {
     pub(super) fn set_follow(&self, state: FollowState) {
         let mut follower = self.follower();
         follower.state = state;
-        let on = if state == FollowState::Off { "0" } else { "1" };
-        if let Err(e) = self.repos.settings.set(ON_KEY, on) {
-            log::warn!("follow settings: {e}");
-        }
+        self.save_follow_state(state);
         follower.applied = None;
         self.apply_playback(&mut follower);
     }
 
+    /// The operator took over: remembered, so a restart does not move their screen.
+    pub(super) fn hold_following(&self, follower: &mut Follower) {
+        if follower.hold() {
+            self.save_follow_state(follower.state);
+        }
+    }
+
+    fn save_follow_state(&self, state: FollowState) {
+        if let Err(e) = self.repos.settings.set(ON_KEY, saved_state(state)) {
+            log::warn!("follow settings: {e}");
+        }
+    }
+
     pub(super) fn save_song_link(&self, link: SongLink) -> Result<(), String> {
         let mut follower = self.follower();
+        let mut marks = follower.marks.clone();
+        let song = self.song(&link.song_id);
+        marks.insert(
+            link.tracks_song_id.clone(),
+            link.sections
+                .values()
+                .filter_map(|l| match l {
+                    SectionLink::Section { id } => {
+                        let section = song.as_ref()?.section(id)?;
+                        Some((id.as_str().to_owned(), mark(section)))
+                    }
+                    SectionLink::Hold | SectionLink::Clear => None,
+                })
+                .collect(),
+        );
+        let marks_json = serde_json::to_string(&marks).map_err(|e| e.to_string())?;
+        self.repos
+            .settings
+            .set(MARKS_KEY, &marks_json)
+            .map_err(|e| e.to_string())?;
         let mut links = follower.links.clone();
         links.retain(|l| l.tracks_song_id != link.tracks_song_id);
         links.push(link);
@@ -124,6 +204,7 @@ impl AppService {
             .set(LINKS_KEY, &json)
             .map_err(|e| e.to_string())?;
         follower.links = links;
+        follower.marks = marks;
         follower.applied = None;
         self.apply_playback(&mut follower);
         Ok(())
@@ -161,11 +242,11 @@ impl AppService {
         status.problem = self
             .plan(&follower, playback)
             .err()
-            .or_else(|| self.stale_link(status.link.as_ref()));
+            .or_else(|| self.stale_link(&follower, status.link.as_ref()));
         status
     }
 
-    fn follower(&self) -> std::sync::MutexGuard<'_, Follower> {
+    pub(super) fn follower(&self) -> std::sync::MutexGuard<'_, Follower> {
         self.follow.lock().unwrap_or_else(|p| p.into_inner())
     }
 
@@ -176,15 +257,17 @@ impl AppService {
         })
     }
 
-    /// A link that names a section its song no longer has.
-    fn stale_link(&self, link: Option<&SongLink>) -> Option<FollowProblem> {
+    /// A link naming a section its song no longer has, or one that now reads differently.
+    fn stale_link(&self, follower: &Follower, link: Option<&SongLink>) -> Option<FollowProblem> {
         let link = link?;
         let song = self.song(&link.song_id);
-        let missing = link.sections.values().any(|l| match l {
-            SectionLink::Section { id } => song.as_ref().is_none_or(|s| s.section(id).is_none()),
+        let stale = link.sections.values().any(|l| match l {
+            SectionLink::Section { id } => song
+                .as_ref()
+                .is_none_or(|s| follower.changed_since_linked(&link.tracks_song_id, s, id)),
             SectionLink::Hold | SectionLink::Clear => false,
         });
-        missing.then_some(FollowProblem::NeedsReview)
+        stale.then_some(FollowProblem::NeedsReview)
     }
 
     /// What the current playback asks for; `Ok(None)` keeps the slide.
@@ -213,20 +296,32 @@ impl AppService {
         };
         let song = self
             .song(&link.song_id)
-            .filter(|s| s.section(id).is_some())
+            .filter(|s| !follower.changed_since_linked(&link.tracks_song_id, s, id))
             .ok_or(FollowProblem::NeedsReview)?;
         let (item, arrangement) = self
             .active_playlist()
             .and_then(|p| self.repos.playlists.get(&p).ok().flatten())
             .and_then(|p| {
-                p.items.into_iter().find_map(|i| match i.content {
-                    ItemContent::Song {
-                        song_id,
-                        arrangement_id,
-                        ..
-                    } if song_id == link.song_id => Some((i.id, arrangement_id)),
-                    _ => None,
-                })
+                // A song listed twice: the live entry, else the next one ahead of it.
+                let live = self.engine.view().live.and_then(|c| c.item_id);
+                let from = p
+                    .items
+                    .iter()
+                    .position(|i| Some(&i.id) == live.as_ref())
+                    .unwrap_or(0);
+                p.items[from..]
+                    .iter()
+                    .chain(&p.items[..from])
+                    .find_map(|i| match &i.content {
+                        ItemContent::Song {
+                            song_id,
+                            arrangement_id,
+                            ..
+                        } if *song_id == link.song_id => {
+                            Some((i.id.clone(), arrangement_id.clone()))
+                        }
+                        _ => None,
+                    })
             })
             .ok_or(FollowProblem::NotInService)?;
         let ordered: Vec<_> = song
@@ -235,18 +330,42 @@ impl AppService {
             .map(|s| s.id.clone())
             .collect();
         let nth = occurrence(&playback.sections, &link.sections, index);
-        let slide = self
+        let slides = self
             .engine
             .with_state(|s| {
-                s.entry(&item)
-                    .and_then(|e| target_slide(&e.slides, &ordered, id, nth))
+                let entry = s.entry(&item)?;
+                let start = target_slide(&entry.slides, &ordered, id, nth)?;
+                let of = |i: usize| entry.slides[i].id.as_str().rsplit_once(':').map(|p| p.0);
+                let end = (start..entry.slides.len())
+                    .find(|&i| of(i) != of(start))
+                    .unwrap_or(entry.slides.len());
+                Some(start..end)
             })
             .ok_or(FollowProblem::NeedsReview)?;
-        Ok(Some(Action::GoTo(item, slide as u32)))
+        Ok(Some(Action::GoTo(item, slides)))
+    }
+
+    /// The command that shows `slides` of `item`; none if the screen is already there, so a
+    /// resume or a loop never drags a section of several slides back to its first one.
+    fn show_section(&self, item_id: ItemId, slides: Range<usize>) -> Option<Command> {
+        let view = self.engine.view();
+        let showing = view
+            .live
+            .filter(|c| c.item_id.as_ref() == Some(&item_id))
+            .map(|c| c.slide_index)
+            .filter(|i| slides.contains(&(*i as usize)));
+        if showing.is_some() && !view.clear && !view.logo {
+            return None;
+        }
+        Some(Command::GoTo {
+            item_id,
+            slide_index: showing.unwrap_or(slides.start as u32),
+            target: Target::Live,
+        })
     }
 
     fn apply_playback(&self, follower: &mut Follower) {
-        if follower.state != FollowState::Following {
+        if follower.state != FollowState::Following || follower.source.is_none() {
             return;
         }
         let Some(playback) = follower.playback.as_ref() else {
@@ -264,11 +383,7 @@ impl AppService {
             return;
         }
         let command = match self.plan(follower, playback) {
-            Ok(Some(Action::GoTo(item_id, slide_index))) => Some(Command::GoTo {
-                item_id,
-                slide_index,
-                target: Target::Live,
-            }),
+            Ok(Some(Action::GoTo(item_id, slides))) => self.show_section(item_id, slides),
             Ok(Some(Action::Clear)) => Some(Command::Clear { on: true }),
             Ok(None) | Err(_) => None,
         };
@@ -321,7 +436,7 @@ mod tests {
             tags: vec![],
             theme_id: None,
             sections: vec![
-                section("v1", SectionKind::Verse, "Verso 1", "verso"),
+                section("v1", SectionKind::Verse, "Verso 1", "verso\n---\nverso dos"),
                 section("c", SectionKind::Chorus, "Coro", "coro"),
             ],
             arrangements: vec![],
@@ -509,6 +624,155 @@ mod tests {
         app.playback(&source(), playing(Some(1)));
         assert_eq!(status(&app).problem, Some(FollowProblem::NeedsReview));
         assert_eq!(live(&app).as_deref(), Some("verso"));
+    }
+
+    fn next(app: &AppService) {
+        run(
+            app,
+            Command::Next {
+                expected_version: None,
+                epoch: None,
+            },
+        );
+    }
+
+    fn resume(app: &AppService) {
+        run(
+            app,
+            Command::SetFollow {
+                state: FollowState::Following,
+            },
+        );
+    }
+
+    #[test]
+    fn resuming_inside_the_section_being_sung_keeps_the_slide() {
+        let app = app(&store());
+        app.playback(&source(), playing(Some(0)));
+        follow(&app, "s1");
+        next(&app);
+        assert_eq!(live(&app).as_deref(), Some("verso dos"));
+        resume(&app);
+        assert_eq!(live(&app).as_deref(), Some("verso dos"));
+        run(&app, Command::Clear { on: true });
+        resume(&app);
+        assert_eq!(live(&app).as_deref(), Some("verso dos"));
+        assert!(!app.engine().view().clear, "resume shows the lyrics again");
+    }
+
+    #[test]
+    fn resuming_after_the_player_left_moves_nothing() {
+        let app = app(&store());
+        app.playback(&source(), playing(Some(0)));
+        follow(&app, "s1");
+        app.playback(&source(), playing(Some(1)));
+        next(&app);
+        run(
+            &app,
+            Command::Prev {
+                expected_version: None,
+                epoch: None,
+            },
+        );
+        run(
+            &app,
+            Command::Prev {
+                expected_version: None,
+                epoch: None,
+            },
+        );
+        let shown = live(&app);
+        app.playback_disconnected(&source().session);
+        resume(&app);
+        assert_eq!(live(&app), shown);
+    }
+
+    #[test]
+    fn a_hold_survives_a_restart() {
+        let repos = store();
+        let first = app(&repos);
+        first.playback(&source(), playing(Some(0)));
+        follow(&first, "s1");
+        run(&first, Command::Blackout { on: true });
+        assert_eq!(status(&app(&repos)).state, FollowState::Held);
+    }
+
+    #[test]
+    fn edited_lyrics_ask_for_the_link_to_be_checked() {
+        let repos = store();
+        let app = app(&repos);
+        app.playback(&source(), playing(Some(0)));
+        follow(&app, "s1");
+        let mut edited = song("s1");
+        edited.sections[1].lyrics = "otra letra".into();
+        SongRepo::save(&*repos, &edited).unwrap();
+        app.playback(&source(), playing(Some(1)));
+        assert_eq!(live(&app).as_deref(), Some("verso"));
+        assert_eq!(status(&app).problem, Some(FollowProblem::NeedsReview));
+        run(&app, Command::SaveSongLink { link: link("s1") });
+        assert_eq!(status(&app).problem, None);
+        assert_eq!(live(&app).as_deref(), Some("coro"));
+    }
+
+    #[test]
+    fn a_second_player_is_ignored_while_the_first_is_connected() {
+        let app = app(&store());
+        app.playback(&source(), playing(Some(0)));
+        follow(&app, "s1");
+        let other = ClientCtx::new(SessionId::new("dev-other"), Role::Source);
+        app.playback(&other, playing(Some(1)));
+        assert_eq!(live(&app).as_deref(), Some("verso"));
+        app.playback_disconnected(&source().session);
+        app.playback(&other, playing(Some(1)));
+        assert_eq!(live(&app).as_deref(), Some("coro"));
+    }
+
+    #[test]
+    fn a_reprise_follows_the_entry_ahead_of_the_live_one() {
+        let repos = store();
+        SongRepo::save(&*repos, &song("s2")).unwrap();
+        let mut list = PlaylistRepo::get(&*repos, &PlaylistId::new("p1"))
+            .unwrap()
+            .unwrap();
+        let entry = |id: &str, song: &str| {
+            let mut item = list.items[0].clone();
+            item.id = ItemId::new(id);
+            item.content = ItemContent::Song {
+                song_id: song.into(),
+                arrangement_id: None,
+                transpose: 0,
+            };
+            item
+        };
+        let extra = [entry("i2", "s2"), entry("i3", "s1")];
+        list.items.extend(extra);
+        PlaylistRepo::save(&*repos, &list).unwrap();
+        let app = app(&repos);
+        run(
+            &app,
+            Command::GoTo {
+                item_id: ItemId::new("i2"),
+                slide_index: 0,
+                target: Target::Live,
+            },
+        );
+        app.playback(&source(), playing(Some(1)));
+        follow(&app, "s1");
+        let item = app.engine().view().live.and_then(|c| c.item_id);
+        assert_eq!(item, Some(ItemId::new("i3")));
+    }
+
+    #[test]
+    fn a_takeover_waits_for_a_move_the_follower_is_making() {
+        let app = Arc::new(app(&store()));
+        let busy = app.follower();
+        let other = app.clone();
+        let operator = std::thread::spawn(move || run(&other, Command::Blackout { on: true }));
+        std::thread::sleep(std::time::Duration::from_millis(150));
+        assert!(!app.engine().view().blackout);
+        drop(busy);
+        operator.join().unwrap();
+        assert!(app.engine().view().blackout);
     }
 
     #[test]
