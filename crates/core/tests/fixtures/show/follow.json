@@ -1,0 +1,17 @@
+{
+  "type": "queryResult",
+  "id": "q1",
+  "result": {
+    "kind": "follow",
+    "status": {
+      "state": "held",
+      "connected": true,
+      "playback": null,
+      "link": null,
+      "suggestedSong": null,
+      "suggestedSections": {},
+      "problem": null
+    }
+  },
+  "error": null
+}

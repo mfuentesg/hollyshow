@@ -1,0 +1,9 @@
+{
+  "type": "command",
+  "id": "c1",
+  "cmd": {
+    "kind": "showItem",
+    "itemId": "item-1",
+    "target": "live"
+  }
+}

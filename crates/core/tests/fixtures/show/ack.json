@@ -1,0 +1,13 @@
+{
+  "type": "ack",
+  "id": "c1",
+  "ack": {
+    "ok": false,
+    "version": 8,
+    "error": {
+      "code": "stale",
+      "message": "The show moved on"
+    },
+    "duplicate": false
+  }
+}

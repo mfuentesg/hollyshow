@@ -1,0 +1,8 @@
+{
+  "type": "query",
+  "id": "q1",
+  "query": {
+    "kind": "getFollow",
+    "songId": null
+  }
+}

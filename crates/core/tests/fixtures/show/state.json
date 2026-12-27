@@ -1,0 +1,68 @@
+{
+  "type": "state",
+  "view": {
+    "epoch": 1800000000000,
+    "version": 8,
+    "showRevision": 2,
+    "live": {
+      "itemId": "item-1",
+      "slideIndex": 0,
+      "slide": {
+        "id": "s1",
+        "kind": "lyrics",
+        "label": "Coro",
+        "lines": [
+          "Sublime gracia",
+          "del Señor"
+        ],
+        "translation": [],
+        "chart": [],
+        "bible": [],
+        "layout": "columns",
+        "media": null,
+        "footer": null,
+        "themeId": null,
+        "sizeGroup": null
+      }
+    },
+    "preview": null,
+    "blackout": true,
+    "clear": false,
+    "logo": false,
+    "stageMessage": null,
+    "timers": [],
+    "outputs": {
+      "main": {
+        "kind": "main",
+        "themeId": null,
+        "enabled": true,
+        "followsBlackout": true
+      },
+      "stage": {
+        "kind": "stage",
+        "themeId": null,
+        "enabled": false,
+        "followsBlackout": false
+      }
+    },
+    "outputLayers": {
+      "main": {
+        "background": null,
+        "media": null,
+        "text": true,
+        "overlay": null,
+        "blackout": false
+      },
+      "stage": {
+        "background": null,
+        "media": null,
+        "text": true,
+        "overlay": null,
+        "blackout": false
+      }
+    },
+    "itemClock": null,
+    "serviceMode": false
+  },
+  "nowMs": 1800000000000
+}

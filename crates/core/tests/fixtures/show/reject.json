@@ -1,0 +1,7 @@
+{
+  "type": "reject",
+  "error": {
+    "code": "unauthorized",
+    "message": "Pair this device again"
+  }
+}

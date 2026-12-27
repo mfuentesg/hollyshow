@@ -1,0 +1,8 @@
+{
+  "type": "command",
+  "id": "c1",
+  "cmd": {
+    "kind": "setFollow",
+    "state": "held"
+  }
+}

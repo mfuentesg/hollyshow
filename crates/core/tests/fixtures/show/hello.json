@@ -1,0 +1,10 @@
+{
+  "type": "hello",
+  "protocolMin": 1,
+  "protocolMax": 1,
+  "role": "operator",
+  "deviceName": "iPhone",
+  "token": "session-token",
+  "pin": null,
+  "capabilities": []
+}

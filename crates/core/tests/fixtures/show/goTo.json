@@ -1,0 +1,10 @@
+{
+  "type": "command",
+  "id": "c1",
+  "cmd": {
+    "kind": "goTo",
+    "itemId": "item-1",
+    "slideIndex": 1,
+    "target": "live"
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "type": "welcome",
+  "protocol": 1,
+  "role": "operator",
+  "token": "session-token",
+  "serverName": "Sala principal",
+  "heartbeatMs": 5000,
+  "capabilities": [],
+  "epoch": 1800000000000,
+  "nowMs": 1800000000000
+}
