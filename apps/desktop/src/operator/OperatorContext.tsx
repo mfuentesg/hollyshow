@@ -61,20 +61,10 @@ export interface OperatorCtx {
   devices: RemoteDevice[];
   pairing: PairingInfo | null;
   health: HealthInfo | null;
-  /** Optional features, off by default (a church that projects over HDMI needs none of them). */
-  features: Features;
-  setFeature: (name: keyof Features, on: boolean) => Promise<void>;
   reloadLibrary: () => Promise<void>;
   /** Re-reads devices, pairing and health now (after kicking a device, regenerating the PIN...). */
   refreshHost: () => Promise<void>;
 }
-
-export interface Features {
-  /** Phones as remotes / congregation view over the LAN. */
-  remote: boolean;
-}
-
-export const FEATURE_KEYS: Record<keyof Features, string> = { remote: "features.remote" };
 
 const Ctx = createContext<OperatorCtx | null>(null);
 
@@ -105,7 +95,6 @@ export function OperatorProvider({ children }: { children: ReactNode }) {
   const [devices, setDevices] = useState<RemoteDevice[]>([]);
   const [pairing, setPairing] = useState<PairingInfo | null>(null);
   const [health, setHealth] = useState<HealthInfo | null>(null);
-  const [flags, setFlags] = useState<Features>({ remote: false });
   const plRef = useRef(pl);
   plRef.current = pl;
   const showRevision = p?.view.showRevision ?? -1;
@@ -198,29 +187,6 @@ export function OperatorProvider({ children }: { children: ReactNode }) {
       clearInterval(id);
     };
   }, [refreshHost]);
-
-  useEffect(() => {
-    void host
-      .getSetting(FEATURE_KEYS.remote)
-      .then((v) => setFlags((f) => ({ ...f, remote: v === "1" })))
-      .catch(() => {});
-  }, [host]);
-  // A remote that was already switched on before the flag existed stays visible.
-  const features = useMemo<Features>(
-    () => ({ remote: flags.remote || (pairing?.enabled ?? false) }),
-    [flags.remote, pairing?.enabled],
-  );
-  const setFeature = useCallback(
-    async (name: keyof Features, on: boolean) => {
-      await host.setSetting(FEATURE_KEYS[name], on ? "1" : "0");
-      setFlags((f) => ({ ...f, [name]: on }));
-      if (name === "remote" && !on) {
-        await host.setRemoteEnabled(false).catch(() => {});
-        await refreshHost();
-      }
-    },
-    [host, refreshHost],
-  );
 
   const send = useCallback(
     async (cmd: Command): Promise<Ack | null> => {
@@ -362,8 +328,6 @@ export function OperatorProvider({ children }: { children: ReactNode }) {
             devices,
             pairing,
             health,
-            features,
-            setFeature,
             reloadLibrary,
             refreshHost,
           }
@@ -393,8 +357,6 @@ export function OperatorProvider({ children }: { children: ReactNode }) {
       devices,
       pairing,
       health,
-      features,
-      setFeature,
       reloadLibrary,
       refreshHost,
     ],

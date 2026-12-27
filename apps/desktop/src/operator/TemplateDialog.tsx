@@ -97,7 +97,7 @@ export function TemplateDialog({ onClose }: { onClose: () => void }) {
                 onClick={() => void run(() => op.openPlaylist(s.id))}
               >
                 <span>{s.name}</span>
-                <span className="muted mono">{s.date ?? ""}</span>
+                <span className="muted num">{s.date ?? ""}</span>
               </button>
             </li>
           ))}

@@ -8,7 +8,6 @@ import { FollowSettings } from "./operator/settings/FollowSettings";
 import { LanguageSettings } from "./operator/settings/LanguageSettings";
 import { LibrarySettings } from "./operator/settings/LibrarySettings";
 import { OutputsSettings } from "./operator/settings/OutputsSettings";
-import { FeaturesSettings } from "./operator/settings/FeaturesSettings";
 import { RemoteSettings } from "./operator/settings/RemoteSettings";
 import { SettingsLayout } from "./operator/settings/SettingsLayout";
 import { UpdateSettings } from "./operator/update";
@@ -33,7 +32,6 @@ export function App() {
           <Route path="outputs" element={<OutputsSettings />} />
           <Route path="bible" element={<BibleSettings />} />
           <Route path="remote" element={<RemoteSettings />} />
-          <Route path="features" element={<FeaturesSettings />} />
           <Route path="library" element={<LibrarySettings />} />
           <Route path="capo" element={<CapoSettings />} />
           <Route path="tracks" element={<FollowSettings />} />

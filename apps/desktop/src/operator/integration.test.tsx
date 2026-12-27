@@ -84,7 +84,12 @@ describe("host integration in the operator window", () => {
         </MemoryRouter>
       </ApiProvider>,
     );
+    await user.click(await screen.findByRole("button", { name: "Otro rol, con PIN" }));
     const select = await screen.findByLabelText("Rol que concede el PIN");
+    // Full control is never the default, and choosing it says so.
+    expect(select).toHaveValue("stage");
+    await user.selectOptions(select, "operator");
+    expect(await screen.findByText(/control total del proyector/)).toBeInTheDocument();
     await user.selectOptions(select, "pastor");
     await waitFor(() => expect(spy).toHaveBeenCalledWith("pastor"));
   });

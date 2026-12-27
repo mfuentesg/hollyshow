@@ -82,7 +82,7 @@ export function ServiceOrderPanel() {
           <span>{t("service.startsAt")}</span>
           <input
             type="time"
-            className="hs-input hs-input--bg hs-input--mono"
+            className="hs-input hs-input--bg hs-input--num"
             value={formatClock(op.startSecs)}
             onChange={(e) => e.target.value && op.setStartTime(e.target.value)}
             aria-label={t("service.startsAt")}
@@ -165,7 +165,7 @@ export function ServiceOrderPanel() {
                   void send(cmd.showItem(it.id, "live"));
                 }}
               >
-                <span className="order-item__time mono">
+                <span className="order-item__time num">
                   {isHeader ? "" : formatClock(row.startSecs)}
                 </span>
                 <span className="order-item__text">
@@ -233,7 +233,7 @@ export function ServiceOrderPanel() {
       {playlist && (
         <div className="order-total">
           <span>{t("service.total", { time: formatDuration(total) })}</span>
-          <span className="mono">
+          <span className="num">
             {t("service.ends", { time: formatClock(op.startSecs + total) })}
           </span>
         </div>

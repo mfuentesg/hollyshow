@@ -29,8 +29,6 @@
   "topbar": {
     "searchPlaceholder": "Buscar canción, versículo (Jn 3:16) o acción…",
     "status": "Estado de salidas y remotos",
-    "remotes_one": "{{count}} remoto",
-    "remotes_other": "{{count}} remotos",
     "serviceModeHint": "Modo culto: bloquea ediciones y comandos destructivos mientras se proyecta"
   },
   "outputs": {
@@ -43,22 +41,38 @@
       "secondary": "Pantalla secundaria"
     }
   },
+  "remote": {
+    "title": "Control remoto",
+    "short": "Remoto",
+    "subtitle": "Por la red Wi-Fi, sin cuenta",
+    "close": "Cerrar",
+    "allow": "Permitir el control remoto en este computador",
+    "offHint": "Actívalo para conectar un celular o Holly Tracks. Mientras esté apagado, HollyShow no abre nada en la red.",
+    "on": "activado, sin equipos",
+    "off": "apagado",
+    "waiting": "un equipo quiere conectarse",
+    "connected_one": "{{count}} equipo conectado",
+    "connected_other": "{{count}} equipos conectados",
+    "connect": "Conectar un equipo",
+    "more": "Otros roles, PIN y ajustes"
+  },
   "connectTracks": {
     "title": "Conectar Holly Tracks",
     "scan": "En Holly Tracks, abre el panel de control remoto y toca «Escanear el QR de HollyShow». Escanea este código.",
     "qrLabel": "Código para Holly Tracks",
     "connected": "Holly Tracks conectado",
-    "off": "El control remoto está apagado.",
-    "turnOn": "Activar control remoto",
-    "https": "Holly Tracks no usa HTTPS: desactiva HTTPS en Ajustes › Control remoto para conectarlo.",
-    "error": "No se pudo preparar el código.",
-    "close": "Cerrar"
+    "https": "Holly Tracks no usa HTTPS: desactiva HTTPS en Ajustes › Control remoto › Opciones avanzadas para conectarlo.",
+    "error": "No se pudo preparar el código."
   },
   "connectPhone": {
     "title": "Conectar celular",
-    "scan": "En Holly Tracks, abre Control remoto, elige Show y escanea este código. Da control total de lo que se proyecta.",
+    "scan": "En Holly Tracks, abre «Controlar otro dispositivo» y escanea este código. Da control total de lo que se proyecta.",
     "qrLabel": "Código para el celular",
-    "https": "Holly Tracks no usa HTTPS: desactiva HTTPS en Ajustes › Control remoto para conectar el celular."
+    "https": "Holly Tracks no usa HTTPS: desactiva HTTPS en Ajustes › Control remoto › Opciones avanzadas para conectar el celular."
+  },
+  "connectPin": {
+    "title": "Otro rol, con PIN",
+    "scan": "Escanea con la cámara, o abre esta dirección en el navegador y escribe el PIN."
   },
   "pairingRequest": {
     "title": "Un equipo quiere conectarse",
@@ -73,7 +87,6 @@
     "noHealth": "Salida: sin datos",
     "system": "CPU {{cpu}}% · RAM {{ram}} MB",
     "remote": "Remoto",
-    "remoteOff": "Remoto desactivado",
     "clock": "Hora"
   },
   "operator": {
@@ -123,7 +136,7 @@
     "goThemes": "Ir a Temas",
     "goOutputs": "Ajustes: salidas y monitores",
     "goVersions": "Ajustes: versiones de la Biblia",
-    "goRemote": "Ajustes: remoto y emparejamiento",
+    "goRemote": "Ajustes: control remoto",
     "goLanguage": "Ajustes: idioma",
     "newSong": "Nueva canción",
     "templates": "Plantillas y servicios guardados",
@@ -484,15 +497,12 @@
       "imported": "Versión {{code}} importada"
     },
     "remote": {
-      "title": "Remoto y emparejamiento",
-      "intro": "Controla la proyección desde un celular en la misma red Wi-Fi.",
-      "enabled": "Servidor remoto activado",
-      "pairTitle": "Emparejar un dispositivo",
+      "title": "Control remoto",
+      "intro": "Controla la proyección desde un celular o sigue a Holly Tracks, en la misma red Wi-Fi.",
       "qrLabel": "Código QR para {{url}}",
-      "url": "Dirección",
+      "url": "Dirección y puerto",
       "expires": "Vence en {{time}} · se usa una sola vez",
       "noNetwork": "Este PC no tiene red: conéctalo al Wi-Fi para emparejar celulares.",
-      "otherUrls": "Otras direcciones: {{urls}}",
       "cleartext": "La conexión es HTTP sin cifrar: empareja solo en una red Wi-Fi de confianza. Activa HTTPS para cifrarla. Los dispositivos vencen tras 30 días sin uso y se pueden expulsar en cualquier momento.",
       "regenerate": "Generar nuevo",
       "devices": "Dispositivos emparejados",
@@ -523,7 +533,9 @@
       "fingerprintHint": "Compárala con la que muestra el navegador del celular antes de aceptar el aviso.",
       "ttl": "Validez del PIN y del QR",
       "ttlHint": "Cada PIN o QR sirve una sola vez y caduca. Tras 5 intentos fallidos desde un mismo dispositivo, este queda bloqueado 5 minutos.",
-      "ttlOption": "{{n}} min"
+      "ttlOption": "{{n}} min",
+      "advanced": "Opciones avanzadas",
+      "advancedHint": "HTTPS, validez de los códigos y dirección de red"
     },
     "language": {
       "title": "Idioma",
@@ -565,15 +577,9 @@
       "invalid": "El archivo no es una biblioteca de HollyShow.",
       "reportTable": "Informe de uso"
     },
-    "features": {
-      "title": "Funciones",
-      "intro": "Funciones opcionales, apagadas por defecto. Si proyectas por cable HDMI no necesitas ninguna.",
-      "remote": "Control remoto y congregación",
-      "remoteHint": "Permite usar celulares como control, escenario o vista de la congregación por la red Wi-Fi. Al apagarlo se detiene el servidor y se oculta todo lo relacionado."
-    },
     "follow": {
       "title": "Holly Tracks",
-      "intro": "La letra proyectada sigue la canción y la sección que toca Holly Tracks. Activa el control remoto y emparéjalo con el rol «Holly Tracks».",
+      "intro": "La letra proyectada sigue la canción y la sección que toca Holly Tracks. Conéctalo una vez con su código y pulsa «Seguir».",
       "status": "Estado",
       "connected": "Holly Tracks conectado",
       "disconnected": "Holly Tracks no está conectado",

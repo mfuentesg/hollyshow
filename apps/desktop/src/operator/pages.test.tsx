@@ -78,6 +78,9 @@ describe("settings", () => {
   it("shows the PIN and QR and kicks a device", async () => {
     const user = userEvent.setup();
     renderApp("/operator/settings/remote");
+    const pin = await screen.findByRole("button", { name: "Otro rol, con PIN" });
+    expect(screen.queryByRole("img", { name: /Código QR/ })).not.toBeInTheDocument();
+    await user.click(pin);
     expect(await screen.findByRole("img", { name: /Código QR/ })).toBeInTheDocument();
     expect(await screen.findByLabelText("PIN 4 1 8 2 6 6")).toHaveTextContent("418 266");
     await user.click(await screen.findByRole("button", { name: "Expulsar a iPhone de Ana" }));
@@ -87,7 +90,7 @@ describe("settings", () => {
   it("shows a countdown, the one-time note and a Generar nuevo button", async () => {
     const user = userEvent.setup();
     renderApp("/operator/settings/remote");
-    expect(await screen.findByRole("button", { name: "Generar nuevo" })).toBeInTheDocument();
+    await user.click(await screen.findByRole("button", { name: "Otro rol, con PIN" }));
     await user.click(screen.getByRole("button", { name: "Generar nuevo" }));
     await waitFor(() =>
       expect(screen.getByLabelText(/^PIN \d \d \d \d \d \d$/)).toBeInTheDocument(),
@@ -107,13 +110,17 @@ describe("settings", () => {
   it("turns HTTPS on and shows the certificate fingerprint in Settings and in the pairing card", async () => {
     const user = userEvent.setup();
     renderApp("/operator/settings/remote");
+    // The risk of plain HTTP is in view, not folded away.
+    expect(await screen.findByText(/HTTP sin cifrar/)).toBeInTheDocument();
+    await user.click(await screen.findByRole("button", { name: "Otro rol, con PIN" }));
+    await user.click(screen.getByText("Opciones avanzadas"));
     const toggle = await screen.findByRole("checkbox", { name: /Usar HTTPS/ });
     expect(toggle).not.toBeChecked();
     expect(screen.queryByTestId("fingerprint")).not.toBeInTheDocument();
     await user.click(toggle);
     await waitFor(() => expect(screen.getAllByTestId("fingerprint")).toHaveLength(2));
     expect(screen.getAllByTestId("fingerprint")[0]).toHaveTextContent(/^3F:9A:1C/);
-    expect(screen.getByText(/https:\/\/hollyshow\.local/)).toBeInTheDocument();
+    expect(screen.getAllByText(/https:\/\/hollyshow\.local/)).toHaveLength(2);
   });
 
   it("manages Bible versions: default radio and ordering", async () => {

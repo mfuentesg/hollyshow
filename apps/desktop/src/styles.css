@@ -24,3 +24,8 @@
 .muted {
   color: var(--hs-text-secondary);
 }
+/* Times, counts, codes and addresses. */
+.num {
+  font-family: var(--hs-font-num);
+  font-variant-numeric: tabular-nums;
+}

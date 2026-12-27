@@ -190,7 +190,7 @@ export function SlideGrid() {
                           : "·"}
                     </span>
                     <span className="muted">
-                      <span className="mono key">{key ?? i + 1}</span> ·{" "}
+                      <span className="num key">{key ?? i + 1}</span> ·{" "}
                       {s.label ?? t("slides.slideN", { n: i + 1 })}
                     </span>
                   </span>

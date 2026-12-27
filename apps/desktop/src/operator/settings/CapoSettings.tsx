@@ -113,7 +113,7 @@ export function CapoSettings() {
           <h2 id="capo-h" className="subhead">
             {t("settings.capo.connected")}
           </h2>
-          <span className="mono strong">{config.url}</span>
+          <span className="num strong">{config.url}</span>
           <span className="muted small">
             {config.lastSync
               ? t("settings.capo.lastSync", { time: formatWhen(config.lastSync, i18n.language) })

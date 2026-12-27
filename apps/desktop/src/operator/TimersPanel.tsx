@@ -43,7 +43,7 @@ export function TimersPanel() {
             <li key={tm.id} className="timer">
               <span className="timer__label">{tm.label}</span>
               <output
-                className={`mono timer__time${over ? " overtime" : ""}`}
+                className={`num timer__time${over ? " overtime" : ""}`}
                 aria-label={t("timers.remaining", { label: tm.label })}
               >
                 {formatDuration(secs)}

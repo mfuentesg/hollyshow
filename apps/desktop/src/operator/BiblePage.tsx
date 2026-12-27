@@ -369,7 +369,7 @@ export function BiblePage() {
               className="history-row"
               onClick={() => setRefText(h.ref)}
             >
-              <span className="mono">{h.ref}</span>
+              <span className="num">{h.ref}</span>
               <span className="muted">
                 {new Date(h.at).toLocaleTimeString(undefined, {
                   hour: "2-digit",
@@ -397,7 +397,7 @@ export function BiblePage() {
                   <span className="hs-sr-only">{t("bible.verse")}</span>
                 </th>
                 {shown.map((v) => (
-                  <th key={v.code} scope="col" className="vt-head mono">
+                  <th key={v.code} scope="col" className="vt-head num">
                     {v.code} · {v.name}
                   </th>
                 ))}
@@ -416,7 +416,7 @@ export function BiblePage() {
                     onClick={(e) => clickVerse(n, e.shiftKey)}
                     onKeyDown={(e) => onRowKey(e, n, idx)}
                   >
-                    <th scope="row" className="vt-num mono">
+                    <th scope="row" className="vt-num num">
                       {n}
                     </th>
                     {shown.map((v) => {

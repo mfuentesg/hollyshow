@@ -29,8 +29,6 @@
   "topbar": {
     "searchPlaceholder": "Search a song, verse (John 3:16) or action…",
     "status": "Output and remote status",
-    "remotes_one": "{{count}} remote",
-    "remotes_other": "{{count}} remotes",
     "serviceModeHint": "Service mode: locks edits and destructive commands while projecting"
   },
   "outputs": {
@@ -43,22 +41,38 @@
       "secondary": "Secondary screen"
     }
   },
+  "remote": {
+    "title": "Remote control",
+    "short": "Remote",
+    "subtitle": "Over Wi-Fi, no account",
+    "close": "Close",
+    "allow": "Allow remote control of this computer",
+    "offHint": "Turn it on to connect a phone or Holly Tracks. While it is off, HollyShow opens nothing on the network.",
+    "on": "on, no devices",
+    "off": "off",
+    "waiting": "a device wants to connect",
+    "connected_one": "{{count}} device connected",
+    "connected_other": "{{count}} devices connected",
+    "connect": "Connect a device",
+    "more": "Other roles, PIN and settings"
+  },
   "connectTracks": {
     "title": "Connect Holly Tracks",
     "scan": "In Holly Tracks, open the remote control panel and tap “Scan HollyShow's QR”. Scan this code.",
     "qrLabel": "Code for Holly Tracks",
     "connected": "Holly Tracks connected",
-    "off": "Remote control is off.",
-    "turnOn": "Turn on remote control",
-    "https": "Holly Tracks cannot use HTTPS: turn HTTPS off in Settings › Remote control to connect it.",
-    "error": "Could not prepare the code.",
-    "close": "Close"
+    "https": "Holly Tracks cannot use HTTPS: turn HTTPS off in Settings › Remote control › Advanced options to connect it.",
+    "error": "Could not prepare the code."
   },
   "connectPhone": {
     "title": "Connect phone",
-    "scan": "In Holly Tracks, open Remote control, choose Show and scan this code. It gives full control of what is projected.",
+    "scan": "In Holly Tracks, open “Control another device” and scan this code. It gives full control of what is projected.",
     "qrLabel": "Code for the phone",
-    "https": "Holly Tracks cannot use HTTPS: turn HTTPS off in Settings › Remote control to connect the phone."
+    "https": "Holly Tracks cannot use HTTPS: turn HTTPS off in Settings › Remote control › Advanced options to connect the phone."
+  },
+  "connectPin": {
+    "title": "Another role, with PIN",
+    "scan": "Scan it with the camera, or open this address in the browser and type the PIN."
   },
   "pairingRequest": {
     "title": "A device wants to connect",
@@ -73,7 +87,6 @@
     "noHealth": "Output: no data",
     "system": "CPU {{cpu}}% · RAM {{ram}} MB",
     "remote": "Remote",
-    "remoteOff": "Remote disabled",
     "clock": "Clock"
   },
   "operator": {
@@ -123,7 +136,7 @@
     "goThemes": "Go to Themes",
     "goOutputs": "Settings: outputs and monitors",
     "goVersions": "Settings: Bible versions",
-    "goRemote": "Settings: remote and pairing",
+    "goRemote": "Settings: remote control",
     "goLanguage": "Settings: language",
     "newSong": "New song",
     "templates": "Templates and saved services",
@@ -484,15 +497,12 @@
       "imported": "Version {{code}} imported"
     },
     "remote": {
-      "title": "Remote and pairing",
-      "intro": "Control the projection from a phone on the same Wi-Fi network.",
-      "enabled": "Remote server enabled",
-      "pairTitle": "Pair a device",
+      "title": "Remote control",
+      "intro": "Control the projection from a phone or follow Holly Tracks, on the same Wi-Fi network.",
       "qrLabel": "QR code for {{url}}",
-      "url": "Address",
+      "url": "Address and port",
       "expires": "Expires in {{time}} · works once",
       "noNetwork": "This PC has no network: connect it to Wi-Fi to pair phones.",
-      "otherUrls": "Other addresses: {{urls}}",
       "cleartext": "The connection is unencrypted HTTP: pair only on a Wi-Fi network you trust. Turn on HTTPS to encrypt it. Devices expire after 30 idle days and can be removed at any time.",
       "regenerate": "Generate new",
       "devices": "Paired devices",
@@ -523,7 +533,9 @@
       "fingerprintHint": "Compare it with the one the phone browser shows before accepting the warning.",
       "ttl": "PIN and QR validity",
       "ttlHint": "Each PIN or QR works once and expires. After 5 failed attempts from one device, that device is locked out for 5 minutes.",
-      "ttlOption": "{{n}} min"
+      "ttlOption": "{{n}} min",
+      "advanced": "Advanced options",
+      "advancedHint": "HTTPS, validity of the codes and network address"
     },
     "language": {
       "title": "Language",
@@ -565,15 +577,9 @@
       "invalid": "The file is not a HollyShow library.",
       "reportTable": "Usage report table"
     },
-    "features": {
-      "title": "Features",
-      "intro": "Optional features, off by default. If you project over an HDMI cable you need none of them.",
-      "remote": "Remote control and congregation",
-      "remoteHint": "Lets phones act as remote, stage display or congregation view over Wi-Fi. Turning it off stops the server and hides everything related."
-    },
     "follow": {
       "title": "Holly Tracks",
-      "intro": "The projected lyrics follow the song and section Holly Tracks is playing. Turn on remote control and pair it with the “Holly Tracks” role.",
+      "intro": "The projected lyrics follow the song and section Holly Tracks plays. Connect it once with its code and press “Follow”.",
       "status": "Status",
       "connected": "Holly Tracks connected",
       "disconnected": "Holly Tracks is not connected",

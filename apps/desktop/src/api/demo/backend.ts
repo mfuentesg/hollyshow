@@ -47,6 +47,8 @@ import {
 
 export interface DemoSeed {
   pairingRequests?: PairingRequest[];
+  /** The demo starts with the remote on; the real app with it off. */
+  remoteEnabled?: boolean;
   songs?: Song[];
   playlists?: Playlist[];
   themes?: Theme[];
@@ -152,7 +154,7 @@ export function createDemoBackend(seed: DemoSeed = {}): DemoBackend {
   ];
   const outputMon: Record<string, number | null> = {};
   let pairing: PairingInfo = {
-    enabled: true,
+    enabled: seed.remoteEnabled ?? true,
     url: "http://hollyshow.local:7420",
     pin: "418266",
     pinExpiresMs: null,

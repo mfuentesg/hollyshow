@@ -9,7 +9,7 @@ import { Button, Field, Select } from "@hollyshow/ui";
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useApi } from "../../api/context";
-import { ConnectTracks } from "../ConnectTracks";
+import { useRemote } from "../remote/RemoteContext";
 
 const POLL_MS = 1000;
 
@@ -28,6 +28,7 @@ function fromValue(value: string): SectionLink | null {
 export function FollowSettings() {
   const { t } = useTranslation();
   const api = useApi();
+  const { openPanel } = useRemote();
   const [status, setStatus] = useState<FollowStatus | null>(null);
   const [songs, setSongs] = useState<SongSummary[]>([]);
   const [song, setSong] = useState<Song | null>(null);
@@ -135,7 +136,9 @@ export function FollowSettings() {
           </p>
         )}
         <div className="row gap-16">
-          {!status.connected && <ConnectTracks />}
+          {!status.connected && (
+            <Button onClick={() => openPanel("tracks")}>{t("connectTracks.title")}</Button>
+          )}
           {status.state !== "following" && (
             <Button variant="primary" onClick={() => setState("following")}>
               {t(status.state === "held" ? "settings.follow.resume" : "settings.follow.follow")}

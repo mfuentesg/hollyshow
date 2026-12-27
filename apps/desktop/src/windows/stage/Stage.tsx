@@ -18,6 +18,12 @@ import {
 registerStageStrings();
 
 const MONO = "var(--hs-font-mono, 'JetBrains Mono', ui-monospace, monospace)";
+const STAGE_TOKENS = {
+  "--hs-ok": "#2FA36B",
+  "--hs-amber": "#F2B544",
+  "--hs-text-secondary": "#9AA3B2",
+  "--hs-font-ui": "'Geist', system-ui, sans-serif",
+} as CSSProperties;
 const PROJ = "var(--hs-font-projection, Archivo, sans-serif)";
 const CHORDS_KEY = "hollyshow.stage.chords";
 
@@ -115,6 +121,8 @@ export function Stage() {
   }, [rows, curBox.w, curBox.h, unit, epoch]);
 
   const root: CSSProperties = {
+    // The stage display keeps its own values: the operator theme must not change what musicians see.
+    ...STAGE_TOKENS,
     ["--u" as string]: "calc(100vh / 720)",
     width: "100vw",
     height: "100vh",

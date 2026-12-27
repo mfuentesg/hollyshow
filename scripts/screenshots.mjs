@@ -288,10 +288,7 @@ async function main() {
       size: D,
       url: `${DESKTOP}/#/operator/settings/remote`,
       name: "ajustes-remoto",
-      setup: (page) =>
-        page
-          .getByText("Emparejar un dispositivo")
-          .evaluate((el) => el.scrollIntoView({ block: "center" })),
+      setup: (page) => page.getByRole("button", { name: "Otro rol, con PIN" }).click(),
     });
     await shoot(browser, { size: S, url: `${live}/output/main`, name: "salida" });
     await shoot(browser, { size: S, url: `${live}/stage`, name: "escenario" });

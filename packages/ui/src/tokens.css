@@ -1,11 +1,18 @@
-/* Design tokens: «Cabina nocturna». Source of truth: docs/design/README.md and Main.dc.html. */
+/* Design tokens: «Console», shared with Holly Tracks (Theme.console, Metrics) and Holly Mixer (Theme):
+   graphite surfaces, violet accent, controls told apart by their fill and not by an outline. See
+   docs/design/README.md. The stage display pins its own values (windows/stage/Stage.tsx). */
+@import "@fontsource/barlow/500.css";
+@import "@fontsource/barlow/600.css";
+@import "@fontsource/barlow/700.css";
+@import "@fontsource/barlow-condensed/500.css";
+@import "@fontsource/barlow-condensed/600.css";
+/* Kept for projection themes and the stage display, which name these families. */
 @import "@fontsource/geist-sans/400.css";
 @import "@fontsource/geist-sans/500.css";
 @import "@fontsource/geist-sans/600.css";
 @import "@fontsource/geist-sans/700.css";
 @import "@fontsource/geist-mono/400.css";
 @import "@fontsource/geist-mono/600.css";
-/* Kept for projection themes that name these families. */
 @import "@fontsource/instrument-sans/400.css";
 @import "@fontsource/instrument-sans/500.css";
 @import "@fontsource/instrument-sans/600.css";
@@ -16,44 +23,73 @@
 @import "@fontsource/archivo/800.css";
 
 :root {
-  --hs-bg: #0f1115;
-  --hs-surface: #171a21;
-  --hs-elevated: #1f232c;
-  --hs-border: #2a2f3a;
-  --hs-text: #e8eaf0;
-  --hs-text-secondary: #9aa3b2;
+  /* Surfaces, from the back to the front. */
+  --hs-well: #07080a;
+  --hs-bg: #0e1013;
+  --hs-chrome: #16191e;
+  --hs-surface: #1f2226;
+  --hs-card: #2a2d31;
+  --hs-elevated: #3f434c;
+  --hs-control-hover: #474c56;
+  --hs-selected: #4e525a;
+  --hs-border: rgb(255 255 255 / 9%);
+  --hs-border-strong: rgb(255 255 255 / 18%);
+  /* Edge of a field: 3:1 against the surfaces it sits on. */
+  --hs-edge: #7a8296;
 
-  --hs-amber: #f2b544;
-  --hs-amber-hover: #ffd27a;
+  --hs-text: #f3f4f6;
+  --hs-text-secondary: #afb4be;
+
+  /* Accent: selection and the main action. */
+  --hs-accent: #8c7bff;
+  --hs-accent-hover: #a194ff;
+  --hs-on-accent: #0f0b26;
+  --hs-accent-tint: #35314f;
+  --hs-accent-text: #c9c1ff;
+
+  /* Amber: something waits or needs attention. */
+  --hs-amber: #f5b544;
   --hs-on-amber: #1a1405;
+  --hs-amber-tint: #3d3220;
+  --hs-amber-text: #ffd27a;
 
-  --hs-live: #d13438;
-  --hs-live-border: #ff6369;
+  --hs-live: #d93636;
+  --hs-live-border: #ff6b66;
+  --hs-live-tint: #391e21;
+  --hs-live-text: #ff9c98;
   --hs-preview: #2563d9;
-  --hs-preview-border: #5b9bff;
-  --hs-ok: #2fa36b;
+  --hs-preview-border: #528ffa;
+  --hs-preview-tint: #1b2a45;
+  --hs-preview-deep: #0b1a2e;
+  --hs-preview-text: #9dbdfb;
+  --hs-ok: #4ade9a;
+  --hs-on-ok: #06210f;
+  /* Cyan: a device is connected. */
+  --hs-link: #4dc7eb;
+  --hs-link-tint: #1b323b;
+  --hs-chip-blue: #35314f;
+  --hs-chip-blue-text: #dcd7ff;
+  --hs-text-bible-alt: #cfd4de;
+  --hs-danger-text: #ff9c98;
+  --hs-danger-tint: #45272a;
 
-  --hs-font-ui: "Geist", system-ui, sans-serif;
+  /* Kinds of section, as Holly Tracks colours them. */
+  --hs-sec-verse: #8c7bff;
+  --hs-sec-prechorus: #c583e6;
+  --hs-sec-chorus: #ff7eb6;
+  --hs-sec-bridge: #4dc7eb;
+  --hs-sec-other: #8a8f99;
+
+  --hs-font-ui: "Barlow", system-ui, sans-serif;
+  /* Times, counts, codes: condensed with figures of one width. */
+  --hs-font-num: "Barlow Condensed", "Barlow", system-ui, sans-serif;
+  /* Lyrics with chords and fingerprints, where every letter must line up. */
   --hs-font-mono: "Geist Mono", ui-monospace, monospace;
   --hs-font-projection: "Archivo", "Geist", system-ui, sans-serif;
 
-  /* Derived surfaces and tints (Operator / Bible / SongEditor mockups). */
-  --hs-chrome: #12151b;
-  --hs-border-strong: #3a404d;
-  --hs-amber-tint: #3a2c10;
-  --hs-amber-text: #ffd27a;
-  --hs-live-tint: #2a1416;
-  --hs-live-text: #ff8a8e;
-  --hs-preview-tint: #172338;
-  --hs-preview-deep: #0b1a2e;
-  --hs-preview-text: #8db8ff;
-  --hs-chip-blue: #23324d;
-  --hs-chip-blue-text: #cfe0ff;
-  --hs-text-bible-alt: #c9d6ea;
-  --hs-danger-text: #ff8a8e;
-
   --hs-radius-sm: 8px;
-  --hs-radius-md: 12px;
+  --hs-radius-control: 11px;
+  --hs-radius-md: 14px;
   --hs-radius-pill: 999px;
 
   color-scheme: dark;

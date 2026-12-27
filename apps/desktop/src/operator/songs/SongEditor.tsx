@@ -344,7 +344,7 @@ export function SongEditor({ initial, isNew }: { initial: Song; isNew: boolean }
                     }}
                     onDragEnd={() => setDragChip(null)}
                   >
-                    <span className="mono" title={sec?.label}>
+                    <span className="num" title={sec?.label}>
                       {codes.get(sid) ?? "?"}
                     </span>
                     <button
@@ -434,7 +434,7 @@ export function SongEditor({ initial, isNew }: { initial: Song; isNew: boolean }
           {song.sections.map((s, i) => (
             <div key={s.id} className="sec-card" role="group" aria-label={s.label}>
               <div className="row gap-8 wrap">
-                <span className="mono sec-card__code">{codes.get(s.id)}</span>
+                <span className="num sec-card__code">{codes.get(s.id)}</span>
                 <TextInput
                   aria-label={t("songs.sectionLabel")}
                   value={s.label}

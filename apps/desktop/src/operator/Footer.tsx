@@ -1,6 +1,4 @@
 import { useTranslation } from "react-i18next";
-import { ConnectPhone } from "./ConnectPhone";
-import { ConnectTracks } from "./ConnectTracks";
 import { useNow } from "../hooks/useNow";
 import { useOperator } from "./OperatorContext";
 import { UpdateFooterIndicator } from "./update";
@@ -12,7 +10,7 @@ function pinLabel(pin: string): string {
 /** Health strip: output fps, CPU/RAM, remote URL + PIN and the wall clock. */
 export function Footer() {
   const { t } = useTranslation();
-  const { health, pairing, features } = useOperator();
+  const { health, pairing } = useOperator();
   const now = useNow(1000);
   const clock = new Date(now).toLocaleTimeString(undefined, { hour12: false });
   return (
@@ -30,23 +28,15 @@ export function Footer() {
           })}
         </span>
       )}
-      {features.remote && (
+      {pairing?.enabled && (
         <span>
-          {pairing?.enabled ? (
-            <>
-              {t("footer.remote")}:{" "}
-              <span className="mono strong">{pairing.url.replace(/^https?:\/\//, "")}</span> · PIN{" "}
-              <span className="mono strong">{pinLabel(pairing.pin)}</span>
-            </>
-          ) : (
-            t("footer.remoteOff")
-          )}
+          {t("footer.remote")}:{" "}
+          <span className="num strong">{pairing.url.replace(/^https?:\/\//, "")}</span> · PIN{" "}
+          <span className="num strong">{pinLabel(pairing.pin)}</span>
         </span>
       )}
-      {features.remote && <ConnectPhone />}
-      {features.remote && <ConnectTracks />}
       <UpdateFooterIndicator />
-      <span className="push-right mono strong" aria-label={t("footer.clock")}>
+      <span className="push-right num strong" aria-label={t("footer.clock")}>
         {clock}
       </span>
     </footer>

@@ -47,7 +47,7 @@
   cursor: pointer;
 }
 .media-tabs button[aria-pressed="true"] {
-  background: var(--hs-elevated);
+  background: var(--hs-selected);
   color: var(--hs-text);
 }
 .media-search {
@@ -124,7 +124,7 @@
 }
 .media-card:focus-visible,
 .media-tabs button:focus-visible {
-  outline: 2px solid var(--hs-amber);
+  outline: 2px solid var(--hs-accent);
   outline-offset: 2px;
 }
 .media-card__img {
@@ -154,12 +154,12 @@
   min-height: 22px;
   padding: 0 8px;
   border-radius: var(--hs-radius-pill);
-  font: 600 11px var(--hs-font-mono);
+  font: 600 13px var(--hs-font-num);
   white-space: nowrap;
 }
 .license-badge--free {
   background: var(--hs-ok);
-  color: #fff;
+  color: var(--hs-on-ok);
 }
 .license-badge--attrib {
   background: var(--hs-chip-blue);

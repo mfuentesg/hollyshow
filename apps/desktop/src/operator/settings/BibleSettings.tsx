@@ -120,7 +120,7 @@ export function BibleSettings() {
           {all.map((v, i) => (
             <li key={v.code} className="picklist__row bible-row">
               <div className="grow">
-                <strong className="mono">{v.code}</strong> <span>{v.name}</span>
+                <strong className="num">{v.code}</strong> <span>{v.name}</span>
                 <div className="muted small">
                   {v.language} ·{" "}
                   {v.isPublicDomain
@@ -200,7 +200,7 @@ export function BibleSettings() {
           {notInstalled.map((c) => (
             <li key={c.code} className="picklist__row">
               <div className="grow">
-                <strong className="mono">{c.code}</strong> {c.name}
+                <strong className="num">{c.code}</strong> {c.name}
                 <div className="muted small">
                   {c.language} · {c.isPublicDomain ? t("settings.bible.publicDomain") : c.license} ·{" "}
                   {c.source}

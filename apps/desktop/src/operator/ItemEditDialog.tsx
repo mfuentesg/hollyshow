@@ -154,7 +154,7 @@ export function ItemEditDialog({ item, onClose }: { item: ServiceItem; onClose: 
                 >
                   −
                 </Button>
-                <output id={id} className="mono" style={{ minWidth: 40, textAlign: "center" }}>
+                <output id={id} className="num" style={{ minWidth: 40, textAlign: "center" }}>
                   {c.transpose > 0 ? `+${c.transpose}` : c.transpose}
                 </output>
                 <Button

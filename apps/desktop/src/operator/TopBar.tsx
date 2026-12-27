@@ -1,9 +1,10 @@
-import { IconPhone, IconSearch, Kbd, Logo, StatusDot } from "@hollyshow/ui";
+import { IconSearch, Kbd, Logo, StatusDot } from "@hollyshow/ui";
 import { useTranslation } from "react-i18next";
 import { NavLink, useNavigate } from "react-router-dom";
 import { cmd } from "../lib/cmd";
 import { useNow } from "../hooks/useNow";
 import { useOperator } from "./OperatorContext";
+import { RemoteButton } from "./remote/RemoteButton";
 
 const isMac = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform);
 
@@ -22,7 +23,6 @@ export function TopBar() {
   const now = useNow(1000);
   const { p, playlist } = op;
   const { view } = p;
-  const connected = op.devices.filter((d) => d.connected).length;
   const savedAgo = op.savedAt ? Math.max(0, Math.round((now - op.savedAt) / 1000)) : null;
   const outputs = Object.entries(view.outputs);
 
@@ -75,17 +75,7 @@ export function TopBar() {
             <span className="hs-sr-only">{look.enabled ? t("outputs.on") : t("outputs.off")}</span>
           </button>
         ))}
-        {op.features.remote && (
-          <button
-            type="button"
-            className="hs-pill hs-pill--button"
-            onClick={() => nav("/operator/settings/remote")}
-            title={t("settings.remote.title")}
-          >
-            <IconPhone size={14} />
-            {t("topbar.remotes", { count: connected })}
-          </button>
-        )}
+        <RemoteButton />
         <button
           type="button"
           className={`hs-pill hs-pill--button${view.serviceMode ? " hs-pill--amber" : ""}`}

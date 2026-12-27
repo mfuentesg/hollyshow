@@ -1,12 +1,15 @@
-import { Button, Field, Select, SwitchRow } from "@hollyshow/ui";
-import { useEffect, useState } from "react";
+import { Field, IconDown, IconPhone, Select, SwitchRow } from "@hollyshow/ui";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useHost } from "../../api/context";
-import type { PairingRole } from "../../api/host";
 import { useNow } from "../../hooks/useNow";
 import { useToasts } from "../../hooks/useToasts";
 import { useOperator } from "../OperatorContext";
-import { QrCode } from "./qr";
+import { Connect, Fingerprint } from "../remote/Connect";
+import { DeviceRow } from "../remote/DeviceRow";
+import type { ConnectTarget } from "../remote/RemoteContext";
+
+const TARGETS = ["phone", "tracks", "pin"] as const;
 
 function ago(ms: number, t: (k: string, o?: Record<string, unknown>) => string): string {
   const s = Math.max(0, Math.round(ms / 1000));
@@ -15,56 +18,24 @@ function ago(ms: number, t: (k: string, o?: Record<string, unknown>) => string):
   return t("settings.remote.agoHours", { n: Math.round(s / 3600) });
 }
 
-function clock(totalSecs: number): string {
-  const s = Math.max(0, totalSecs);
-  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
-}
-
-function Fingerprint({ value }: { value: string }) {
-  const { t } = useTranslation();
-  return (
-    <div className="stack">
-      <span className="muted small">{t("settings.remote.fingerprint")}</span>
-      <code className="mono small fingerprint" data-testid="fingerprint">
-        {value}
-      </code>
-      <span className="muted small">{t("settings.remote.fingerprintHint")}</span>
-    </div>
-  );
-}
-
-/** Remote pairing: QR + PIN and the paired device list (with kick). */
+/**
+ * Remote control, laid out as in Holly Tracks: turn it on, connect something, see who is connected.
+ * HTTPS, the validity of the codes and the addresses are folded under "Advanced".
+ */
 export function RemoteSettings() {
   const { t } = useTranslation();
   const host = useHost();
-  const op = useOperator();
+  const { pairing, devices, refreshHost } = useOperator();
   const toasts = useToasts();
   const now = useNow(1000);
   const [busy, setBusy] = useState(false);
-  const [role, setRole] = useState<PairingRole>("stage");
-  const { pairing, devices } = op;
-
-  useEffect(() => {
-    void host
-      .getSetting("remote.pairingRole")
-      .then((r) => {
-        if (
-          r === "operator" ||
-          r === "pastor" ||
-          r === "musician" ||
-          r === "stage" ||
-          r === "source"
-        )
-          setRole(r);
-      })
-      .catch(() => {});
-  }, [host]);
+  const [target, setTarget] = useState<ConnectTarget | null>(null);
 
   const guard = async (fn: () => Promise<unknown>) => {
     setBusy(true);
     try {
       await fn();
-      await op.refreshHost();
+      await refreshHost();
     } catch (e) {
       toasts.error(e);
     } finally {
@@ -72,130 +43,46 @@ export function RemoteSettings() {
     }
   };
 
+  const enabled = pairing?.enabled ?? false;
+  // With the server off nobody is connected, whatever the last poll said.
+  const sorted = devices
+    .map((d) => ({ ...d, connected: enabled && d.connected }))
+    .sort((a, b) => Number(b.connected) - Number(a.connected));
+  const addresses = pairing?.urls?.length ? pairing.urls : pairing?.url ? [pairing.url] : [];
+
   return (
-    <div className="stack gap-16">
+    <div className="stack remote-settings">
       <header>
         <h1>{t("settings.remote.title")}</h1>
         <p className="muted">{t("settings.remote.intro")}</p>
       </header>
 
-      <SwitchRow
-        label={t("settings.remote.enabled")}
-        checked={pairing?.enabled ?? false}
-        disabled={!pairing || busy}
-        onChange={(v) => void guard(() => host.setRemoteEnabled(v))}
-      />
+      <section className="remote-card">
+        <SwitchRow
+          label={
+            <span className="stack gap-4">
+              <strong>{t("remote.allow")}</strong>
+              {!enabled && <span className="muted small">{t("remote.offHint")}</span>}
+            </span>
+          }
+          checked={enabled}
+          disabled={!pairing || busy}
+          onChange={(v) => {
+            if (!v) setTarget(null);
+            void guard(() => host.setRemoteEnabled(v));
+          }}
+        />
+      </section>
 
-      {pairing?.enabled && (
-        <>
-          <SwitchRow
-            label={t("settings.remote.httpsEnabled")}
-            checked={pairing.https ?? false}
-            disabled={busy}
-            onChange={(v) => void guard(() => host.setRemoteHttps(v))}
-          />
-          <p className="muted small">
-            {pairing.https ? t("settings.remote.httpsOn") : t("settings.remote.httpsHint")}
-          </p>
-          {pairing.https && pairing.fingerprint && <Fingerprint value={pairing.fingerprint} />}
-          <Field label={t("settings.remote.ttl")} hint={t("settings.remote.ttlHint")}>
-            {(id) => (
-              <Select
-                id={id}
-                value={String(pairing.ttlMin ?? 2)}
-                disabled={busy}
-                onChange={(e) => void guard(() => host.setPairingTtl(Number(e.target.value)))}
-              >
-                {Array.from({ length: 10 }, (_, i) => i + 1).map((n) => (
-                  <option key={n} value={n}>
-                    {t("settings.remote.ttlOption", { n })}
-                  </option>
-                ))}
-              </Select>
-            )}
-          </Field>
-        </>
-      )}
-
-      {pairing?.enabled && (
-        <Field label={t("settings.remote.pairingRole")} hint={t("settings.remote.pairingRoleHint")}>
-          {(id) => (
-            <Select
-              id={id}
-              value={role}
-              disabled={busy}
-              onChange={(e) => {
-                const next = e.target.value as PairingRole;
-                setRole(next);
-                void guard(() => host.setPairingRole(next));
-              }}
-            >
-              {(["stage", "musician", "pastor", "operator", "source"] as const).map((r) => (
-                <option key={r} value={r}>
-                  {t(`settings.remote.roles.${r}`)}
-                </option>
-              ))}
-            </Select>
-          )}
-        </Field>
-      )}
-
-      {pairing?.enabled && role === "operator" && (
-        <p className="muted" role="alert">
-          {t("settings.remote.operatorWarning", { min: pairing.ttlMin ?? 2 })}
-        </p>
-      )}
-
-      {pairing?.enabled && (
-        <section className="card pairing" aria-labelledby="pair-h">
+      {pairing && enabled && (
+        <section className="remote-card" aria-labelledby="pair-h">
           <h2 id="pair-h" className="card__title">
-            {t("settings.remote.pairTitle")}
+            {t("remote.connect")}
           </h2>
-          <div className="row gap-16 wrap">
-            {pairing.networkAvailable === false ? (
-              <p className="muted" role="alert">
-                {t("settings.remote.noNetwork")}
-              </p>
-            ) : (
-              <QrCode
-                value={pairing.qrUrl ?? pairing.url}
-                label={t("settings.remote.qrLabel", { url: pairing.url })}
-              />
-            )}
-            <div className="stack">
-              <span className="muted small">{t("settings.remote.url")}</span>
-              <span className="mono strong">{pairing.url}</span>
-              {(pairing.urls?.length ?? 0) > 1 && (
-                <span className="muted small">
-                  {t("settings.remote.otherUrls", { urls: pairing.urls?.slice(1).join(" · ") })}
-                </span>
-              )}
-              <span className="muted small">PIN</span>
-              <span className="pin mono" aria-label={`PIN ${pairing.pin.split("").join(" ")}`}>
-                {pairing.pin.length === 6
-                  ? `${pairing.pin.slice(0, 3)} ${pairing.pin.slice(3)}`
-                  : pairing.pin}
-              </span>
-              {pairing.pinExpiresMs !== null && (
-                <span className="muted small" role="timer" aria-live="off">
-                  {pairing.pinExpiresMs <= now
-                    ? t("settings.remote.expired")
-                    : t("settings.remote.expires", {
-                        time: clock(Math.ceil((pairing.pinExpiresMs - now) / 1000)),
-                      })}
-                </span>
-              )}
-              {pairing.https && pairing.fingerprint && <Fingerprint value={pairing.fingerprint} />}
-              <Button
-                size="sm"
-                disabled={busy}
-                onClick={() => void guard(() => host.regeneratePin())}
-              >
-                {t("settings.remote.regenerate")}
-              </Button>
-            </div>
-          </div>
-          {!pairing.https && <p className="muted small">{t("settings.remote.cleartext")}</p>}
+          <Connect targets={TARGETS} target={target} onTarget={setTarget} />
+          <p className="muted small">
+            {t(pairing.https ? "settings.remote.httpsOn" : "settings.remote.cleartext")}
+          </p>
         </section>
       )}
 
@@ -203,37 +90,81 @@ export function RemoteSettings() {
         <h2 id="dev-h" className="subhead">
           {t("settings.remote.devices")}
         </h2>
-        {devices.length === 0 && <p className="muted">{t("settings.remote.noDevices")}</p>}
-        <ul className="picklist">
-          {devices.map((d) => (
-            <li key={d.id} className="picklist__row device">
-              <span className={`hs-dot${d.connected ? "" : " hs-dot--off"}`} aria-hidden="true" />
-              <span className="grow">
-                <strong>{d.name}</strong>
-                <span className="muted small">
-                  {" "}
-                  · {t(`settings.remote.roles.${d.role}`)} ·{" "}
-                  {d.connected ? t("settings.remote.connected") : ago(now - d.lastSeenMs, t)}
-                </span>
-              </span>
-              <Button
-                size="sm"
-                variant="danger"
-                disabled={busy}
-                aria-label={t("settings.remote.kickLabel", { name: d.name })}
-                onClick={() =>
+        {sorted.length === 0 ? (
+          <div className="remote-device">
+            <span className="remote-tile" aria-hidden="true">
+              <IconPhone size={18} />
+            </span>
+            <span className="muted">{t("settings.remote.noDevices")}</span>
+          </div>
+        ) : (
+          <ul className="remote-devices">
+            {sorted.map((d) => (
+              <DeviceRow
+                key={d.id}
+                device={d}
+                detail={`${t(`settings.remote.roles.${d.role}`)} · ${
+                  d.connected ? t("settings.remote.connected") : ago(now - d.lastSeenMs, t)
+                }`}
+                onKick={() =>
                   void guard(async () => {
                     await host.kickDevice(d.id);
                     toasts.push(t("settings.remote.kicked", { name: d.name }), "info");
                   })
                 }
-              >
-                {t("settings.remote.kick")}
-              </Button>
-            </li>
-          ))}
-        </ul>
+              />
+            ))}
+          </ul>
+        )}
       </section>
+
+      {pairing && enabled && (
+        <details className="remote-card remote-advanced">
+          <summary>
+            <span className="stack gap-4">
+              <strong>{t("settings.remote.advanced")}</strong>
+              <span className="muted small">{t("settings.remote.advancedHint")}</span>
+            </span>
+            <IconDown size={18} />
+          </summary>
+          <div className="stack gap-16">
+            <div className="stack gap-4">
+              <SwitchRow
+                label={t("settings.remote.httpsEnabled")}
+                checked={pairing.https ?? false}
+                disabled={busy}
+                onChange={(v) => void guard(() => host.setRemoteHttps(v))}
+              />
+              <p className="muted small">{t("settings.remote.httpsHint")}</p>
+            </div>
+            {pairing.https && pairing.fingerprint && <Fingerprint value={pairing.fingerprint} />}
+            <Field label={t("settings.remote.ttl")} hint={t("settings.remote.ttlHint")}>
+              {(id) => (
+                <Select
+                  id={id}
+                  value={String(pairing.ttlMin ?? 2)}
+                  disabled={busy}
+                  onChange={(e) => void guard(() => host.setPairingTtl(Number(e.target.value)))}
+                >
+                  {Array.from({ length: 10 }, (_, i) => i + 1).map((n) => (
+                    <option key={n} value={n}>
+                      {t("settings.remote.ttlOption", { n })}
+                    </option>
+                  ))}
+                </Select>
+              )}
+            </Field>
+            <div className="stack gap-4">
+              <span className="muted small">{t("settings.remote.url")}</span>
+              {addresses.map((url) => (
+                <span key={url} className="num strong">
+                  {url}
+                </span>
+              ))}
+            </div>
+          </div>
+        </details>
+      )}
     </div>
   );
 }

@@ -6,10 +6,11 @@ import { useHostEvents } from "../hooks/useHostEvents";
 import { ToastProvider, useToasts } from "../hooks/useToasts";
 import { CommandPalette } from "./CommandPalette";
 import { Footer } from "./Footer";
-import { PairingRequests } from "./PairingRequests";
 import { ReassignOutput } from "./ReassignOutput";
 import { OperatorProvider, useOperator } from "./OperatorContext";
 import { ShortcutsHelp } from "./ShortcutsHelp";
+import { PairingRequests } from "./remote/PairingRequests";
+import { RemoteProvider } from "./remote/RemoteContext";
 import { TemplateDialog } from "./TemplateDialog";
 import { TopBar } from "./TopBar";
 import {
@@ -104,7 +105,7 @@ function Shell() {
         <Outlet />
       </div>
       <Footer />
-      {op.features.remote && <PairingRequests />}
+      <PairingRequests />
       {op.paletteOpen && (
         <CommandPalette
           onClose={() => op.setPaletteOpen(false)}
@@ -124,7 +125,9 @@ export function OperatorLayout() {
     <ToastProvider>
       <OperatorProvider>
         <UpdateGate>
-          <Shell />
+          <RemoteProvider>
+            <Shell />
+          </RemoteProvider>
         </UpdateGate>
       </OperatorProvider>
     </ToastProvider>
