@@ -18,6 +18,16 @@ export function slideKey(label: string | null | undefined): string {
   return `${first.charAt(0).toUpperCase()}${num ?? ""}` || "·";
 }
 
+/** Kind of section by its label, for its colour: V, C, P (pre-chorus) or U (bridge/puente). */
+export function sectionKind(label: string | null | undefined): string | undefined {
+  const l = (label ?? "").trim().toLowerCase();
+  if (/^(verso|verse|estrofa|v\d)/.test(l)) return "V";
+  if (/^(coro|chorus|estribillo|refrain)/.test(l)) return "C";
+  if (/^pre/.test(l)) return "P";
+  if (/^(puente|bridge)/.test(l)) return "U";
+  return undefined;
+}
+
 export function findEntry(show: ShowEntry[], cue: Cue | null): ShowEntry | null {
   if (!cue || cue.itemId === null) return null;
   return show.find((e) => e.itemId === cue.itemId) ?? null;

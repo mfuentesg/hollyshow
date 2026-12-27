@@ -151,18 +151,23 @@ export function MiniPreview({
 }) {
   const t = useT();
   const text = blackout || clear || logo ? "" : slideText(cue?.slide);
-  const size = text.length > 160 ? 11 : text.length > 90 ? 13 : 15;
+  const size = text.length > 160 ? 12 : text.length > 50 ? 14 : 18;
   const badge = kind === "live" ? (blackout ? t("op.black") : `● ${t("op.live")}`) : "PREVIEW";
   return (
     <div className={`mini ${kind}${blackout ? " black" : ""}`} aria-label={badge}>
-      <span className={`badge ${kind}`}>{badge}</span>
-      {logo && !blackout ? (
-        <Logo size={36} />
-      ) : (
-        <span className="mini-text" style={{ fontSize: size }}>
-          {text || (cue || blackout ? "" : t("op.nothing"))}
-        </span>
-      )}
+      <div className="mini-head">
+        <span className={`badge ${kind}`}>{badge}</span>
+        {cue?.slide.label && <span className="mini-label">{cue.slide.label}</span>}
+      </div>
+      <div className="mini-screen">
+        {logo && !blackout ? (
+          <Logo size={36} />
+        ) : (
+          <span className="mini-text" style={{ fontSize: size }}>
+            {text || (cue || blackout ? "" : t("op.nothing"))}
+          </span>
+        )}
+      </div>
     </div>
   );
 }

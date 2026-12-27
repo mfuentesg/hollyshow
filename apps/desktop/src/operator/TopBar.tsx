@@ -1,8 +1,7 @@
-import { IconSearch, Kbd, Logo, StatusDot } from "@hollyshow/ui";
+import { IconLock, IconSearch, IconUnlock, Kbd, Logo, StatusDot } from "@hollyshow/ui";
 import { useTranslation } from "react-i18next";
 import { NavLink, useNavigate } from "react-router-dom";
 import { cmd } from "../lib/cmd";
-import { useNow } from "../hooks/useNow";
 import { useOperator } from "./OperatorContext";
 import { RemoteButton } from "./remote/RemoteButton";
 
@@ -20,14 +19,11 @@ export function TopBar() {
   const { t } = useTranslation();
   const op = useOperator();
   const nav = useNavigate();
-  const now = useNow(1000);
-  const { p, playlist } = op;
-  const { view } = p;
-  const savedAgo = op.savedAt ? Math.max(0, Math.round((now - op.savedAt) / 1000)) : null;
+  const { view } = op.p;
   const outputs = Object.entries(view.outputs);
 
   return (
-    <header className="topbar">
+    <header className={`topbar${view.serviceMode ? " is-locked" : ""}`}>
       <div className="brand">
         <Logo size={28} />
         <span className="brand__name">{t("app.name")}</span>
@@ -40,14 +36,6 @@ export function TopBar() {
           </NavLink>
         ))}
       </nav>
-
-      <div className="svc-title">
-        <span className="svc-title__name">{playlist?.name ?? t("service.noService")}</span>
-        <span className="muted small">
-          {playlist?.isTemplate ? `${t("service.templateTag")} · ` : ""}
-          {savedAgo === null ? t("service.notEdited") : t("service.saved", { secs: savedAgo })}
-        </span>
-      </div>
 
       <button
         type="button"
@@ -62,30 +50,36 @@ export function TopBar() {
       </button>
 
       <div className="status" role="group" aria-label={t("topbar.status")}>
-        {outputs.map(([id, look]) => (
-          <button
-            key={id}
-            type="button"
-            className="hs-pill hs-pill--button"
-            onClick={() => nav("/operator/settings/outputs")}
-            title={t("settings.outputs.title")}
-          >
-            <StatusDot state={look.enabled ? "ok" : "off"} />
-            {t(`outputs.kind.${look.kind}`, { defaultValue: id })}
-            <span className="hs-sr-only">{look.enabled ? t("outputs.on") : t("outputs.off")}</span>
-          </button>
-        ))}
+        <div className="outputs">
+          {outputs.map(([id, look]) => (
+            <button
+              key={id}
+              type="button"
+              className={`outputs__item${look.enabled ? " is-on" : ""}`}
+              onClick={() => nav("/operator/settings/outputs")}
+              title={t("settings.outputs.title")}
+            >
+              <StatusDot state={look.enabled ? "ok" : "off"} />
+              {t(`outputs.kind.${look.kind}`, { defaultValue: id })}
+              <span className="hs-sr-only">
+                {look.enabled ? t("outputs.on") : t("outputs.off")}
+              </span>
+            </button>
+          ))}
+        </div>
         <RemoteButton />
-        <button
-          type="button"
-          className={`hs-pill hs-pill--button${view.serviceMode ? " hs-pill--amber" : ""}`}
-          aria-pressed={view.serviceMode}
-          title={t("topbar.serviceModeHint")}
-          onClick={() => void op.send(cmd.serviceMode(!view.serviceMode))}
-        >
-          {t("operator.serviceMode")}
-        </button>
       </div>
+
+      <button
+        type="button"
+        className="lock-toggle"
+        aria-pressed={view.serviceMode}
+        title={t("topbar.serviceModeHint")}
+        onClick={() => void op.send(cmd.serviceMode(!view.serviceMode))}
+      >
+        {view.serviceMode ? <IconLock size={16} /> : <IconUnlock size={16} />}
+        {t("operator.serviceMode")}
+      </button>
     </header>
   );
 }

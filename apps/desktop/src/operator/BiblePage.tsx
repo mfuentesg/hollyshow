@@ -1,6 +1,6 @@
 import type { ParallelLayout, Passage, Verse } from "@hollyshow/protocol";
 import { SlideView } from "@hollyshow/slide-renderer";
-import { Button, Chip, SwitchRow } from "@hollyshow/ui";
+import { Button, Chip, IconLeft, IconRight, SwitchRow } from "@hollyshow/ui";
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate, useSearchParams } from "react-router-dom";
@@ -257,7 +257,7 @@ export function BiblePage() {
     <div className="bible-page">
       <aside className="panel panel--left" aria-label={t("bible.reference")}>
         <div className="field-block">
-          <label className="muted" htmlFor="bible-ref">
+          <label className="section-label" htmlFor="bible-ref">
             {t("bible.reference")}
           </label>
           <div className={`refbox${refText && !parsed ? " is-invalid" : ""}`}>
@@ -295,7 +295,7 @@ export function BiblePage() {
         </div>
 
         <div className="field-block">
-          <span className="muted">{t("bible.versionsOnScreen")}</span>
+          <span className="section-label">{t("bible.versionsOnScreen")}</span>
           <div className="row gap-8 wrap" role="group" aria-label={t("bible.versionsOnScreen")}>
             {versions.map((v) => {
               const idx = selection.indexOf(v.code);
@@ -319,12 +319,12 @@ export function BiblePage() {
         </div>
 
         <div className="field-block">
-          <label className="muted" htmlFor="bible-book">
+          <label className="section-label" htmlFor="bible-book">
             {t("bible.book")}
           </label>
           <select
             id="bible-book"
-            className="hs-select hs-select--bg"
+            className="hs-select"
             value={book.osis}
             onChange={(e) =>
               setRefText(
@@ -338,7 +338,6 @@ export function BiblePage() {
               </option>
             ))}
           </select>
-          <span className="muted">{t("bible.chapters", { book: currentBookName })}</span>
           <div
             className="chapters"
             role="group"
@@ -360,7 +359,7 @@ export function BiblePage() {
         </div>
 
         <div className="field-block">
-          <span className="muted">{t("bible.history")}</span>
+          <span className="section-label">{t("bible.history")}</span>
           {history.length === 0 && <span className="muted small">{t("bible.noHistory")}</span>}
           {history.map((h) => (
             <button
@@ -397,8 +396,9 @@ export function BiblePage() {
                   <span className="hs-sr-only">{t("bible.verse")}</span>
                 </th>
                 {shown.map((v) => (
-                  <th key={v.code} scope="col" className="vt-head num">
-                    {v.code} · {v.name}
+                  <th key={v.code} scope="col" className="vt-head">
+                    <b>{v.code}</b>
+                    {v.name}
                   </th>
                 ))}
               </tr>
@@ -467,47 +467,49 @@ export function BiblePage() {
       <aside className="panel panel--right" aria-label={t("operator.preview")}>
         <section className="monitor monitor--preview">
           <div className="monitor__head">
-            <span className="monitor__preview-tag">
+            <span className="hs-badge hs-badge--preview">
               {t("operator.preview").toUpperCase()}
-              {total > 1
-                ? ` · ${t("bible.pageOf", { n: Math.min(page, total - 1) + 1, total })}`
-                : ""}
             </span>
-            <span className="muted small">{current ? shortPassage(current, lang) : ""}</span>
+            <span className="monitor__cue">{current ? shortPassage(current, lang) : ""}</span>
+            {total > 1 && (
+              <span className="monitor__transition">
+                {t("bible.pageOf", { n: Math.min(page, total - 1) + 1, total })}
+              </span>
+            )}
           </div>
           <div className="monitor__screen" data-testid="bible-preview">
             <SlideView slide={previewSlide} theme={op.themeFor(null)} />
           </div>
           {total > 1 && (
-            <div className="row gap-8">
+            <div className="monitor__pager">
               <Button
                 size="sm"
-                style={{ flex: 1 }}
                 disabled={page === 0}
                 onClick={() => {
                   setPage(page - 1);
                   void sendPreview("preview", pages[page - 1]);
                 }}
               >
-                ◀ {t("bible.prevVerse")}
+                <IconLeft />
+                {t("bible.prevVerse")}
               </Button>
               <Button
                 size="sm"
-                style={{ flex: 1 }}
                 disabled={page >= total - 1}
                 onClick={() => {
                   setPage(page + 1);
                   void sendPreview("preview", pages[page + 1]);
                 }}
               >
-                {t("bible.nextVerse")} ▶
+                {t("bible.nextVerse")}
+                <IconRight />
               </Button>
             </div>
           )}
         </section>
 
         <div className="field-block" role="radiogroup" aria-label={t("bible.layout")}>
-          <span className="muted">{t("bible.layout")}</span>
+          <span className="section-label">{t("bible.layout")}</span>
           <div className="layouts">
             {LAYOUTS.map((l) => (
               <button
@@ -526,36 +528,33 @@ export function BiblePage() {
         </div>
 
         <div className="field-block">
-          <span className="muted">{t("bible.options")}</span>
-          <SwitchRow
-            label={t("bible.versePerSlide")}
-            checked={opts.versePerSlide}
-            onChange={(v) => setOpts({ ...opts, versePerSlide: v })}
-          />
-          <SwitchRow
-            label={t("bible.wordsOfJesus")}
-            checked={opts.wordsOfJesusRed}
-            onChange={(v) => setOpts({ ...opts, wordsOfJesusRed: v })}
-          />
-          <SwitchRow
-            label={t("bible.showCopyright")}
-            checked={opts.showCopyright}
-            onChange={(v) => setOpts({ ...opts, showCopyright: v })}
-          />
+          <span className="section-label">{t("bible.options")}</span>
+          <div className="switches">
+            <SwitchRow
+              label={t("bible.versePerSlide")}
+              checked={opts.versePerSlide}
+              onChange={(v) => setOpts({ ...opts, versePerSlide: v })}
+            />
+            <SwitchRow
+              label={t("bible.wordsOfJesus")}
+              checked={opts.wordsOfJesusRed}
+              onChange={(v) => setOpts({ ...opts, wordsOfJesusRed: v })}
+            />
+            <SwitchRow
+              label={t("bible.showCopyright")}
+              checked={opts.showCopyright}
+              onChange={(v) => setOpts({ ...opts, showCopyright: v })}
+            />
+          </div>
           <span className="muted small">{t("bible.optionsNote")}</span>
         </div>
 
-        <div className="row gap-8 push-bottom">
-          <Button
-            style={{ flex: 1, minHeight: 48 }}
-            disabled={!passage || !playlist}
-            onClick={addToService}
-          >
+        <div className="bible-actions">
+          <Button disabled={!passage || !playlist} onClick={addToService}>
             {t("bible.addToService")}
           </Button>
           <Button
             variant="primary"
-            style={{ flex: 1, minHeight: 48 }}
             disabled={!current || selection.length === 0}
             onClick={() => void sendPreview("live")}
           >

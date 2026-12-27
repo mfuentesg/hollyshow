@@ -107,3 +107,102 @@ export const IconMonitor = (p: IconProps) => (
     <path d="M8 20h8M12 16v4" />
   </Svg>
 );
+export const IconLock = (p: IconProps) => (
+  <Svg {...p}>
+    <rect x="4" y="11" width="16" height="10" rx="2" />
+    <path d="M8 11V7a4 4 0 0 1 8 0v4" />
+  </Svg>
+);
+export const IconUnlock = (p: IconProps) => (
+  <Svg {...p}>
+    <rect x="4" y="11" width="16" height="10" rx="2" />
+    <path d="M8 11V7a4 4 0 0 1 7.6-1.7" />
+  </Svg>
+);
+export const IconMusic = (p: IconProps) => (
+  <Svg {...p}>
+    <path d="M9 18V5l11-2v13" />
+    <circle cx="6" cy="18" r="3" />
+    <circle cx="17" cy="16" r="3" />
+  </Svg>
+);
+export const IconBook = (p: IconProps) => (
+  <Svg {...p}>
+    <path d="M4 5a2 2 0 0 1 2-2h14v18H6a2 2 0 0 1-2-2V5zM4 17h16M12 7v5M10 9h4" />
+  </Svg>
+);
+export const IconImage = (p: IconProps) => (
+  <Svg {...p}>
+    <rect x="3" y="4" width="18" height="16" rx="2" />
+    <circle cx="9" cy="10" r="1.5" />
+    <path d="M21 16l-5-5L6 20" />
+  </Svg>
+);
+export const IconText = (p: IconProps) => (
+  <Svg {...p}>
+    <path d="M4 6h16M4 12h16M4 18h9" />
+  </Svg>
+);
+export const IconTimer = (p: IconProps) => (
+  <Svg {...p}>
+    <circle cx="12" cy="14" r="7" />
+    <path d="M12 11v3l2 1M10 3h4" />
+  </Svg>
+);
+export const IconHeading = (p: IconProps) => (
+  <Svg {...p}>
+    <path d="M5 21V4M5 4h13l-3 4 3 4H5" />
+  </Svg>
+);
+export const IconPlay = (p: IconProps) => (
+  <Svg {...p}>
+    <path d="M7 5l12 7-12 7V5z" fill="currentColor" />
+  </Svg>
+);
+export const IconPause = (p: IconProps) => (
+  <Svg {...p}>
+    <path d="M8 5v14M16 5v14" strokeWidth={4} strokeLinecap="butt" />
+  </Svg>
+);
+export const IconReset = (p: IconProps) => (
+  <Svg {...p}>
+    <path d="M4 4v6h6" />
+    <path d="M4.5 10a8 8 0 1 1-.4 4.5" />
+  </Svg>
+);
+export const IconLeft = (p: IconProps) => (
+  <Svg {...p}>
+    <path d="M15 6l-6 6 6 6" />
+  </Svg>
+);
+export const IconRight = (p: IconProps) => (
+  <Svg {...p}>
+    <path d="M9 6l6 6-6 6" />
+  </Svg>
+);
+export const IconWave = (p: IconProps) => (
+  <Svg {...p}>
+    <path d="M3 10v4M7.5 6v12M12 3v18M16.5 7v10M21 10v4" />
+  </Svg>
+);
+export const IconLibrary = (p: IconProps) => (
+  <Svg {...p}>
+    <path d="M5 4v16M10 4v16M14 5l5 15" />
+  </Svg>
+);
+export const IconCloud = (p: IconProps) => (
+  <Svg {...p}>
+    <path d="M7 19a5 5 0 0 1-.6-9.96A6 6 0 0 1 18 9.5 4.8 4.8 0 0 1 17.5 19H7z" />
+  </Svg>
+);
+export const IconGlobe = (p: IconProps) => (
+  <Svg {...p}>
+    <circle cx="12" cy="12" r="9" />
+    <path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18" />
+  </Svg>
+);
+export const IconDownload = (p: IconProps) => (
+  <Svg {...p}>
+    <path d="M12 4v11M7 11l5 5 5-5M5 20h14" />
+  </Svg>
+);

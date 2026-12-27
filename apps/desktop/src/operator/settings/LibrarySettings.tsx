@@ -130,18 +130,18 @@ export function LibrarySettings() {
   };
 
   return (
-    <div className="stack gap-16">
+    <div className="settings-page">
       <header>
         <h1>{t("settings.library.title")}</h1>
-        <p className="muted">{t("settings.library.intro")}</p>
+        <p>{t("settings.library.intro")}</p>
       </header>
 
-      <section className="stack" aria-labelledby="usage-title">
-        <h2 id="usage-title" className="subhead">
+      <section className="card" aria-labelledby="usage-title">
+        <h2 id="usage-title" className="card__title">
           {t("settings.library.reportTitle")}
         </h2>
         <p className="muted">{t("settings.library.reportHint")}</p>
-        <div className="row gap-8" style={{ alignItems: "flex-end" }}>
+        <div className="song-fields">
           <Field label={t("settings.library.from")}>
             {(id) => (
               <TextInput
@@ -157,6 +157,8 @@ export function LibrarySettings() {
               <TextInput id={id} type="date" value={to} onChange={(e) => setTo(e.target.value)} />
             )}
           </Field>
+        </div>
+        <div className="settings-actions">
           <Button variant="primary" disabled={busy || !from || !to} onClick={() => void generate()}>
             {t("settings.library.generate")}
           </Button>
@@ -198,26 +200,33 @@ export function LibrarySettings() {
           ))}
       </section>
 
-      <section className="stack" aria-labelledby="backup-title">
-        <h2 id="backup-title" className="subhead">
+      <section className="card" aria-labelledby="backup-title">
+        <h2 id="backup-title" className="card__title">
           {t("settings.library.backupTitle")}
         </h2>
         <p className="muted">{t("settings.library.backupHint")}</p>
-        <SwitchRow
-          label={t("settings.library.includeBibles")}
-          checked={includeBibles}
-          onChange={setIncludeBibles}
-        />
-        <SwitchRow
-          label={t("settings.library.includeUsage")}
-          checked={includeUsage}
-          onChange={setIncludeUsage}
-        />
+        <div className="switches">
+          <SwitchRow
+            label={t("settings.library.includeBibles")}
+            checked={includeBibles}
+            onChange={setIncludeBibles}
+          />
+          <SwitchRow
+            label={t("settings.library.includeUsage")}
+            checked={includeUsage}
+            onChange={setIncludeUsage}
+          />
+        </div>
         <div>
           <Button disabled={busy} onClick={() => void exportAll()}>
             {t("settings.library.export")}
           </Button>
         </div>
+      </section>
+      <section className="card" aria-labelledby="import-title">
+        <h2 id="import-title" className="card__title">
+          {t("settings.library.importTitle")}
+        </h2>
         <SwitchRow label={t("settings.library.replace")} checked={replace} onChange={setReplace} />
         <div>
           <input

@@ -3,7 +3,7 @@ import { useMemo, useState } from "react";
 import { hasChords, parseChart, semitoneLabel, transposeChart } from "../lib/chords";
 import { useT } from "../lib/i18n";
 import { safeStorage } from "../lib/safeStorage";
-import { findEntry } from "../lib/slideText";
+import { findEntry, sectionKind } from "../lib/slideText";
 import { useRemote } from "../state/RemoteContext";
 import { Header, OfflineBanner } from "./common";
 
@@ -78,42 +78,54 @@ export function Musician() {
         role={session.role}
       />
       <OfflineBanner status={status} />
-      <div className="toolbar" role="group" aria-label={t("mus.transpose")}>
-        <span className="muted small">{t("mus.transpose")}</span>
-        <button
-          className="icon-btn"
-          aria-label="-1"
-          onClick={() => setSemitones((s) => Math.max(-11, s - 1))}
-        >
-          −
-        </button>
-        <span className="mono tr-val" aria-live="polite">
-          {semitoneLabel(semitones)}
-        </span>
-        <button
-          className="icon-btn"
-          aria-label="+1"
-          onClick={() => setSemitones((s) => Math.min(11, s + 1))}
-        >
-          +
-        </button>
-        <button className="chip" disabled={semitones === 0} onClick={() => setSemitones(0)}>
-          {t("mus.reset")}
-        </button>
-        <span className="grow" />
-        <button className="icon-btn" aria-label={t("crowd.smaller")} onClick={() => changeSize(-2)}>
-          A−
-        </button>
-        <button className="icon-btn" aria-label={t("crowd.bigger")} onClick={() => changeSize(2)}>
-          A+
-        </button>
+      <div className="toolbar">
+        <div className="tool" role="group" aria-label={t("mus.transpose")}>
+          <span className="tool-label">{t("mus.transpose")}</span>
+          <button
+            className="icon-btn"
+            aria-label="-1"
+            onClick={() => setSemitones((s) => Math.max(-11, s - 1))}
+          >
+            −
+          </button>
+          <span className="tr-val" aria-live="polite">
+            {semitoneLabel(semitones)}
+          </span>
+          <button
+            className="icon-btn"
+            aria-label="+1"
+            onClick={() => setSemitones((s) => Math.min(11, s + 1))}
+          >
+            +
+          </button>
+          <button className="chip" disabled={semitones === 0} onClick={() => setSemitones(0)}>
+            {t("mus.reset")}
+          </button>
+        </div>
+        <div className="tool" role="group" aria-label={t("mus.textSize")}>
+          <span className="tool-label">{t("mus.textSize")}</span>
+          <button
+            className="icon-btn"
+            aria-label={t("crowd.smaller")}
+            onClick={() => changeSize(-2)}
+          >
+            A−
+          </button>
+          <button className="icon-btn" aria-label={t("crowd.bigger")} onClick={() => changeSize(2)}>
+            A+
+          </button>
+        </div>
       </div>
 
       <div className="screen-body">
         <div className="scroll">
           {live ? (
             <>
-              {live.slide.label && <div className="muted small">{live.slide.label}</div>}
+              {live.slide.label && (
+                <div className="now-label" data-section={sectionKind(live.slide.label)}>
+                  {live.slide.label}
+                </div>
+              )}
               <Chart lines={lines} semitones={semitones} size={size} />
               {!anyChords && lines.length > 0 && <p className="muted small">{t("mus.noChords")}</p>}
             </>
@@ -122,7 +134,7 @@ export function Musician() {
           )}
           {next && (
             <div className="next-block">
-              <div className="muted small">{t("mus.next")}</div>
+              <div className="tool-label">{t("mus.next")}</div>
               <Chart lines={chartLines(next)} semitones={semitones} size={Math.max(14, size - 4)} />
             </div>
           )}

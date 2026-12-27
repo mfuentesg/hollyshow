@@ -51,10 +51,10 @@ export function RemoteSettings() {
   const addresses = pairing?.urls?.length ? pairing.urls : pairing?.url ? [pairing.url] : [];
 
   return (
-    <div className="stack remote-settings">
+    <div className="settings-page remote-settings">
       <header>
         <h1>{t("settings.remote.title")}</h1>
-        <p className="muted">{t("settings.remote.intro")}</p>
+        <p>{t("settings.remote.intro")}</p>
       </header>
 
       <section className="remote-card">

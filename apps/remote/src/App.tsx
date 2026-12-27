@@ -1,3 +1,4 @@
+import { sectionKind } from "./lib/slideText";
 import type { Role } from "@hollyshow/protocol";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { KEYS, safeStorage } from "./lib/safeStorage";
@@ -175,6 +176,7 @@ function RoleScreen({ fallback }: { fallback: Role }) {
 function StageNote() {
   const { session, status } = useRemote();
   const live = session.view?.live?.slide.lines.join("\n") ?? "";
+  const label = session.view?.live?.slide.label;
   return (
     <div className="screen">
       <Header
@@ -186,7 +188,12 @@ function StageNote() {
       <OfflineBanner status={status} />
       <div className="screen-body">
         <div className="scroll">
-          <p style={{ whiteSpace: "pre-line", fontSize: 24 }}>{live}</p>
+          {label && (
+            <div className="now-label" data-section={sectionKind(label)}>
+              {label}
+            </div>
+          )}
+          <p className="stage-text">{live}</p>
         </div>
       </div>
     </div>

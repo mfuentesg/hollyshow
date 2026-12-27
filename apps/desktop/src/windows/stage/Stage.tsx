@@ -18,11 +18,13 @@ import {
 registerStageStrings();
 
 const MONO = "var(--hs-font-mono, 'JetBrains Mono', ui-monospace, monospace)";
+/** Clock, countdown and section keys; chords stay on MONO so they line up over the lyrics. */
+const NUM = "var(--hs-font-num, 'Barlow Condensed', sans-serif)";
 const STAGE_TOKENS = {
-  "--hs-ok": "#2FA36B",
-  "--hs-amber": "#F2B544",
-  "--hs-text-secondary": "#9AA3B2",
-  "--hs-font-ui": "'Geist', system-ui, sans-serif",
+  "--hs-ok": "#4ADE9A",
+  "--hs-amber": "#F5B544",
+  "--hs-text-secondary": "#AFB4BE",
+  "--hs-font-ui": "'Barlow', system-ui, sans-serif",
 } as CSSProperties;
 const PROJ = "var(--hs-font-projection, Archivo, sans-serif)";
 const CHORDS_KEY = "hollyshow.stage.chords";
@@ -31,9 +33,9 @@ const CHORDS_KEY = "hollyshow.stage.chords";
 const u = (n: number) => `calc(var(--u) * ${n})`;
 
 const URGENCY_COLOR: Record<Urgency, string> = {
-  ok: "var(--hs-ok, #2FA36B)",
-  warn: "var(--hs-amber, #F2B544)",
-  over: "#FF6369",
+  ok: "var(--hs-ok, #4ADE9A)",
+  warn: "var(--hs-amber, #F5B544)",
+  over: "#FF6B66",
 };
 
 function readChords(): boolean {
@@ -121,7 +123,7 @@ export function Stage() {
   }, [rows, curBox.w, curBox.h, unit, epoch]);
 
   const root: CSSProperties = {
-    // The stage display keeps its own values: the operator theme must not change what musicians see.
+    // The stage display pins its values (those of «Console»): the operator theme must not change what musicians see.
     ...STAGE_TOKENS,
     ["--u" as string]: "calc(100vh / 720)",
     width: "100vw",
@@ -150,15 +152,20 @@ export function Stage() {
   return (
     <div style={root} data-window="stage">
       <header style={{ display: "flex", alignItems: "center", gap: u(24) }}>
-        <span style={{ font: `700 ${u(44)} ${MONO}` }}>{formatClock(now)}</span>
+        <span style={{ font: `600 ${u(56)}/1 ${NUM}`, fontVariantNumeric: "tabular-nums" }}>
+          {formatClock(now)}
+        </span>
         <div style={{ display: "flex", flexDirection: "column", minWidth: 0 }}>
-          <span style={{ fontSize: u(14), color: "var(--hs-text-secondary, #9AA3B2)" }}>
+          <span
+            style={{ fontSize: u(17), fontWeight: 500, color: "var(--hs-text-secondary, #AFB4BE)" }}
+          >
             {cue ? `${t(`kind.${kindKey(cue.slide)}`)}${title ? ` · ${title}` : ""}` : t("empty")}
           </span>
           {countdown && countdownText && (
             <span
               style={{
-                font: `700 ${u(22)} ${MONO}`,
+                font: `600 ${u(28)}/1.1 ${NUM}`,
+                fontVariantNumeric: "tabular-nums",
                 color: URGENCY_COLOR[countdown.urgency],
               }}
             >
@@ -171,11 +178,11 @@ export function Stage() {
           {view?.blackout && (
             <span
               style={{
-                font: `700 ${u(14)} ${MONO}`,
+                font: `700 ${u(15)} var(--hs-font-ui)`,
                 padding: `${u(6)} ${u(10)}`,
-                borderRadius: u(8),
-                border: "2px solid #FF6369",
-                color: "#FF6369",
+                borderRadius: u(10),
+                border: "2px solid #FF6B66",
+                color: "#FF6B66",
                 letterSpacing: 1,
               }}
             >
@@ -193,14 +200,14 @@ export function Stage() {
                 alignItems: "center",
                 justifyContent: "center",
                 padding: `0 ${u(10)}`,
-                borderRadius: u(8),
+                borderRadius: u(10),
                 boxSizing: "border-box",
-                font: `700 ${u(18)} ${MONO}`,
+                font: `600 ${u(24)} ${NUM}`,
                 ...(k.state === "live"
-                  ? { background: "#D13438", color: "#fff" }
+                  ? { background: "#D93636", color: "#fff" }
                   : k.state === "next"
-                    ? { border: "2px solid #5B9BFF", color: "#8DB8FF" }
-                    : { border: "1px solid #3A404D", color: "#9AA3B2" }),
+                    ? { border: "2px solid #528FFA", color: "#9DBDFB" }
+                    : { background: "#1F2226", color: "#AFB4BE" }),
               }}
             >
               {k.key}
@@ -215,11 +222,11 @@ export function Stage() {
               marginLeft: u(8),
               height: u(40),
               padding: `0 ${u(12)}`,
-              borderRadius: u(8),
-              font: `600 ${u(14)} ${MONO}`,
-              background: chords ? "var(--hs-amber, #F2B544)" : "transparent",
-              color: chords ? "var(--hs-on-amber, #1A1405)" : "#9AA3B2",
-              border: chords ? "none" : "1px solid #3A404D",
+              borderRadius: u(10),
+              font: `600 ${u(16)} var(--hs-font-ui)`,
+              background: chords ? "#35314F" : "#1F2226",
+              color: chords ? "#C9C1FF" : "#AFB4BE",
+              border: "none",
             }}
           >
             {t("chords")}
@@ -236,7 +243,7 @@ export function Stage() {
             gap: u(12),
             padding: `${u(12)} ${u(18)}`,
             borderRadius: u(12),
-            background: "var(--hs-amber, #F2B544)",
+            background: "var(--hs-amber, #F5B544)",
             color: "var(--hs-on-amber, #1A1405)",
             fontWeight: 700,
             fontSize: u(24),
@@ -272,7 +279,12 @@ export function Stage() {
         {cue && (
           <>
             <span
-              style={{ fontSize: u(16), fontWeight: 700, letterSpacing: 1.5, color: "#FF8A8E" }}
+              style={{
+                fontSize: u(18),
+                fontWeight: 700,
+                letterSpacing: "0.04em",
+                color: "#FF9C98",
+              }}
             >
               ● {t("now")}
               {cue.slide.label ? ` · ${cue.slide.label.toUpperCase()}` : ""}
@@ -284,7 +296,7 @@ export function Stage() {
                     <div
                       style={{
                         font: `700 ${fontPx * 0.52}px ${MONO}`,
-                        color: "var(--hs-amber, #F2B544)",
+                        color: "var(--hs-amber, #F5B544)",
                         whiteSpace: "pre",
                       }}
                     >
@@ -304,7 +316,7 @@ export function Stage() {
           display: "flex",
           flexDirection: "column",
           gap: u(6),
-          borderTop: "2px solid #2A2F3A",
+          borderTop: "2px solid rgb(255 255 255 / 18%)",
           paddingTop: u(16),
           minHeight: u(80),
         }}
@@ -312,7 +324,12 @@ export function Stage() {
         {next && (
           <>
             <span
-              style={{ fontSize: u(14), fontWeight: 700, letterSpacing: 1.5, color: "#8DB8FF" }}
+              style={{
+                fontSize: u(18),
+                fontWeight: 700,
+                letterSpacing: "0.04em",
+                color: "#9DBDFB",
+              }}
             >
               {t("next")}
               {next.slide.label ? ` · ${next.slide.label.toUpperCase()}` : ""}
@@ -323,7 +340,7 @@ export function Stage() {
                 fontWeight: 600,
                 fontSize: u(28),
                 lineHeight: 1.25,
-                color: "#B8C2D3",
+                color: "#CFD4DE",
                 display: "-webkit-box",
                 WebkitLineClamp: 3,
                 WebkitBoxOrient: "vertical",

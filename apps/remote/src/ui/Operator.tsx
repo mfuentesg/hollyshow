@@ -7,6 +7,7 @@ import {
   findEntry,
   formatClock,
   itemClockMs,
+  sectionKind,
   slideKey,
   slideText,
   timerValueMs,
@@ -125,8 +126,17 @@ function SlidesTab() {
               aria-current={cls === "slide live" ? "true" : undefined}
               onClick={() => void send(commands.goTo(entry.itemId, i, target))}
             >
-              <span className="slide-key mono">{slideKey(s.label)}</span>
-              <span className="slide-text">{slideText(s)}</span>
+              <span className="sec-code" data-section={sectionKind(s.label)}>
+                {s.label ? slideKey(s.label) : i + 1}
+              </span>
+              <span className="slide-text">
+                {cls !== "slide" && (
+                  <span className="slide-state">
+                    {t(cls === "slide live" ? "op.live" : "op.nextUp")}
+                  </span>
+                )}
+                {slideText(s)}
+              </span>
             </button>
           );
         })}
@@ -139,7 +149,7 @@ function SlidesTab() {
         )}
       </div>
 
-      <div className="seg" role="group" aria-label="Destino">
+      <div className="seg" role="group" aria-label={t("op.target")}>
         <button className={!toPreview ? "on" : ""} onClick={() => setToPreview(false)}>
           {t("op.goLive")}
         </button>
@@ -178,14 +188,16 @@ function SlidesTab() {
           aria-label={t("op.prev")}
           onClick={() => void send(commands.prev(view))}
         >
-          <IconLeft size={34} />
+          <IconLeft size={28} />
+          {t("op.prev.label")}
         </button>
         <button
           className="big primary"
           aria-label={t("op.next")}
           onClick={() => void send(commands.next(view))}
         >
-          <IconRight size={34} />
+          {t("op.next.label")}
+          <IconRight size={28} />
         </button>
       </div>
     </>
@@ -232,7 +244,9 @@ function ServiceTab() {
                 <span className="grow">
                   <span className="title">{e.title}</span>
                   <span className="muted small">
-                    {e.slides.length} slides
+                    {e.slides.length === 1
+                      ? t("op.slides.one")
+                      : t("op.slides", { n: e.slides.length })}
                     {e.durationSecs ? ` · ${formatClock(e.durationSecs * 1000)}` : ""}
                   </span>
                 </span>
@@ -310,7 +324,7 @@ function MessagesTab() {
         aria-label={t("msg.title")}
         onChange={(e) => setText(e.target.value)}
       />
-      <div className="chips">
+      <div className="chips is-wrapped">
         {quick.map((q) => (
           <button key={q} className="chip" onClick={() => void send(commands.stageMessage(q))}>
             {q}

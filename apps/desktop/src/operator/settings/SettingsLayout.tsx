@@ -1,15 +1,25 @@
+import {
+  IconBook,
+  IconCloud,
+  IconDownload,
+  IconGlobe,
+  IconLibrary,
+  IconMonitor,
+  IconQrCode,
+  IconWave,
+} from "@hollyshow/ui";
 import { useTranslation } from "react-i18next";
 import { NavLink, Outlet } from "react-router-dom";
 
 const TABS = [
-  { to: "outputs", key: "settings.outputs.title" },
-  { to: "bible", key: "settings.bible.title" },
-  { to: "remote", key: "settings.remote.title" },
-  { to: "tracks", key: "settings.follow.title" },
-  { to: "library", key: "settings.library.title" },
-  { to: "capo", key: "settings.capo.title" },
-  { to: "language", key: "settings.language.title" },
-  { to: "updates", key: "settings.updates.title" },
+  { to: "outputs", key: "settings.outputs.title", icon: IconMonitor },
+  { to: "bible", key: "settings.bible.title", icon: IconBook },
+  { to: "remote", key: "settings.remote.title", icon: IconQrCode },
+  { to: "tracks", key: "settings.follow.title", icon: IconWave },
+  { to: "library", key: "settings.library.title", icon: IconLibrary },
+  { to: "capo", key: "settings.capo.title", icon: IconCloud },
+  { to: "language", key: "settings.language.title", icon: IconGlobe },
+  { to: "updates", key: "settings.updates.title", icon: IconDownload },
 ];
 
 /** Settings shell: section list on the left, the active section on the right. */
@@ -18,10 +28,10 @@ export function SettingsLayout() {
   return (
     <div className="songs-page">
       <aside className="panel panel--left" aria-label={t("nav.settings")}>
-        <h2 className="subhead">{t("nav.settings")}</h2>
-        <nav className="song-list" aria-label={t("nav.settings")}>
+        <nav className="song-list settings-nav" aria-label={t("nav.settings")}>
           {TABS.map((x) => (
             <NavLink key={x.to} to={`/operator/settings/${x.to}`} className="song-row">
+              <x.icon size={18} />
               <span className="song-row__title">{t(x.key)}</span>
             </NavLink>
           ))}

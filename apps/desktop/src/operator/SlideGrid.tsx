@@ -1,6 +1,6 @@
 import type { Slide } from "@hollyshow/protocol";
 import { SlideView } from "@hollyshow/slide-renderer";
-import { Button, Select } from "@hollyshow/ui";
+import { Button, IconEdit, Kbd, Select } from "@hollyshow/ui";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
@@ -44,7 +44,7 @@ export function SlideGrid() {
   if (!entry) {
     return (
       <main className="center" aria-label={t("slides.title")}>
-        <p className="muted">{t("slides.empty")}</p>
+        <p className="empty-state">{t("slides.empty")}</p>
       </main>
     );
   }
@@ -54,50 +54,64 @@ export function SlideGrid() {
   const editIdx = focusIdx ?? (liveIdx >= 0 ? liveIdx : prevIdx >= 0 ? prevIdx : 0);
   const editSlide: Slide | undefined = entry.slides[editIdx];
   const content = item?.content;
+  const credits = [summary?.author, song?.copyright].filter(Boolean).join(" · ");
   // Next / Enter / arrows act on the live (else preview) cursor, not on the browsed item.
   const actingId = view.live?.itemId ?? view.preview?.itemId ?? null;
   const actingEntry = actingId ? (op.p.show.find((e) => e.itemId === actingId) ?? null) : null;
 
   return (
     <main className="center" aria-label={t("slides.title")}>
-      <div className="center__head">
-        <h1>{entry.title}</h1>
-        <span className="muted small">
-          {[summary?.author, song?.copyright].filter(Boolean).join(" · ")}
-        </span>
-        <div className="row gap-8 wrap push-right">
+      <header className="item-head">
+        <div className="item-head__title">
+          <h1>{entry.title}</h1>
+          {credits && <p className="muted small">{credits}</p>}
+        </div>
+        <div className="item-head__actions">
+          {songId && (
+            <Button size="sm" onClick={() => nav(`/operator/songs/${encodeURIComponent(songId)}`)}>
+              <IconEdit size={15} />
+              {t("common.edit")}
+            </Button>
+          )}
+          <Button
+            size="sm"
+            disabled={view.serviceMode || !editSlide}
+            title={view.serviceMode ? t("errors.locked") : t("slides.liveEditHint")}
+            onClick={() => setEditing(true)}
+          >
+            {t("slides.liveEdit")}
+          </Button>
+        </div>
+        <div className="item-head__options">
           {content?.kind === "song" && song && (
-            <label className="select-chip">
-              <span className="hs-sr-only">{t("service.arrangement")}</span>
-              <Select
-                className="hs-btn--sm"
-                aria-label={t("service.arrangement")}
-                value={content.arrangementId ?? ""}
-                onChange={(e) =>
-                  editPlaylist((pl) => ({
-                    ...pl,
-                    items: pl.items.map((i) =>
-                      i.id === item!.id && i.content.kind === "song"
-                        ? { ...i, content: { ...i.content, arrangementId: e.target.value || null } }
-                        : i,
-                    ),
-                  }))
-                }
-              >
-                <option value="">
-                  {t("slides.arrangement", { name: t("service.arrangementDefault") })}
+            <Select
+              className="hs-select--sm"
+              aria-label={t("service.arrangement")}
+              value={content.arrangementId ?? ""}
+              onChange={(e) =>
+                editPlaylist((pl) => ({
+                  ...pl,
+                  items: pl.items.map((i) =>
+                    i.id === item!.id && i.content.kind === "song"
+                      ? { ...i, content: { ...i.content, arrangementId: e.target.value || null } }
+                      : i,
+                  ),
+                }))
+              }
+            >
+              <option value="">
+                {t("slides.arrangement", { name: t("service.arrangementDefault") })}
+              </option>
+              {song.arrangements.map((a) => (
+                <option key={a.id} value={a.id}>
+                  {t("slides.arrangement", { name: a.name })}
                 </option>
-                {song.arrangements.map((a) => (
-                  <option key={a.id} value={a.id}>
-                    {t("slides.arrangement", { name: a.name })}
-                  </option>
-                ))}
-              </Select>
-            </label>
+              ))}
+            </Select>
           )}
           {item && (
             <Select
-              className="hs-btn--sm"
+              className="hs-select--sm"
               aria-label={t("service.theme")}
               value={item.themeId ?? ""}
               onChange={(e) =>
@@ -117,21 +131,8 @@ export function SlideGrid() {
               ))}
             </Select>
           )}
-          {songId && (
-            <Button size="sm" onClick={() => nav(`/operator/songs/${encodeURIComponent(songId)}`)}>
-              {t("common.edit")}
-            </Button>
-          )}
-          <Button
-            size="sm"
-            disabled={view.serviceMode || !editSlide}
-            title={view.serviceMode ? t("errors.locked") : t("slides.liveEditHint")}
-            onClick={() => setEditing(true)}
-          >
-            {t("slides.liveEdit")}
-          </Button>
         </div>
-      </div>
+      </header>
 
       {actingEntry && actingEntry.itemId !== entry.itemId && (
         <div className="browse-banner" role="status">
@@ -146,7 +147,7 @@ export function SlideGrid() {
       )}
 
       {entry.slides.length === 0 ? (
-        <p className="muted">{t("slides.noSlides")}</p>
+        <p className="empty-state">{t("slides.noSlides")}</p>
       ) : (
         <ul className="grid" aria-label={t("slides.title")}>
           {entry.slides.map((s, i) => {
@@ -182,16 +183,16 @@ export function SlideGrid() {
                     <SlideView slide={s} theme={themeFor(s.themeId ?? item?.themeId)} />
                   </span>
                   <span className="tile__meta">
-                    <span className={live ? "tag-live" : prev ? "tag-preview" : "tag-none"}>
+                    {key && <span className="sec-code">{key}</span>}
+                    <span className="tile__label">
+                      {s.label ?? t("slides.slideN", { n: i + 1 })}
+                    </span>
+                    <span className="tile__state">
                       {live
-                        ? `● ${t("slides.stateLive")}`
+                        ? t("slides.stateLive")
                         : prev
                           ? t("operator.preview").toUpperCase()
-                          : "·"}
-                    </span>
-                    <span className="muted">
-                      <span className="num key">{key ?? i + 1}</span> ·{" "}
-                      {s.label ?? t("slides.slideN", { n: i + 1 })}
+                          : i + 1}
                     </span>
                   </span>
                 </button>
@@ -201,12 +202,22 @@ export function SlideGrid() {
         </ul>
       )}
 
-      <div className="hints" aria-label={t("shortcuts.title")}>
-        <span className="hs-kbd">← → {t("shortcuts.slide")}</span>
-        <span className="hs-kbd">V1 V2 C P F — {t("shortcuts.jump")}</span>
-        <span className="hs-kbd">Enter — {t("shortcuts.previewToLive")}</span>
-        <span className="hs-kbd">B — {t("shortcuts.black")}</span>
-        <span className="hs-kbd">? — {t("shortcuts.title")}</span>
+      <div className="hints" role="group" aria-label={t("shortcuts.title")}>
+        <span>
+          <Kbd>←</Kbd> <Kbd>→</Kbd> {t("shortcuts.slide")}
+        </span>
+        <span>
+          <Kbd>V1</Kbd> <Kbd>C</Kbd> <Kbd>P</Kbd> {t("shortcuts.jump")}
+        </span>
+        <span>
+          <Kbd>Enter</Kbd> {t("shortcuts.previewToLive")}
+        </span>
+        <span>
+          <Kbd>B</Kbd> {t("shortcuts.black")}
+        </span>
+        <span>
+          <Kbd>?</Kbd> {t("shortcuts.title")}
+        </span>
       </div>
 
       {editing && editSlide && (

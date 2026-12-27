@@ -10,26 +10,28 @@ export function LanguageSettings() {
   const host = useHost();
   const current = i18n.language.startsWith("en") ? "en" : "es";
   return (
-    <div className="stack gap-16">
+    <div className="settings-page">
       <header>
         <h1>{t("settings.language.title")}</h1>
-        <p className="muted">{t("settings.language.intro")}</p>
+        <p>{t("settings.language.intro")}</p>
       </header>
-      <Field label={t("settings.language.label")} style={{ maxWidth: 320 }}>
-        {(id) => (
-          <Select
-            id={id}
-            value={current}
-            onChange={(e) => {
-              void i18n.changeLanguage(e.target.value);
-              void host.setSetting(LANG_KEY, e.target.value).catch(() => {});
-            }}
-          >
-            <option value="es">Español</option>
-            <option value="en">English</option>
-          </Select>
-        )}
-      </Field>
+      <section className="card">
+        <Field label={t("settings.language.label")}>
+          {(id) => (
+            <Select
+              id={id}
+              value={current}
+              onChange={(e) => {
+                void i18n.changeLanguage(e.target.value);
+                void host.setSetting(LANG_KEY, e.target.value).catch(() => {});
+              }}
+            >
+              <option value="es">Español</option>
+              <option value="en">English</option>
+            </Select>
+          )}
+        </Field>
+      </section>
     </div>
   );
 }

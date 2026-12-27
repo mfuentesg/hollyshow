@@ -1,5 +1,5 @@
 import type { Song, SongSummary } from "@hollyshow/protocol";
-import { Button, IconSearch } from "@hollyshow/ui";
+import { Button, IconMusic, IconPlus, IconSearch } from "@hollyshow/ui";
 import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { NavLink, useNavigate, useParams } from "react-router-dom";
@@ -58,9 +58,10 @@ export function SongsPage() {
   return (
     <div className="songs-page">
       <aside className="panel panel--left" aria-label={t("songs.library")}>
-        <div className="row gap-8">
+        <div className="list-actions">
           <Button variant="primary" size="sm" onClick={() => nav("/operator/songs/new")}>
-            + {t("songs.newSong")}
+            <IconPlus />
+            {t("songs.newSong")}
           </Button>
           <Button size="sm" onClick={() => setImporting(true)}>
             {t("songs.import")}
@@ -83,12 +84,13 @@ export function SongsPage() {
           {list.map((s) => (
             <li key={s.id}>
               <NavLink to={`/operator/songs/${encodeURIComponent(s.id)}`} className="song-row">
-                <span className="song-row__title">{s.title}</span>
-                <span className="muted small">
-                  {[s.author, s.key, s.snippet ? `«…${s.snippet}…»` : null]
-                    .filter(Boolean)
-                    .join(" · ")}
+                <span className="song-row__text">
+                  <span className="song-row__title">{s.title}</span>
+                  <span className="song-row__sub">
+                    {[s.author, s.snippet ? `«…${s.snippet}…»` : null].filter(Boolean).join(" · ")}
+                  </span>
                 </span>
+                {s.key && <span className="song-row__key">{s.key}</span>}
               </NavLink>
             </li>
           ))}
@@ -98,7 +100,14 @@ export function SongsPage() {
         {song ? (
           <SongEditor key={isNew ? "new" : song.id} initial={song} isNew={isNew} />
         ) : (
-          <p className="muted">{id ? t("common.loading") : t("songs.pickOne")}</p>
+          <div className="empty-state">
+            {!id && (
+              <span className="empty-state__icon" aria-hidden="true">
+                <IconMusic size={28} />
+              </span>
+            )}
+            <p>{id ? t("common.loading") : t("songs.pickOne")}</p>
+          </div>
         )}
       </main>
       {importing && (

@@ -1,7 +1,7 @@
 import type { Cue } from "@hollyshow/protocol";
 import { SlideView } from "@hollyshow/slide-renderer";
-import { Button, Logo, TextInput } from "@hollyshow/ui";
-import { useEffect, useState } from "react";
+import { Button, IconLeft, IconRight, Logo, TextInput } from "@hollyshow/ui";
+import { useEffect, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { cmd } from "../lib/cmd";
 import { TimersPanel } from "./TimersPanel";
@@ -16,7 +16,16 @@ function transitionLabel(
   return `${t(`themes.transitions.${kind}`, { defaultValue: kind })} ${secs} s`;
 }
 
-function Monitor({ kind, cue }: { kind: "live" | "preview"; cue: Cue | null }) {
+/** One screen with its own controls: what they act on is the screen they are attached to. */
+function Monitor({
+  kind,
+  cue,
+  children,
+}: {
+  kind: "live" | "preview";
+  cue: Cue | null;
+  children: ReactNode;
+}) {
   const { t } = useTranslation();
   const { p, themeFor } = useOperator();
   const { view } = p;
@@ -26,21 +35,19 @@ function Monitor({ kind, cue }: { kind: "live" | "preview"; cue: Cue | null }) {
   const label = cue?.slide.label ?? (cue ? "" : t("operator.empty"));
   return (
     <section
-      className={`monitor monitor--${kind}`}
+      className={`monitor monitor--${kind}${cue ? "" : " is-empty"}`}
       aria-label={live ? t("operator.live") : t("operator.preview")}
     >
       <div className="monitor__head">
-        {live ? (
-          <span className="hs-badge hs-badge--live">● {t("operator.live").toUpperCase()}</span>
-        ) : (
-          <span className="monitor__preview-tag">{t("operator.preview").toUpperCase()}</span>
-        )}
-        <span className="muted small">
-          {label}
-          {live && cue
-            ? ` · ${transitionLabel(t, theme.transition.kind, theme.transition.durationMs)}`
-            : ""}
+        <span className={`hs-badge hs-badge--${kind}`}>
+          {live ? `● ${t("operator.live").toUpperCase()}` : t("operator.preview").toUpperCase()}
         </span>
+        <span className="monitor__cue">{label}</span>
+        {live && cue && (
+          <span className="monitor__transition">
+            {transitionLabel(t, theme.transition.kind, theme.transition.durationMs)}
+          </span>
+        )}
       </div>
       <div className="monitor__screen" data-testid={`monitor-${kind}`}>
         <SlideView slide={cue?.slide ?? null} theme={theme} hideText={hide} />
@@ -55,11 +62,12 @@ function Monitor({ kind, cue }: { kind: "live" | "preview"; cue: Cue | null }) {
           </div>
         )}
       </div>
+      {children}
     </section>
   );
 }
 
-/** Right column: preview + live monitors, panic buttons, navigation, stage message, timers. */
+/** Right column: the live screen and what acts on it, the preview under it, message and timers. */
 export function MonitorsColumn() {
   const { t } = useTranslation();
   const { p, send } = useOperator();
@@ -69,86 +77,92 @@ export function MonitorsColumn() {
   useEffect(() => setMsg(remoteMsg), [remoteMsg]);
 
   return (
-    <aside className="panel panel--right" aria-label={t("operator.monitors")}>
-      <Monitor kind="preview" cue={view.preview} />
-      <Monitor kind="live" cue={view.live} />
-
-      <div className="panic" role="group" aria-label={t("operator.panic")}>
-        <Button
-          panic
-          className="hs-btn--black"
-          aria-pressed={view.blackout}
-          onClick={() => void send(cmd.blackout(!view.blackout))}
-          title="B"
-        >
-          {t("operator.blackout")}
-        </Button>
-        <Button
-          panic
-          aria-pressed={view.clear}
-          onClick={() => void send(cmd.clear(!view.clear))}
-          title="X"
-        >
-          {t("operator.clear")}
-        </Button>
-        <Button
-          panic
-          aria-pressed={view.logo}
-          onClick={() => void send(cmd.logo(!view.logo))}
-          title="L"
-        >
-          {t("operator.logo")}
-        </Button>
-      </div>
+    <aside className="panel panel--right monitors" aria-label={t("operator.monitors")}>
+      <Monitor kind="live" cue={view.live}>
+        <div className="panic" role="group" aria-label={t("operator.panic")}>
+          <Button
+            panic
+            className="hs-btn--black"
+            aria-pressed={view.blackout}
+            onClick={() => void send(cmd.blackout(!view.blackout))}
+            title="B"
+          >
+            {t("operator.blackout")}
+          </Button>
+          <Button
+            panic
+            aria-pressed={view.clear}
+            onClick={() => void send(cmd.clear(!view.clear))}
+            title="X"
+          >
+            {t("operator.clear")}
+          </Button>
+          <Button
+            panic
+            aria-pressed={view.logo}
+            onClick={() => void send(cmd.logo(!view.logo))}
+            title="L"
+          >
+            {t("operator.logo")}
+          </Button>
+        </div>
+      </Monitor>
 
       <div className="transport">
         <Button onClick={() => void send(cmd.prev(view))} title="←">
-          ◀ {t("operator.prev")}
+          <IconLeft size={20} />
+          {t("operator.prev")}
         </Button>
+        <Button variant="primary" onClick={() => void send(cmd.next(view))} title="→ / Space">
+          {t("operator.next")}
+          <IconRight size={20} />
+        </Button>
+      </div>
+
+      <Monitor kind="preview" cue={view.preview}>
         <Button
-          className="transport__take"
+          className="monitor__take"
           disabled={!view.preview}
           onClick={() => void send(cmd.takePreview())}
           title="Enter"
         >
           {t("operator.takePreview")}
         </Button>
-        <Button variant="primary" onClick={() => void send(cmd.next(view))} title="→ / Space">
-          {t("operator.next")} ▶
-        </Button>
-      </div>
+      </Monitor>
 
       <form
-        className="stack"
+        className="side-section"
         onSubmit={(e) => {
           e.preventDefault();
           void send(cmd.stageMessage(msg.trim() ? msg.trim() : null));
         }}
       >
-        <label htmlFor="stagemsg" className="section-label">
-          {t("operator.stageMessage")}
-        </label>
-        <div className="stage-msg">
+        <div className="side-section__head">
+          <label htmlFor="stagemsg" className="section-label">
+            {t("operator.stageMessage")}
+          </label>
+          {view.stageMessage && (
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => {
+                setMsg("");
+                void send(cmd.stageMessage(null));
+              }}
+            >
+              {t("common.clear")}
+            </Button>
+          )}
+        </div>
+        <div className={`stage-msg${view.stageMessage ? " is-on" : ""}`}>
           <TextInput
             id="stagemsg"
-            className="hs-input--bg"
-            style={{ flex: 1 }}
             value={msg}
             maxLength={280}
             onChange={(e) => setMsg(e.target.value)}
             placeholder={t("operator.stageMessagePlaceholder")}
           />
           <Button type="submit">{t("operator.send")}</Button>
-          <Button
-            variant="ghost"
-            disabled={!view.stageMessage}
-            onClick={() => {
-              setMsg("");
-              void send(cmd.stageMessage(null));
-            }}
-          >
-            {t("common.clear")}
-          </Button>
         </div>
       </form>
 

@@ -133,57 +133,62 @@ export function UpdateSettings() {
   const { settings, saveSettings, checkNow, currentVersion, state, downloadNow } = useUpdate();
   const checking = state.state === "checking" || state.state === "downloading";
   return (
-    <div className="stack gap-16">
+    <div className="settings-page">
       <header>
         <h1>{t("title")}</h1>
-        <p className="muted">{t("intro")}</p>
+        <p>{t("intro")}</p>
       </header>
-      <SwitchRow
-        label={t("settings.autoCheck")}
-        checked={settings.autoCheck}
-        onChange={(autoCheck) => void saveSettings({ ...settings, autoCheck })}
-      />
-      <SwitchRow
-        label={t("settings.autoDownload")}
-        checked={settings.autoDownload}
-        onChange={(autoDownload) => void saveSettings({ ...settings, autoDownload })}
-      />
-      <Field
-        label={t("settings.channel")}
-        hint={settings.channel === "beta" ? t("settings.betaHint") : undefined}
-        style={{ maxWidth: 320 }}
-      >
-        {(id) => (
-          <Select
-            id={id}
-            value={settings.channel}
-            onChange={(e) =>
-              void saveSettings({ ...settings, channel: e.target.value as UpdateChannel })
-            }
-          >
-            <option value="stable">{t("settings.stable")}</option>
-            <option value="beta">{t("settings.beta")}</option>
-          </Select>
-        )}
-      </Field>
-      <div className="row gap-12">
-        <Button disabled={checking} onClick={() => void checkNow()}>
-          {t("checkNow")}
-        </Button>
-        {state.state === "available" && (
-          <Button variant="primary" onClick={() => void downloadNow()}>
-            {t("downloadNow")} {state.version}
+      <section className="card">
+        <div className="settings-actions">
+          <strong className="grow">
+            {currentVersion ? t("currentVersion", { version: currentVersion }) : "HollyShow"}
+          </strong>
+          <Button disabled={checking} onClick={() => void checkNow()}>
+            {t("checkNow")}
           </Button>
+          {state.state === "available" && (
+            <Button variant="primary" onClick={() => void downloadNow()}>
+              {t("downloadNow")} {state.version}
+            </Button>
+          )}
+        </div>
+        {state.state === "error" && (
+          <p role="alert" className="upd-error">
+            {t("checkFailed", { message: state.message })}
+          </p>
         )}
-        {currentVersion && (
-          <span className="muted">{t("currentVersion", { version: currentVersion })}</span>
-        )}
-      </div>
-      {state.state === "error" && (
-        <p role="alert" className="upd-error">
-          {t("checkFailed", { message: state.message })}
-        </p>
-      )}
+      </section>
+      <section className="card">
+        <div className="switches">
+          <SwitchRow
+            label={t("settings.autoCheck")}
+            checked={settings.autoCheck}
+            onChange={(autoCheck) => void saveSettings({ ...settings, autoCheck })}
+          />
+          <SwitchRow
+            label={t("settings.autoDownload")}
+            checked={settings.autoDownload}
+            onChange={(autoDownload) => void saveSettings({ ...settings, autoDownload })}
+          />
+        </div>
+        <Field
+          label={t("settings.channel")}
+          hint={settings.channel === "beta" ? t("settings.betaHint") : undefined}
+        >
+          {(id) => (
+            <Select
+              id={id}
+              value={settings.channel}
+              onChange={(e) =>
+                void saveSettings({ ...settings, channel: e.target.value as UpdateChannel })
+              }
+            >
+              <option value="stable">{t("settings.stable")}</option>
+              <option value="beta">{t("settings.beta")}</option>
+            </Select>
+          )}
+        </Field>
+      </section>
     </div>
   );
 }

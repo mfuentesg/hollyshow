@@ -5,7 +5,7 @@ import type {
   Song,
   SongSummary,
 } from "@hollyshow/protocol";
-import { Button, Field, Select } from "@hollyshow/ui";
+import { Button, Field, IconWave, Select } from "@hollyshow/ui";
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useApi } from "../../api/context";
@@ -113,19 +113,24 @@ export function FollowSettings() {
   };
 
   return (
-    <div className="stack gap-16">
+    <div className="settings-page">
       <header>
         <h1>{t("settings.follow.title")}</h1>
-        <p className="muted">{t("settings.follow.intro")}</p>
+        <p>{t("settings.follow.intro")}</p>
       </header>
 
-      <section className="stack" aria-label={t("settings.follow.status")}>
-        <p role="status">
-          <strong>
-            {t(status.connected ? "settings.follow.connected" : "settings.follow.disconnected")}
-          </strong>
-          <span className="muted"> · {t(`settings.follow.states.${status.state}`)}</span>
-        </p>
+      <section className="card" aria-label={t("settings.follow.status")}>
+        <div className="follow-state">
+          <span className={`remote-tile${status.connected ? " is-linked" : ""}`} aria-hidden="true">
+            <IconWave size={18} />
+          </span>
+          <p role="status">
+            <strong>
+              {t(status.connected ? "settings.follow.connected" : "settings.follow.disconnected")}
+            </strong>
+            <span className="muted"> · {t(`settings.follow.states.${status.state}`)}</span>
+          </p>
+        </div>
         {status.connected && playback?.songId && playback.phase !== "playing" && (
           <p className="muted">{t(`settings.follow.phases.${playback.phase}`)}</p>
         )}
@@ -135,7 +140,7 @@ export function FollowSettings() {
             {t("settings.follow.error")}
           </p>
         )}
-        <div className="row gap-16">
+        <div className="settings-actions">
           {!status.connected && (
             <Button onClick={() => openPanel("tracks")}>{t("connectTracks.title")}</Button>
           )}
@@ -157,13 +162,13 @@ export function FollowSettings() {
 
       {playback && playback.songId && (
         <form
-          className="stack gap-16"
+          className="card"
           onSubmit={(ev) => {
             ev.preventDefault();
             void save();
           }}
         >
-          <h2 className="subhead">
+          <h2 className="card__title">
             {playback.title}
             {playback.artist ? ` · ${playback.artist}` : ""}
           </h2>
@@ -187,7 +192,7 @@ export function FollowSettings() {
           </Field>
           {song &&
             sections.map((s) => (
-              <Field key={s.sectionId} label={s.name}>
+              <Field key={s.sectionId} label={s.name} className="link-row">
                 {(id) => (
                   <Select
                     id={id}
@@ -211,7 +216,7 @@ export function FollowSettings() {
                 )}
               </Field>
             ))}
-          <div className="row gap-16">
+          <div className="settings-actions">
             <Button type="submit" variant="primary" disabled={!song}>
               {t("settings.follow.save")}
             </Button>

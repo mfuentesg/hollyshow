@@ -1,6 +1,16 @@
 import type { Timer, TimerKind } from "@hollyshow/protocol";
-import { Button, IconButton, IconClose, Select, TextInput } from "@hollyshow/ui";
-import { useState } from "react";
+import {
+  Button,
+  IconButton,
+  IconClose,
+  IconPause,
+  IconPlay,
+  IconPlus,
+  IconReset,
+  Select,
+  TextInput,
+} from "@hollyshow/ui";
+import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNow } from "../hooks/useNow";
 import { cmd } from "../lib/cmd";
@@ -16,6 +26,8 @@ export function TimersPanel() {
   const now = useNow(250);
   const [label, setLabel] = useState("");
   const [minutes, setMinutes] = useState("5");
+  const [adding, setAdding] = useState(false);
+  const toggle = useRef<HTMLButtonElement>(null);
   const [kind, setKind] = useState<TimerKind>("countdown");
 
   const add = () => {
@@ -30,93 +42,117 @@ export function TimersPanel() {
     };
     void send(cmd.setTimer(timer));
     setLabel("");
+    close();
+  };
+  const close = () => {
+    setAdding(false);
+    toggle.current?.focus();
   };
 
   return (
     <section className="side-section" aria-label={t("timers.title")}>
-      <h3 className="section-label">{t("timers.title")}</h3>
-      <ul className="timers">
-        {p.view.timers.map((tm) => {
-          const secs = timerDisplaySecs(tm, now);
-          const over = timerOvertime(tm, now);
-          return (
-            <li key={tm.id} className="timer">
-              <span className="timer__label">{tm.label}</span>
-              <output
-                className={`num timer__time${over ? " overtime" : ""}`}
-                aria-label={t("timers.remaining", { label: tm.label })}
-              >
-                {formatDuration(secs)}
-              </output>
-              {tm.run === "running" ? (
-                <Button
-                  size="sm"
-                  onClick={() => void send(cmd.pauseTimer(tm.id))}
-                  aria-label={t("timers.pause", { label: tm.label })}
-                >
-                  {t("timers.pauseShort")}
-                </Button>
-              ) : (
-                <Button
-                  size="sm"
-                  onClick={() => void send(cmd.startTimer(tm.id))}
-                  aria-label={t("timers.start", { label: tm.label })}
-                >
-                  {t("timers.startShort")}
-                </Button>
-              )}
-              <Button
-                size="sm"
-                variant="ghost"
-                onClick={() => void send(cmd.resetTimer(tm.id))}
-                aria-label={t("timers.reset", { label: tm.label })}
-              >
-                {t("timers.resetShort")}
-              </Button>
-              <IconButton
-                aria-label={t("timers.remove", { label: tm.label })}
-                onClick={() => void send(cmd.removeTimer(tm.id))}
-              >
-                <IconClose size={14} />
-              </IconButton>
-            </li>
-          );
-        })}
-        {p.view.timers.length === 0 && <li className="muted small">{t("timers.none")}</li>}
-      </ul>
-      <div className="row gap-8 wrap">
-        <TextInput
-          aria-label={t("timers.label")}
-          placeholder={t("timers.label")}
-          value={label}
-          onChange={(e) => setLabel(e.target.value)}
-          style={{ flex: "1 1 100px" }}
-          className="hs-input--bg"
-        />
-        <Select
-          aria-label={t("timers.kind")}
-          value={kind}
-          onChange={(e) => setKind(e.target.value as TimerKind)}
-          className="hs-select--bg"
-        >
-          <option value="countdown">{t("timers.countdown")}</option>
-          <option value="stopwatch">{t("timers.stopwatch")}</option>
-        </Select>
-        {kind === "countdown" && (
-          <TextInput
-            aria-label={t("timers.minutes")}
-            inputMode="numeric"
-            mono
-            value={minutes}
-            onChange={(e) => setMinutes(e.target.value.replace(/\D/g, ""))}
-            style={{ width: 64 }}
-            className="hs-input--bg"
-          />
+      <div className="side-section__head">
+        <h3 className="section-label">{t("timers.title")}</h3>
+        {p.view.timers.length === 0 && !adding && (
+          <span className="muted small">{t("timers.none")}</span>
         )}
-        <Button size="sm" onClick={add}>
-          {t("timers.add")}
+        <Button
+          ref={toggle}
+          size="sm"
+          variant="ghost"
+          aria-expanded={adding}
+          onClick={() => setAdding(!adding)}
+        >
+          {adding ? <IconClose size={15} /> : <IconPlus size={15} />}
+          {adding ? t("common.cancel") : t("timers.add")}
         </Button>
       </div>
+      {p.view.timers.length > 0 && (
+        <ul className="timers">
+          {p.view.timers.map((tm) => {
+            const secs = timerDisplaySecs(tm, now);
+            const over = timerOvertime(tm, now);
+            const running = tm.run === "running";
+            return (
+              <li key={tm.id} className={`timer${running ? " is-running" : ""}`}>
+                <span className="timer__text">
+                  <span className="timer__label">{tm.label}</span>
+                  <output
+                    className={`num timer__time${over ? " overtime" : ""}`}
+                    aria-label={t("timers.remaining", { label: tm.label })}
+                  >
+                    {formatDuration(secs)}
+                  </output>
+                </span>
+                <IconButton
+                  onClick={() => void send(running ? cmd.pauseTimer(tm.id) : cmd.startTimer(tm.id))}
+                  aria-label={t(running ? "timers.pause" : "timers.start", { label: tm.label })}
+                  title={t(running ? "timers.pauseShort" : "timers.startShort")}
+                >
+                  {running ? <IconPause size={15} /> : <IconPlay size={15} />}
+                </IconButton>
+                <IconButton
+                  onClick={() => void send(cmd.resetTimer(tm.id))}
+                  aria-label={t("timers.reset", { label: tm.label })}
+                  title={t("timers.resetShort")}
+                >
+                  <IconReset size={15} />
+                </IconButton>
+                <IconButton
+                  className="is-quiet"
+                  aria-label={t("timers.remove", { label: tm.label })}
+                  onClick={() => void send(cmd.removeTimer(tm.id))}
+                >
+                  <IconClose size={15} />
+                </IconButton>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      {adding && (
+        <form
+          className="timer-form"
+          onSubmit={(e) => {
+            e.preventDefault();
+            add();
+          }}
+          onKeyDown={(e) => {
+            if (e.key !== "Escape") return;
+            e.stopPropagation();
+            close();
+          }}
+        >
+          <TextInput
+            autoFocus
+            aria-label={t("timers.label")}
+            placeholder={t("timers.label")}
+            value={label}
+            onChange={(e) => setLabel(e.target.value)}
+          />
+          <Select
+            aria-label={t("timers.kind")}
+            value={kind}
+            onChange={(e) => setKind(e.target.value as TimerKind)}
+          >
+            <option value="countdown">{t("timers.countdown")}</option>
+            <option value="stopwatch">{t("timers.stopwatch")}</option>
+          </Select>
+          {kind === "countdown" && (
+            <label className="timer-form__minutes">
+              <TextInput
+                aria-label={t("timers.minutes")}
+                inputMode="numeric"
+                mono
+                value={minutes}
+                onChange={(e) => setMinutes(e.target.value.replace(/\D/g, ""))}
+              />
+              <span className="muted small">min</span>
+            </label>
+          )}
+          <Button type="submit">{t("timers.add")}</Button>
+        </form>
+      )}
     </section>
   );
 }

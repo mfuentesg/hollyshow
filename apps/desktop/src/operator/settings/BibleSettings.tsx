@@ -105,23 +105,23 @@ export function BibleSettings() {
   const notInstalled = catalog.filter((c) => !c.installed);
 
   return (
-    <div className="stack gap-16">
+    <div className="settings-page">
       <header>
         <h1>{t("settings.bible.title")}</h1>
-        <p className="muted">{t("settings.bible.intro")}</p>
+        <p>{t("settings.bible.intro")}</p>
       </header>
 
-      <section className="stack" aria-labelledby="bv-h">
-        <h2 id="bv-h" className="subhead">
+      <section className="card" aria-labelledby="bv-h">
+        <h2 id="bv-h" className="card__title">
           {t("settings.bible.installed")}
         </h2>
         {all.length === 0 && <p className="muted">{t("settings.bible.none")}</p>}
         <ul className="picklist">
           {all.map((v, i) => (
             <li key={v.code} className="picklist__row bible-row">
-              <div className="grow">
+              <div className="bible-row__name">
                 <strong className="num">{v.code}</strong> <span>{v.name}</span>
-                <div className="muted small">
+                <div className="muted small" style={{ flexBasis: "100%" }}>
                   {v.language} ·{" "}
                   {v.isPublicDomain
                     ? t("settings.bible.publicDomain")
@@ -164,41 +164,46 @@ export function BibleSettings() {
                 />
                 <span>{t("settings.bible.secondary")}</span>
               </label>
-              <IconButton
-                aria-label={t("settings.bible.up", { code: v.code })}
-                disabled={busy || i === 0}
-                onClick={() => move(i, -1)}
-              >
-                <IconUp size={14} />
-              </IconButton>
-              <IconButton
-                aria-label={t("settings.bible.down", { code: v.code })}
-                disabled={busy || i === all.length - 1}
-                onClick={() => move(i, 1)}
-              >
-                <IconDown size={14} />
-              </IconButton>
-              <IconButton
-                aria-label={t("settings.bible.remove", { code: v.code })}
-                disabled={busy}
-                onClick={() => void run(() => host.removeBible(v.code))}
-              >
-                <IconTrash size={14} />
-              </IconButton>
+              <div className="bible-row__tools">
+                <IconButton
+                  className="is-quiet"
+                  aria-label={t("settings.bible.up", { code: v.code })}
+                  disabled={busy || i === 0}
+                  onClick={() => move(i, -1)}
+                >
+                  <IconUp size={14} />
+                </IconButton>
+                <IconButton
+                  className="is-quiet"
+                  aria-label={t("settings.bible.down", { code: v.code })}
+                  disabled={busy || i === all.length - 1}
+                  onClick={() => move(i, 1)}
+                >
+                  <IconDown size={14} />
+                </IconButton>
+                <IconButton
+                  className="is-quiet"
+                  aria-label={t("settings.bible.remove", { code: v.code })}
+                  disabled={busy}
+                  onClick={() => void run(() => host.removeBible(v.code))}
+                >
+                  <IconTrash size={14} />
+                </IconButton>
+              </div>
             </li>
           ))}
         </ul>
         <p className="muted small">{t("settings.bible.limitHint")}</p>
       </section>
 
-      <section className="stack" aria-labelledby="bc-h">
-        <h2 id="bc-h" className="subhead">
+      <section className="card" aria-labelledby="bc-h">
+        <h2 id="bc-h" className="card__title">
           {t("settings.bible.catalog")}
         </h2>
         {notInstalled.length === 0 && <p className="muted">{t("settings.bible.catalogEmpty")}</p>}
         <ul className="picklist">
           {notInstalled.map((c) => (
-            <li key={c.code} className="picklist__row">
+            <li key={c.code} className="picklist__row catalog-row">
               <div className="grow">
                 <strong className="num">{c.code}</strong> {c.name}
                 <div className="muted small">
@@ -294,9 +299,11 @@ export function BibleSettings() {
           aria-label={t("settings.bible.chooseFile")}
           onChange={(e) => void doImport(e.target.files?.[0])}
         />
-        <Button disabled={busy} onClick={() => file.current?.click()}>
-          {t("settings.bible.chooseFile")}
-        </Button>
+        <div className="settings-actions">
+          <Button disabled={busy} onClick={() => file.current?.click()}>
+            {t("settings.bible.chooseFile")}
+          </Button>
+        </div>
       </section>
     </div>
   );

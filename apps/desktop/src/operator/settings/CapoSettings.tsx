@@ -60,15 +60,15 @@ export function CapoSettings() {
   const connected = config?.connected ?? false;
 
   return (
-    <div className="stack gap-16">
+    <div className="settings-page">
       <header>
         <h1>{t("settings.capo.title")}</h1>
-        <p className="muted">{t("settings.capo.intro")}</p>
+        <p>{t("settings.capo.intro")}</p>
       </header>
 
       {config && !connected && (
         <form
-          className="stack gap-16"
+          className="card"
           onSubmit={(ev) => {
             ev.preventDefault();
             if (url.trim() && token.trim() && !busy) {
@@ -100,7 +100,7 @@ export function CapoSettings() {
               />
             )}
           </Field>
-          <div className="row gap-16">
+          <div className="settings-actions">
             <Button type="submit" variant="primary" disabled={busy || !url.trim() || !token.trim()}>
               {busy ? t("settings.capo.syncing") : t("settings.capo.connect")}
             </Button>
@@ -109,8 +109,8 @@ export function CapoSettings() {
       )}
 
       {config && connected && (
-        <section className="stack" aria-labelledby="capo-h">
-          <h2 id="capo-h" className="subhead">
+        <section className="card" aria-labelledby="capo-h">
+          <h2 id="capo-h" className="card__title">
             {t("settings.capo.connected")}
           </h2>
           <span className="num strong">{config.url}</span>
@@ -119,7 +119,7 @@ export function CapoSettings() {
               ? t("settings.capo.lastSync", { time: formatWhen(config.lastSync, i18n.language) })
               : t("settings.capo.neverSynced")}
           </span>
-          <div className="row gap-16">
+          <div className="settings-actions">
             <Button
               variant="primary"
               disabled={busy}
@@ -149,7 +149,7 @@ export function CapoSettings() {
       )}
 
       {report && (
-        <section className="stack" aria-label={t("settings.capo.resultTitle")}>
+        <section className="card" aria-label={t("settings.capo.resultTitle")}>
           <p role="status">
             {t("settings.capo.summary", {
               added: report.added,
@@ -159,7 +159,7 @@ export function CapoSettings() {
           </p>
           {report.failed.length > 0 && (
             <>
-              <h2 className="subhead">
+              <h2 className="card__title">
                 {t("settings.capo.failedTitle", { n: report.failed.length })}
               </h2>
               <ul className="picklist">
@@ -174,7 +174,7 @@ export function CapoSettings() {
           )}
           {report.warnings.length > 0 && (
             <>
-              <h2 className="subhead">
+              <h2 className="card__title">
                 {t("settings.capo.warningsTitle", { n: report.warnings.length })}
               </h2>
               <ul className="picklist">

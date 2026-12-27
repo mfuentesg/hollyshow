@@ -6,8 +6,12 @@ import {
   Field,
   IconButton,
   IconCopy,
+  IconClose,
   IconDown,
+  IconLeft,
+  IconPlus,
   IconRedo,
+  IconRight,
   IconTrash,
   IconUndo,
   IconUp,
@@ -36,6 +40,7 @@ import {
   updateArrangement,
   updateSection,
 } from "../../lib/songOps";
+import { sectionKey } from "../../lib/sections";
 import { SECTION_KINDS, countSlides, sectionCodes, suggestSections } from "../../lib/songText";
 import { useOperator } from "../OperatorContext";
 
@@ -149,7 +154,7 @@ export function SongEditor({ initial, isNew }: { initial: Song; isNew: boolean }
 
   return (
     <div
-      className="song-editor"
+      className="editor"
       onKeyDown={(e) => {
         const mod = e.ctrlKey || e.metaKey;
         if (!mod || e.altKey) return;
@@ -167,7 +172,7 @@ export function SongEditor({ initial, isNew }: { initial: Song; isNew: boolean }
         }
       }}
     >
-      <div className="row gap-8 wrap song-editor__bar">
+      <div className="editor__bar">
         <h1 className="grow">{isNew ? t("songs.newSong") : song.title || t("songs.untitled")}</h1>
         <IconButton aria-label={t("common.undo")} disabled={!h.canUndo} onClick={() => h.undo()}>
           <IconUndo />
@@ -175,12 +180,6 @@ export function SongEditor({ initial, isNew }: { initial: Song; isNew: boolean }
         <IconButton aria-label={t("common.redo")} disabled={!h.canRedo} onClick={() => h.redo()}>
           <IconRedo />
         </IconButton>
-        <Button size="sm" onClick={() => transpose(-1)} aria-label={t("songs.transposeDown")}>
-          −1
-        </Button>
-        <Button size="sm" onClick={() => transpose(1)} aria-label={t("songs.transposeUp")}>
-          +1
-        </Button>
         <Button size="sm" onClick={() => setDialog("split")}>
           {t("songs.splitText")}
         </Button>
@@ -194,324 +193,363 @@ export function SongEditor({ initial, isNew }: { initial: Song; isNew: boolean }
         </Button>
       </div>
 
-      <div className="song-fields">
-        <Field label={t("songs.title")} className="span-2">
-          {(id) => (
-            <TextInput
-              id={id}
-              value={song.title}
-              onChange={(e) => edit(patchSong(song, { title: e.target.value }), "title")}
-            />
-          )}
-        </Field>
-        <Field label={t("songs.key")}>
-          {(id) => (
-            <TextInput
-              id={id}
-              mono
-              value={song.key ?? ""}
-              onChange={(e) => edit(patchSong(song, { key: e.target.value || null }), "key")}
-            />
-          )}
-        </Field>
-        <Field label={t("songs.copyright")}>
-          {(id) => (
-            <TextInput
-              id={id}
-              value={song.copyright ?? ""}
-              onChange={(e) =>
-                edit(patchSong(song, { copyright: e.target.value || null }), "copyright")
-              }
-            />
-          )}
-        </Field>
-        <Field label={t("songs.author")} className="span-2">
-          {(id) => (
-            <TextInput
-              id={id}
-              value={song.author ?? ""}
-              onChange={(e) => edit(patchSong(song, { author: e.target.value || null }), "author")}
-            />
-          )}
-        </Field>
-        <Field label={t("songs.ccli")}>
-          {(id) => (
-            <TextInput
-              id={id}
-              mono
-              value={song.ccli ?? ""}
-              onChange={(e) => edit(patchSong(song, { ccli: e.target.value || null }), "ccli")}
-            />
-          )}
-        </Field>
-        <Field label={t("songs.theme")}>
-          {(id) => (
-            <Select
-              id={id}
-              value={song.themeId ?? ""}
-              onChange={(e) => edit(patchSong(song, { themeId: e.target.value || null }))}
-            >
-              <option value="">{t("service.themeDefault")}</option>
-              {op.themes.map((th) => (
-                <option key={th.id} value={th.id}>
-                  {th.name}
-                </option>
-              ))}
-            </Select>
-          )}
-        </Field>
-      </div>
-
-      <section className="stack" aria-labelledby="arr-h">
-        <div className="row gap-8 wrap">
-          <h2 id="arr-h" className="subhead grow">
-            {t("songs.arrangement")}
-          </h2>
-          <Select
-            aria-label={t("songs.arrangementPick")}
-            value={arrangement?.id ?? ""}
-            onChange={(e) => setArrId(e.target.value)}
-            disabled={song.arrangements.length === 0}
-          >
-            {song.arrangements.map((a) => (
-              <option key={a.id} value={a.id}>
-                {a.name}
-              </option>
-            ))}
-          </Select>
-          <Button
-            size="sm"
-            onClick={() => {
-              const r = addArrangement(
-                song,
-                t("songs.arrangementName", { n: song.arrangements.length + 1 }),
-              );
-              edit(r.song);
-              setArrId(r.arrangement.id);
-            }}
-          >
-            + {t("songs.newArrangement")}
-          </Button>
-        </div>
-        {arrangement ? (
-          <>
-            <div className="row gap-8">
-              <TextInput
-                aria-label={t("songs.arrangementNameLabel")}
-                value={arrangement.name}
-                onChange={(e) =>
-                  edit(
-                    updateArrangement(song, arrangement.id, { name: e.target.value }),
-                    `arr-${arrangement.id}`,
-                  )
-                }
-              />
-              <Button
-                size="sm"
-                variant="ghost"
-                disabled={song.arrangements.length <= 1}
-                onClick={() => {
-                  edit(removeArrangement(song, arrangement.id));
-                  setArrId(null);
-                }}
-              >
-                {t("common.delete")}
-              </Button>
-            </div>
-            <ul className="chips" aria-label={t("songs.sequence")}>
-              {arrangement.sequence.map((sid, i) => {
-                const sec = song.sections.find((s) => s.id === sid);
-                return (
-                  <li
-                    key={`${sid}-${i}`}
-                    className={`seq-chip${dragChip === i ? " is-drag" : ""}`}
-                    draggable
-                    onDragStart={(e) => {
-                      e.dataTransfer.effectAllowed = "move";
-                      e.dataTransfer.setData("text/plain", String(i));
-                      setDragChip(i);
-                    }}
-                    onDragOver={(e) => dragChip !== null && e.preventDefault()}
-                    onDrop={(e) => {
-                      e.preventDefault();
-                      if (dragChip !== null)
-                        edit(
-                          updateArrangement(song, arrangement.id, {
-                            sequence: moveInSequence(arrangement.sequence, dragChip, i),
-                          }),
-                        );
-                      setDragChip(null);
-                    }}
-                    onDragEnd={() => setDragChip(null)}
-                  >
-                    <span className="num" title={sec?.label}>
-                      {codes.get(sid) ?? "?"}
-                    </span>
-                    <button
-                      type="button"
-                      className="seq-chip__btn"
-                      aria-label={t("songs.chipLeft", { label: sec?.label ?? "" })}
-                      disabled={i === 0}
-                      onClick={() =>
-                        edit(
-                          updateArrangement(song, arrangement.id, {
-                            sequence: moveInSequence(arrangement.sequence, i, i - 1),
-                          }),
-                        )
-                      }
-                    >
-                      ‹
-                    </button>
-                    <button
-                      type="button"
-                      className="seq-chip__btn"
-                      aria-label={t("songs.chipRight", { label: sec?.label ?? "" })}
-                      disabled={i === arrangement.sequence.length - 1}
-                      onClick={() =>
-                        edit(
-                          updateArrangement(song, arrangement.id, {
-                            sequence: moveInSequence(arrangement.sequence, i, i + 1),
-                          }),
-                        )
-                      }
-                    >
-                      ›
-                    </button>
-                    <button
-                      type="button"
-                      className="seq-chip__btn"
-                      aria-label={t("songs.chipRemove", { label: sec?.label ?? "" })}
-                      onClick={() =>
-                        edit(
-                          updateArrangement(song, arrangement.id, {
-                            sequence: arrangement.sequence.filter((_, j) => j !== i),
-                          }),
-                        )
-                      }
-                    >
-                      ×
-                    </button>
-                  </li>
-                );
-              })}
-              {song.sections.map((s) => (
-                <li key={`add-${s.id}`}>
-                  <Chip
-                    tone="dashed"
-                    aria-label={t("songs.chipAdd", { label: s.label })}
-                    onClick={() =>
-                      edit(
-                        updateArrangement(song, arrangement.id, {
-                          sequence: [...arrangement.sequence, s.id],
-                        }),
-                      )
-                    }
-                  >
-                    + {codes.get(s.id)}
-                  </Chip>
-                </li>
-              ))}
-            </ul>
-          </>
-        ) : (
-          <p className="muted">{t("songs.noArrangement")}</p>
-        )}
-      </section>
-
       <div className="song-split">
-        <section className="stack" aria-labelledby="sec-h">
-          <div className="row gap-8 wrap">
-            <h2 id="sec-h" className="subhead grow">
-              {t("songs.sections")}
-            </h2>
-            {SECTION_KINDS.slice(0, 4).map((k) => (
-              <Button key={k} size="sm" onClick={() => edit(addSection(song, k).song)}>
-                + {t(`songs.kinds.${k}`)}
-              </Button>
-            ))}
-          </div>
-          <p className="muted small">{t("songs.breakHint")}</p>
-          {song.sections.map((s, i) => (
-            <div key={s.id} className="sec-card" role="group" aria-label={s.label}>
-              <div className="row gap-8 wrap">
-                <span className="num sec-card__code">{codes.get(s.id)}</span>
+        <div className="stack">
+          <div className="card song-fields">
+            <Field label={t("songs.title")} className="span-4">
+              {(id) => (
                 <TextInput
-                  aria-label={t("songs.sectionLabel")}
-                  value={s.label}
-                  onChange={(e) =>
-                    edit(updateSection(song, s.id, { label: e.target.value }), `l-${s.id}`)
-                  }
-                  style={{ flex: 1, minWidth: 120 }}
+                  id={id}
+                  value={song.title}
+                  onChange={(e) => edit(patchSong(song, { title: e.target.value }), "title")}
                 />
-                <Select
-                  aria-label={t("songs.sectionKind")}
-                  value={s.kind}
+              )}
+            </Field>
+            <Field label={t("songs.key")} className="span-2">
+              {(id) => (
+                <div className="stepper">
+                  <TextInput
+                    id={id}
+                    mono
+                    value={song.key ?? ""}
+                    onChange={(e) => edit(patchSong(song, { key: e.target.value || null }), "key")}
+                  />
+                  <IconButton
+                    aria-label={t("songs.transposeDown")}
+                    title={t("songs.transposeDown")}
+                    onClick={() => transpose(-1)}
+                  >
+                    −1
+                  </IconButton>
+                  <IconButton
+                    aria-label={t("songs.transposeUp")}
+                    title={t("songs.transposeUp")}
+                    onClick={() => transpose(1)}
+                  >
+                    +1
+                  </IconButton>
+                </div>
+              )}
+            </Field>
+            <Field label={t("songs.author")} className="span-3">
+              {(id) => (
+                <TextInput
+                  id={id}
+                  value={song.author ?? ""}
                   onChange={(e) =>
-                    edit(updateSection(song, s.id, { kind: e.target.value as typeof s.kind }))
+                    edit(patchSong(song, { author: e.target.value || null }), "author")
                   }
+                />
+              )}
+            </Field>
+            <Field label={t("songs.copyright")} className="span-3">
+              {(id) => (
+                <TextInput
+                  id={id}
+                  value={song.copyright ?? ""}
+                  onChange={(e) =>
+                    edit(patchSong(song, { copyright: e.target.value || null }), "copyright")
+                  }
+                />
+              )}
+            </Field>
+            <Field label={t("songs.ccli")} className="span-3">
+              {(id) => (
+                <TextInput
+                  id={id}
+                  mono
+                  value={song.ccli ?? ""}
+                  onChange={(e) => edit(patchSong(song, { ccli: e.target.value || null }), "ccli")}
+                />
+              )}
+            </Field>
+            <Field label={t("songs.theme")} className="span-3">
+              {(id) => (
+                <Select
+                  id={id}
+                  value={song.themeId ?? ""}
+                  onChange={(e) => edit(patchSong(song, { themeId: e.target.value || null }))}
                 >
-                  {SECTION_KINDS.map((k) => (
-                    <option key={k} value={k}>
-                      {t(`songs.kinds.${k}`)}
+                  <option value="">{t("service.themeDefault")}</option>
+                  {op.themes.map((th) => (
+                    <option key={th.id} value={th.id}>
+                      {th.name}
                     </option>
                   ))}
                 </Select>
-                <IconButton
-                  aria-label={t("songs.sectionUp", { label: s.label })}
-                  disabled={i === 0}
-                  onClick={() => edit(moveSection(song, i, i - 1))}
-                >
-                  <IconUp size={14} />
-                </IconButton>
-                <IconButton
-                  aria-label={t("songs.sectionDown", { label: s.label })}
-                  disabled={i === song.sections.length - 1}
-                  onClick={() => edit(moveSection(song, i, i + 1))}
-                >
-                  <IconDown size={14} />
-                </IconButton>
-                <IconButton
-                  aria-label={t("songs.sectionDup", { label: s.label })}
-                  onClick={() => edit(duplicateSection(song, s.id))}
-                >
-                  <IconCopy size={14} />
-                </IconButton>
-                <IconButton
-                  aria-label={t("songs.sectionRemove", { label: s.label })}
-                  disabled={song.sections.length <= 1}
-                  onClick={() => edit(removeSection(song, s.id))}
-                >
-                  <IconTrash size={14} />
-                </IconButton>
-              </div>
-              <TextArea
-                aria-label={t("songs.lyricsOf", { label: s.label })}
-                className="lyrics"
-                rows={Math.max(4, s.lyrics.split("\n").length + 1)}
-                spellCheck
-                value={s.lyrics}
-                onChange={(e) =>
-                  edit(updateSection(song, s.id, { lyrics: e.target.value }), `ly-${s.id}`)
-                }
-              />
-              <span className="muted small">
-                {t("songs.slideCount", { count: countSlides(s.lyrics, theme.maxLinesPerSlide) })}
-              </span>
-            </div>
-          ))}
-        </section>
+              )}
+            </Field>
+          </div>
 
-        <section className="stack" aria-labelledby="prev-h">
+          <section className="card" aria-labelledby="arr-h">
+            <div className="card__head">
+              <h2 id="arr-h" className="card__title grow">
+                {t("songs.arrangement")}
+              </h2>
+              <Button
+                size="sm"
+                onClick={() => {
+                  const r = addArrangement(
+                    song,
+                    t("songs.arrangementName", { n: song.arrangements.length + 1 }),
+                  );
+                  edit(r.song);
+                  setArrId(r.arrangement.id);
+                }}
+              >
+                <IconPlus />
+                {t("songs.newArrangement")}
+              </Button>
+            </div>
+            {arrangement ? (
+              <>
+                <p className="muted small">{t("songs.arrangementHint")}</p>
+                <div className="arr-tools">
+                  {song.arrangements.length > 1 && (
+                    <div role="group" aria-label={t("songs.arrangementPick")} className="chips">
+                      {song.arrangements.map((a) => (
+                        <Chip
+                          key={a.id}
+                          pressed={a.id === arrangement.id}
+                          onClick={() => setArrId(a.id)}
+                        >
+                          {a.name || "—"}
+                        </Chip>
+                      ))}
+                    </div>
+                  )}
+                  <TextInput
+                    aria-label={t("songs.arrangementNameLabel")}
+                    value={arrangement.name}
+                    onChange={(e) =>
+                      edit(
+                        updateArrangement(song, arrangement.id, { name: e.target.value }),
+                        `arr-${arrangement.id}`,
+                      )
+                    }
+                  />
+                  <IconButton
+                    className="is-quiet"
+                    aria-label={`${t("common.delete")}: ${arrangement.name}`}
+                    title={t("common.delete")}
+                    disabled={song.arrangements.length <= 1}
+                    onClick={() => {
+                      edit(removeArrangement(song, arrangement.id));
+                      setArrId(null);
+                    }}
+                  >
+                    <IconTrash size={16} />
+                  </IconButton>
+                </div>
+                <ul className="chips" aria-label={t("songs.sequence")}>
+                  {arrangement.sequence.map((sid, i) => {
+                    const sec = song.sections.find((s) => s.id === sid);
+                    return (
+                      <li
+                        key={`${sid}-${i}`}
+                        className={`seq-chip${dragChip === i ? " is-drag" : ""}`}
+                        data-section={codes.get(sid)?.[0]}
+                        draggable
+                        onDragStart={(e) => {
+                          e.dataTransfer.effectAllowed = "move";
+                          e.dataTransfer.setData("text/plain", String(i));
+                          setDragChip(i);
+                        }}
+                        onDragOver={(e) => dragChip !== null && e.preventDefault()}
+                        onDrop={(e) => {
+                          e.preventDefault();
+                          if (dragChip !== null)
+                            edit(
+                              updateArrangement(song, arrangement.id, {
+                                sequence: moveInSequence(arrangement.sequence, dragChip, i),
+                              }),
+                            );
+                          setDragChip(null);
+                        }}
+                        onDragEnd={() => setDragChip(null)}
+                      >
+                        <span className="num" title={sec?.label}>
+                          {codes.get(sid) ?? "?"}
+                        </span>
+                        <button
+                          type="button"
+                          className="seq-chip__btn"
+                          aria-label={t("songs.chipLeft", { label: sec?.label ?? "" })}
+                          disabled={i === 0}
+                          onClick={() =>
+                            edit(
+                              updateArrangement(song, arrangement.id, {
+                                sequence: moveInSequence(arrangement.sequence, i, i - 1),
+                              }),
+                            )
+                          }
+                        >
+                          <IconLeft size={14} />
+                        </button>
+                        <button
+                          type="button"
+                          className="seq-chip__btn"
+                          aria-label={t("songs.chipRight", { label: sec?.label ?? "" })}
+                          disabled={i === arrangement.sequence.length - 1}
+                          onClick={() =>
+                            edit(
+                              updateArrangement(song, arrangement.id, {
+                                sequence: moveInSequence(arrangement.sequence, i, i + 1),
+                              }),
+                            )
+                          }
+                        >
+                          <IconRight size={14} />
+                        </button>
+                        <button
+                          type="button"
+                          className="seq-chip__btn"
+                          aria-label={t("songs.chipRemove", { label: sec?.label ?? "" })}
+                          onClick={() =>
+                            edit(
+                              updateArrangement(song, arrangement.id, {
+                                sequence: arrangement.sequence.filter((_, j) => j !== i),
+                              }),
+                            )
+                          }
+                        >
+                          <IconClose size={13} />
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ul>
+                <ul className="chips">
+                  {song.sections.map((s) => (
+                    <li key={`add-${s.id}`}>
+                      <Chip
+                        tone="dashed"
+                        aria-label={t("songs.chipAdd", { label: s.label })}
+                        onClick={() =>
+                          edit(
+                            updateArrangement(song, arrangement.id, {
+                              sequence: [...arrangement.sequence, s.id],
+                            }),
+                          )
+                        }
+                      >
+                        + {codes.get(s.id)}
+                      </Chip>
+                    </li>
+                  ))}
+                </ul>
+              </>
+            ) : (
+              <p className="muted">{t("songs.noArrangement")}</p>
+            )}
+          </section>
+
+          <section className="stack" aria-labelledby="sec-h">
+            <div className="card__head">
+              <h2 id="sec-h" className="card__title grow">
+                {t("songs.sections")}
+              </h2>
+              {SECTION_KINDS.slice(0, 4).map((k) => (
+                <Button key={k} size="sm" onClick={() => edit(addSection(song, k).song)}>
+                  + {t(`songs.kinds.${k}`)}
+                </Button>
+              ))}
+            </div>
+            <p className="muted small">{t("songs.breakHint")}</p>
+            {song.sections.map((s, i) => (
+              <div
+                key={s.id}
+                className="card sec-card"
+                data-section={codes.get(s.id)?.[0]}
+                role="group"
+                aria-label={s.label}
+              >
+                <div className="row gap-8 wrap">
+                  <span className="sec-code">{codes.get(s.id)}</span>
+                  <TextInput
+                    aria-label={t("songs.sectionLabel")}
+                    value={s.label}
+                    onChange={(e) =>
+                      edit(updateSection(song, s.id, { label: e.target.value }), `l-${s.id}`)
+                    }
+                  />
+                  <Select
+                    aria-label={t("songs.sectionKind")}
+                    value={s.kind}
+                    onChange={(e) =>
+                      edit(updateSection(song, s.id, { kind: e.target.value as typeof s.kind }))
+                    }
+                  >
+                    {SECTION_KINDS.map((k) => (
+                      <option key={k} value={k}>
+                        {t(`songs.kinds.${k}`)}
+                      </option>
+                    ))}
+                  </Select>
+                  <IconButton
+                    className="is-quiet"
+                    aria-label={t("songs.sectionUp", { label: s.label })}
+                    disabled={i === 0}
+                    onClick={() => edit(moveSection(song, i, i - 1))}
+                  >
+                    <IconUp size={14} />
+                  </IconButton>
+                  <IconButton
+                    className="is-quiet"
+                    aria-label={t("songs.sectionDown", { label: s.label })}
+                    disabled={i === song.sections.length - 1}
+                    onClick={() => edit(moveSection(song, i, i + 1))}
+                  >
+                    <IconDown size={14} />
+                  </IconButton>
+                  <IconButton
+                    className="is-quiet"
+                    aria-label={t("songs.sectionDup", { label: s.label })}
+                    onClick={() => edit(duplicateSection(song, s.id))}
+                  >
+                    <IconCopy size={14} />
+                  </IconButton>
+                  <IconButton
+                    className="is-quiet"
+                    aria-label={t("songs.sectionRemove", { label: s.label })}
+                    disabled={song.sections.length <= 1}
+                    onClick={() => edit(removeSection(song, s.id))}
+                  >
+                    <IconTrash size={14} />
+                  </IconButton>
+                </div>
+                <TextArea
+                  aria-label={t("songs.lyricsOf", { label: s.label })}
+                  className="lyrics"
+                  rows={Math.max(4, s.lyrics.split("\n").length + 1)}
+                  spellCheck
+                  value={s.lyrics}
+                  onChange={(e) =>
+                    edit(updateSection(song, s.id, { lyrics: e.target.value }), `ly-${s.id}`)
+                  }
+                />
+                <span className="muted small">
+                  {t("songs.slideCount", { count: countSlides(s.lyrics, theme.maxLinesPerSlide) })}
+                </span>
+              </div>
+            ))}
+          </section>
+        </div>
+
+        <section className="stack song-preview" aria-labelledby="prev-h">
           <h2 id="prev-h" className="subhead">
             {t("songs.preview")} · {t("songs.slideCount", { count: preview.length })}
           </h2>
           <ul className="preview-list">
             {preview.map((s) => (
-              <li key={s.id} className="preview-tile">
+              <li key={s.id} className="preview-tile" data-section={sectionKey(s.label)?.[0]}>
                 <div className="preview-tile__screen">
                   <SlideView slide={s} theme={theme} />
                 </div>
-                <span className="muted small">{s.label}</span>
+                <span className="preview-tile__label">
+                  {sectionKey(s.label) && <span className="sec-code">{sectionKey(s.label)}</span>}
+                  {s.label}
+                </span>
               </li>
             ))}
           </ul>

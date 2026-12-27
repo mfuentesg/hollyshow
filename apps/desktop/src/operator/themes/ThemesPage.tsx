@@ -3,6 +3,7 @@ import { SlideView, defaultTheme } from "@hollyshow/slide-renderer";
 import {
   Button,
   Field,
+  IconPlus,
   IconRedo,
   IconButton,
   IconUndo,
@@ -84,6 +85,50 @@ function newTheme(name: string): Theme {
   };
 }
 
+/** The theme in small: its background with its text on top. */
+function Swatch({ theme }: { theme: Theme }) {
+  const bg = theme.background;
+  const background =
+    bg.kind === "color"
+      ? bg.color
+      : bg.kind === "gradient"
+        ? `linear-gradient(${bg.angleDeg}deg, ${bg.from}, ${bg.to})`
+        : "var(--hs-well)";
+  return (
+    <span
+      className="theme-swatch"
+      aria-hidden="true"
+      style={{
+        background,
+        color: theme.textColor,
+        fontFamily: `"${theme.font.family}", sans-serif`,
+        fontWeight: theme.font.weight,
+      }}
+    >
+      Aa
+    </span>
+  );
+}
+
+function ColorInput({
+  id,
+  value,
+  onChange,
+}: {
+  id: string;
+  value: string;
+  onChange: (value: string) => void;
+}) {
+  return (
+    <span className="color-field">
+      <input id={id} type="color" value={value} onChange={(e) => onChange(e.target.value)} />
+      <span className="num" aria-hidden="true">
+        {value.toUpperCase()}
+      </span>
+    </span>
+  );
+}
+
 /** Themes editor with a live preview of lyrics or a Bible slide. */
 export function ThemesPage() {
   const { t } = useTranslation();
@@ -146,13 +191,15 @@ export function ThemesPage() {
         <Button
           variant="primary"
           size="sm"
+          style={{ flex: "none" }}
           onClick={() => {
             const th = newTheme(t("themes.newName"));
             h.reset(th);
             setSaved({ ...th, id: "" });
           }}
         >
-          + {t("themes.new")}
+          <IconPlus />
+          {t("themes.new")}
         </Button>
         <ul className="song-list">
           {op.themes.map((th) => (
@@ -163,9 +210,12 @@ export function ThemesPage() {
                 aria-current={th.id === theme.id ? "true" : undefined}
                 onClick={() => load(th)}
               >
-                <span className="song-row__title">{th.name}</span>
-                <span className="muted small">
-                  {th.font.family} · {t(`themes.transitions.${th.transition.kind}`)}
+                <Swatch theme={th} />
+                <span className="song-row__text">
+                  <span className="song-row__title">{th.name}</span>
+                  <span className="song-row__sub">
+                    {th.font.family} · {t(`themes.transitions.${th.transition.kind}`)}
+                  </span>
                 </span>
               </button>
             </li>
@@ -174,8 +224,8 @@ export function ThemesPage() {
       </aside>
 
       <main className="center" aria-label={t("themes.editor")}>
-        <div className="row gap-8 wrap song-editor__bar">
-          <h1 className="grow">{t("themes.title")}</h1>
+        <div className="editor__bar">
+          <h1 className="grow">{theme.name || t("themes.untitled")}</h1>
           <IconButton aria-label={t("common.undo")} disabled={!h.canUndo} onClick={() => h.undo()}>
             <IconUndo />
           </IconButton>
@@ -199,9 +249,9 @@ export function ThemesPage() {
           </Button>
         </div>
 
-        <div className="song-split">
+        <div className="theme-split">
           <div className="stack">
-            <div className="song-fields">
+            <div className="card song-fields">
               <Field label={t("themes.name")} className="span-2">
                 {(id) => (
                   <TextInput
@@ -228,19 +278,19 @@ export function ThemesPage() {
               </Field>
               <Field label={t("themes.textColor")}>
                 {(id) => (
-                  <input
+                  <ColorInput
                     id={id}
-                    type="color"
-                    className="hs-input hs-input--color"
                     value={theme.textColor.slice(0, 7)}
-                    onChange={(e) => edit({ textColor: e.target.value }, "textColor")}
+                    onChange={(value) => edit({ textColor: value }, "textColor")}
                   />
                 )}
               </Field>
             </div>
 
-            <fieldset className="fieldset">
-              <legend>{t("themes.background")}</legend>
+            <section className="card" aria-labelledby="th-background">
+              <h2 id="th-background" className="card__title">
+                {t("themes.background")}
+              </h2>
               <div className="song-fields">
                 <Field label={t("themes.backgroundKind")}>
                   {(id) => (
@@ -276,13 +326,11 @@ export function ThemesPage() {
                 {bg.kind === "color" && (
                   <Field label={t("themes.bg.color")}>
                     {(id) => (
-                      <input
+                      <ColorInput
                         id={id}
-                        type="color"
-                        className="hs-input hs-input--color"
                         value={bg.color.slice(0, 7)}
-                        onChange={(e) =>
-                          edit({ background: { kind: "color", color: e.target.value } }, "bg")
+                        onChange={(value) =>
+                          edit({ background: { kind: "color", color: value } }, "bg")
                         }
                       />
                     )}
@@ -325,27 +373,21 @@ export function ThemesPage() {
                   <>
                     <Field label={t("themes.gradFrom")}>
                       {(id) => (
-                        <input
+                        <ColorInput
                           id={id}
-                          type="color"
-                          className="hs-input hs-input--color"
                           value={bg.from.slice(0, 7)}
-                          onChange={(e) =>
-                            edit({ background: { ...bg, from: e.target.value } }, "bg-from")
+                          onChange={(value) =>
+                            edit({ background: { ...bg, from: value } }, "bg-from")
                           }
                         />
                       )}
                     </Field>
                     <Field label={t("themes.gradTo")}>
                       {(id) => (
-                        <input
+                        <ColorInput
                           id={id}
-                          type="color"
-                          className="hs-input hs-input--color"
                           value={bg.to.slice(0, 7)}
-                          onChange={(e) =>
-                            edit({ background: { ...bg, to: e.target.value } }, "bg-to")
-                          }
+                          onChange={(value) => edit({ background: { ...bg, to: value } }, "bg-to")}
                         />
                       )}
                     </Field>
@@ -370,10 +412,12 @@ export function ThemesPage() {
                   </>
                 )}
               </div>
-            </fieldset>
+            </section>
 
-            <fieldset className="fieldset">
-              <legend>{t("themes.font")}</legend>
+            <section className="card" aria-labelledby="th-font">
+              <h2 id="th-font" className="card__title">
+                {t("themes.font")}
+              </h2>
               <div className="song-fields">
                 <Field label={t("themes.fontFamily")} className="span-2">
                   {(id) => (
@@ -491,31 +535,35 @@ export function ThemesPage() {
                   )}
                 </Field>
               </div>
-              <SwitchRow
-                label={t("themes.uniformSize")}
-                checked={theme.font.uniformSize}
-                onChange={(v) => edit({ font: { ...theme.font, uniformSize: v } })}
-              />
-              <SwitchRow
-                label={t("themes.italic")}
-                checked={theme.font.italic}
-                onChange={(v) => edit({ font: { ...theme.font, italic: v } })}
-              />
-              <SwitchRow
-                label={t("themes.uppercase")}
-                checked={theme.font.uppercase}
-                onChange={(v) => edit({ font: { ...theme.font, uppercase: v } })}
-              />
-              <SwitchRow
-                label={t("themes.shadow")}
-                checked={theme.shadow !== null}
-                onChange={(v) => edit({ shadow: v ? defaultTheme.shadow : null })}
-              />
-            </fieldset>
+              <div className="switches">
+                <SwitchRow
+                  label={t("themes.uniformSize")}
+                  checked={theme.font.uniformSize}
+                  onChange={(v) => edit({ font: { ...theme.font, uniformSize: v } })}
+                />
+                <SwitchRow
+                  label={t("themes.italic")}
+                  checked={theme.font.italic}
+                  onChange={(v) => edit({ font: { ...theme.font, italic: v } })}
+                />
+                <SwitchRow
+                  label={t("themes.uppercase")}
+                  checked={theme.font.uppercase}
+                  onChange={(v) => edit({ font: { ...theme.font, uppercase: v } })}
+                />
+                <SwitchRow
+                  label={t("themes.shadow")}
+                  checked={theme.shadow !== null}
+                  onChange={(v) => edit({ shadow: v ? defaultTheme.shadow : null })}
+                />
+              </div>
+            </section>
 
-            <fieldset className="fieldset">
-              <legend>{t("themes.margins")}</legend>
-              <div className="song-fields">
+            <section className="card" aria-labelledby="th-margins">
+              <h2 id="th-margins" className="card__title">
+                {t("themes.margins")}
+              </h2>
+              <div className="song-fields fields-4">
                 {(["top", "right", "bottom", "left"] as const).map((side) => (
                   <Field key={side} label={t(`themes.margin.${side}`)}>
                     {(id) => (
@@ -537,10 +585,12 @@ export function ThemesPage() {
                   </Field>
                 ))}
               </div>
-            </fieldset>
+            </section>
 
-            <fieldset className="fieldset">
-              <legend>{t("themes.transition")}</legend>
+            <section className="card" aria-labelledby="th-transition">
+              <h2 id="th-transition" className="card__title">
+                {t("themes.transition")}
+              </h2>
               <div className="song-fields">
                 <Field label={t("themes.transitionKind")} className="span-2">
                   {(id) => (
@@ -589,22 +639,24 @@ export function ThemesPage() {
                   )}
                 </Field>
               </div>
-              <SwitchRow
-                label={t("themes.lineByLine")}
-                checked={theme.transition.lineByLine}
-                onChange={(v) => edit({ transition: { ...theme.transition, lineByLine: v } })}
-              />
-              <SwitchRow
-                label={t("themes.showCopyright")}
-                checked={theme.showCopyright}
-                onChange={(v) => edit({ showCopyright: v })}
-              />
-              <SwitchRow
-                label={t("themes.showVersion")}
-                checked={theme.showBibleVersionLabel}
-                onChange={(v) => edit({ showBibleVersionLabel: v })}
-              />
-            </fieldset>
+              <div className="switches">
+                <SwitchRow
+                  label={t("themes.lineByLine")}
+                  checked={theme.transition.lineByLine}
+                  onChange={(v) => edit({ transition: { ...theme.transition, lineByLine: v } })}
+                />
+                <SwitchRow
+                  label={t("themes.showCopyright")}
+                  checked={theme.showCopyright}
+                  onChange={(v) => edit({ showCopyright: v })}
+                />
+                <SwitchRow
+                  label={t("themes.showVersion")}
+                  checked={theme.showBibleVersionLabel}
+                  onChange={(v) => edit({ showBibleVersionLabel: v })}
+                />
+              </div>
+            </section>
           </div>
 
           <section className="stack theme-preview" aria-labelledby="tp-h">

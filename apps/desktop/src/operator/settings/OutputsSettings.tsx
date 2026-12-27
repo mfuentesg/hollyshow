@@ -1,5 +1,5 @@
 import type { MonitorInfo, OutputId, OutputLook } from "@hollyshow/protocol";
-import { Button, Field, Select, SwitchRow } from "@hollyshow/ui";
+import { Button, Field, IconMonitor, IconPlus, Select, StatusDot, SwitchRow } from "@hollyshow/ui";
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useHost } from "../../api/context";
@@ -57,10 +57,10 @@ export function OutputsSettings() {
   };
 
   return (
-    <div className="stack gap-16">
+    <div className="settings-page">
       <header>
         <h1>{t("settings.outputs.title")}</h1>
-        <p className="muted">{t("settings.outputs.intro")}</p>
+        <p>{t("settings.outputs.intro")}</p>
       </header>
 
       {monitors.length === 0 && <p className="muted">{t("settings.outputs.noMonitors")}</p>}
@@ -70,17 +70,21 @@ export function OutputsSettings() {
         const isOpen = id in assigned;
         return (
           <section key={id} className="card" aria-labelledby={`out-${id}`}>
-            <div className="row gap-8 wrap">
+            <div className="card__head">
+              <span className="remote-tile" aria-hidden="true">
+                <IconMonitor size={18} />
+              </span>
               <h2 id={`out-${id}`} className="card__title grow">
                 {t(`outputs.kind.${look.kind}`, { defaultValue: id })}
-                <span className="muted small mono"> · {id}</span>
+                <span className="muted small"> · {id}</span>
               </h2>
-              <span className="muted small">
+              <span className="window-state">
+                <StatusDot state={isOpen ? "ok" : "off"} />
                 {isOpen ? t("settings.outputs.windowOpen") : t("settings.outputs.windowClosed")}
               </span>
             </div>
             <div className="song-fields">
-              <Field label={t("settings.outputs.monitor")} className="span-2">
+              <Field label={t("settings.outputs.monitor")}>
                 {(fid) => (
                   <Select
                     id={fid}
@@ -98,7 +102,7 @@ export function OutputsSettings() {
                   </Select>
                 )}
               </Field>
-              <Field label={t("settings.outputs.theme")} className="span-2">
+              <Field label={t("settings.outputs.theme")}>
                 {(fid) => (
                   <Select
                     id={fid}
@@ -115,17 +119,19 @@ export function OutputsSettings() {
                 )}
               </Field>
             </div>
-            <SwitchRow
-              label={t("settings.outputs.enabled")}
-              checked={look.enabled}
-              onChange={(v) => setLook(id, look, { enabled: v })}
-            />
-            <SwitchRow
-              label={t("settings.outputs.followsBlackout")}
-              checked={look.followsBlackout}
-              onChange={(v) => setLook(id, look, { followsBlackout: v })}
-            />
-            <div className="row gap-8">
+            <div className="switches">
+              <SwitchRow
+                label={t("settings.outputs.enabled")}
+                checked={look.enabled}
+                onChange={(v) => setLook(id, look, { enabled: v })}
+              />
+              <SwitchRow
+                label={t("settings.outputs.followsBlackout")}
+                checked={look.followsBlackout}
+                onChange={(v) => setLook(id, look, { followsBlackout: v })}
+              />
+            </div>
+            <div className="settings-actions">
               <Button size="sm" onClick={() => void open(id, win ?? null)}>
                 {isOpen ? t("settings.outputs.reopen") : t("settings.outputs.open")}
               </Button>
@@ -149,7 +155,7 @@ export function OutputsSettings() {
         <h2 id="out-add" className="card__title">
           {t("settings.outputs.addTitle")}
         </h2>
-        <div className="row gap-8 wrap">
+        <div className="settings-actions">
           {(["secondary", "lowerThird", "stage"] as const)
             .filter((k) => k !== "stage" || !outputs.some(([, l]) => l.kind === "stage"))
             .map((k) => (
@@ -172,7 +178,8 @@ export function OutputsSettings() {
                   );
                 }}
               >
-                + {t(`outputs.kind.${k}`)}
+                <IconPlus />
+                {t(`outputs.kind.${k}`)}
               </Button>
             ))}
         </div>

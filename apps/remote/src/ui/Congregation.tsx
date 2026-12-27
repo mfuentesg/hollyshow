@@ -138,7 +138,6 @@ export function Congregation() {
           <label className="crowd-field">
             {t("crowd.version")}
             <select
-              className="mono"
               value={s.version ?? ""}
               onChange={(e) => update((c) => ({ ...c, version: e.target.value || null }))}
             >
