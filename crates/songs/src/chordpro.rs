@@ -5,12 +5,13 @@
 //! `ccli`, `key`, `tempo`, `keywords|tag`, `meta`, `start_of_verse|sov`, `start_of_chorus|soc`,
 //! `start_of_bridge|sob`, `start_of_<anything>`, `end_of_*|eov|eoc|eob`, `comment|c|ci|cb`
 //! (a recognised heading names the next block), `chorus` (replays the last chorus) and
-//! `new_song|ns` (several songs per file), and Capo's `repeat` and `start_of_extend|soex`. Unknown directives and `#` comments are ignored.
+//! `new_song|ns` (several songs per file), and Capo's `repeat`, `start_of_extend|soex`, `start_of_volta|sovt` (by pass number) and
+//! `start_of_box|sbox` (markers ignored). Unknown directives and `#` comments are ignored.
 
-use crate::chords::{prefers_flats, transpose_text};
+use crate::chords::{is_chord, prefers_flats, transpose_text};
 use crate::common::{
     assemble, clean_input, non_empty, now_ms, parse_bpm, parse_label, parse_section_value, Meta,
-    ParsedLabel, SectionBuilder, SectionValue,
+    ParsedLabel, SectionBuilder, SectionValue, MAX_REPEAT,
 };
 use crate::{ImportError, SongImporter};
 use hollyshow_core::text::fold;
@@ -27,7 +28,10 @@ struct Open {
     kind: SectionKind,
     number: Option<u32>,
     label: Option<String>,
-    lines: Vec<String>,
+    /// Lines with the volta pass they belong to (`None`: every pass).
+    lines: Vec<(Option<u32>, String)>,
+    /// An `inline` intro, outro or interlude: instrument notes, of which only chords are kept.
+    chords_only: bool,
     /// Times the section is played.
     count: u32,
     /// Semitones applied to this section's chords.
@@ -45,9 +49,50 @@ struct Block {
     id: SectionId,
     kind: SectionKind,
     label: String,
-    /// Lyrics before the section's own transposition.
-    source: String,
+    /// Lines before the section's own transposition.
+    lines: Vec<(Option<u32>, String)>,
     transpose: i32,
+    /// Sections already made from this block, by their untransposed lyrics.
+    played: Vec<(String, SectionId)>,
+}
+
+/// The lyrics of volta pass `pass`: the common lines plus that pass's own.
+fn pass_lyrics(lines: &[(Option<u32>, String)], pass: u32) -> String {
+    lines
+        .iter()
+        .filter(|(p, _)| p.is_none_or(|p| p == pass))
+        .map(|(_, l)| l.as_str())
+        .collect::<Vec<_>>()
+        .join("\n")
+}
+
+fn last_pass(lines: &[(Option<u32>, String)]) -> u32 {
+    lines.iter().filter_map(|(p, _)| *p).max().unwrap_or(0)
+}
+
+/// "1st time" is pass 1; a label without a leading number ("D.C.") applies to every pass.
+fn volta_pass(label: &str) -> Option<u32> {
+    let digits: String = label
+        .trim()
+        .chars()
+        .take_while(char::is_ascii_digit)
+        .collect();
+    if digits.is_empty() {
+        return None;
+    }
+    let n = digits.parse().unwrap_or(MAX_REPEAT);
+    (n > 0).then_some(n.min(MAX_REPEAT))
+}
+
+/// `Bass: [Gm][Bb] x2` becomes `[Gm] [Bb]`.
+fn chords_of(line: &str) -> String {
+    line.split('[')
+        .skip(1)
+        .filter_map(|part| part.split_once(']').map(|(chord, _)| chord))
+        .filter(|chord| is_chord(chord))
+        .map(|chord| format!("[{chord}]"))
+        .collect::<Vec<_>>()
+        .join(" ")
 }
 
 struct Named {
@@ -65,6 +110,8 @@ enum Step {
 
 #[derive(Default)]
 struct Parser {
+    /// Volta pass of the lines being read.
+    pass: Option<u32>,
     /// Name given by the last comment heading outside a block.
     comment: Option<String>,
     names: HashMap<String, Named>,
@@ -80,33 +127,52 @@ struct Parser {
 
 impl Parser {
     fn close(&mut self) {
+        self.pass = None;
         let Some(o) = self.open.take() else { return };
-        let source = o.lines.join("\n");
         if let Some(value) = o.extend {
             self.steps.push(Step::Extend {
                 value,
-                body: source,
+                body: pass_lyrics(&o.lines, 1),
             });
             return;
         }
-        if source.trim().is_empty() {
-            return;
+        // One section per distinct pass; without volta lines, one section played `count` times.
+        let mut played: Vec<(String, SectionId)> = Vec::new();
+        let mut label = o.label;
+        let mut number = o.number;
+        for pass in 1..=o.count.max(last_pass(&o.lines)) {
+            let source = pass_lyrics(&o.lines, pass);
+            if source.trim().is_empty() {
+                continue;
+            }
+            let id = match played.iter().find(|(s, _)| *s == source) {
+                Some((_, id)) => id.clone(),
+                None => {
+                    let lyrics = self.transposed(&source, o.transpose);
+                    let id = self
+                        .builder
+                        .add(o.kind, number.take(), lyrics, None, label.clone());
+                    // Later passes are the same section to the reader: same label.
+                    label = self.builder.section(&id).map(|s| s.label.clone());
+                    played.push((source, id.clone()));
+                    id
+                }
+            };
+            self.steps.push(Step::Play(id));
         }
-        let lyrics = self.transposed(&source, o.transpose);
-        let id = self.builder.add(o.kind, o.number, lyrics, None, o.label);
+        let Some((_, id)) = played.first().cloned() else {
+            return;
+        };
         if o.kind == SectionKind::Chorus {
             self.last_chorus = Some(id.clone());
         }
         let block = Block {
-            label: self
-                .builder
-                .section(&id)
-                .map(|s| s.label.clone())
-                .unwrap_or_default(),
-            id: id.clone(),
+            id,
             kind: o.kind,
-            source,
+            label: label.unwrap_or_default(),
+            lines: o.lines,
             transpose: o.transpose,
+            played,
         };
         if let Some(name) = o.name {
             self.names.insert(
@@ -125,9 +191,6 @@ impl Parser {
                 named.blocks.push(block);
             }
         }
-        for _ in 0..o.count {
-            self.steps.push(Step::Play(id.clone()));
-        }
     }
 
     fn transposed(&self, lyrics: &str, semitones: i32) -> String {
@@ -141,7 +204,7 @@ impl Parser {
     /// Turns the steps into the play sequence, adding the sections repeats and extends need.
     fn resolve_steps(&mut self) {
         let names = std::mem::take(&mut self.names);
-        let mut variants: HashMap<(SectionId, i32), SectionId> = HashMap::new();
+        let mut variants: HashMap<(SectionId, i32, String), SectionId> = HashMap::new();
         for step in std::mem::take(&mut self.steps) {
             match step {
                 Step::Play(id) => self.builder.play(&id),
@@ -150,27 +213,38 @@ impl Parser {
                         self.warn_unknown(&value.name);
                         continue;
                     };
-                    let mut ids = Vec::new();
-                    for block in &named.blocks {
-                        if value.transpose == block.transpose {
-                            ids.push(block.id.clone());
-                            continue;
-                        }
-                        let key = (block.id.clone(), value.transpose);
-                        let id = match variants.get(&key) {
-                            Some(id) => id.clone(),
-                            None => {
-                                let lyrics = self.transposed(&block.source, value.transpose);
-                                let label = Some(block.label.clone());
-                                let id = self.builder.add(block.kind, None, lyrics, None, label);
-                                variants.insert(key, id.clone());
-                                id
+                    let passes = named
+                        .blocks
+                        .iter()
+                        .map(|b| last_pass(&b.lines))
+                        .fold(value.count, u32::max);
+                    for pass in 1..=passes {
+                        for block in &named.blocks {
+                            let source = pass_lyrics(&block.lines, pass);
+                            if source.trim().is_empty() {
+                                continue;
                             }
-                        };
-                        ids.push(id);
-                    }
-                    for _ in 0..value.count {
-                        ids.iter().for_each(|id| self.builder.play(id));
+                            let original = (value.transpose == block.transpose)
+                                .then(|| block.played.iter().find(|(s, _)| *s == source))
+                                .flatten();
+                            let id = if let Some((_, id)) = original {
+                                id.clone()
+                            } else {
+                                let key = (block.id.clone(), value.transpose, source);
+                                match variants.get(&key) {
+                                    Some(id) => id.clone(),
+                                    None => {
+                                        let lyrics = self.transposed(&key.2, value.transpose);
+                                        let label = Some(block.label.clone());
+                                        let id =
+                                            self.builder.add(block.kind, None, lyrics, None, label);
+                                        variants.insert(key, id.clone());
+                                        id
+                                    }
+                                }
+                            };
+                            self.builder.play(&id);
+                        }
                     }
                 }
                 Step::Extend { value, body } => {
@@ -179,9 +253,11 @@ impl Parser {
                         self.warn_unknown(&value.name);
                     }
                     let blocks = base.map_or(&[][..], |n| n.blocks.as_slice());
-                    let source = blocks
+                    let base_lyrics: Vec<String> =
+                        blocks.iter().map(|b| pass_lyrics(&b.lines, 1)).collect();
+                    let source = base_lyrics
                         .iter()
-                        .map(|b| b.source.as_str())
+                        .map(String::as_str)
                         .chain([body.as_str()])
                         .filter(|part| !part.trim().is_empty())
                         .collect::<Vec<_>>()
@@ -225,6 +301,7 @@ impl Parser {
             lines: vec![],
             count: 1,
             transpose: 0,
+            chords_only: false,
             explicit,
             name: None,
             extend: None,
@@ -241,7 +318,16 @@ impl Parser {
             self.begin(kind, number, None, false);
         }
         if let Some(o) = &mut self.open {
-            o.lines.push(line.to_owned());
+            // A volta outside a block is printed once, in place.
+            let pass = self.pass.filter(|_| o.explicit);
+            if !o.chords_only {
+                o.lines.push((pass, line.to_owned()));
+                return;
+            }
+            let chords = chords_of(line);
+            if !chords.is_empty() {
+                o.lines.push((pass, chords));
+            }
         }
     }
 
@@ -288,6 +374,10 @@ impl Parser {
             }
             "comment" | "c" | "comment_italic" | "ci" | "comment_box" | "cb" => {
                 // Only headings matter ("Verso 1", "Coro"); a blank line is not required before it.
+                // "Verse 2, label" is Capo's compact heading chip.
+                let v = v.strip_suffix("label").map_or(v, |head| {
+                    head.trim_end().strip_suffix(',').unwrap_or(v).trim_end()
+                });
                 if let Some(l) = parse_label(v, false) {
                     self.close();
                     self.pending = Some(l);
@@ -321,6 +411,10 @@ impl Parser {
                     o.extend = Some(parse_section_value(v));
                 }
             }
+            // Volta brackets and boxes live inside a section and never split it.
+            "start_of_volta" | "sovt" => self.pass = volta_pass(v),
+            "end_of_volta" | "eovt" => self.pass = None,
+            "start_of_box" | "sbox" | "end_of_box" | "ebox" => {}
             "new_song" | "ns" => {}
             "eov" | "eoc" | "eob" | "eoi" | "eoo" | "eopc" | "eoex" | "eot" | "eog" => self.close(),
             _ => {
@@ -363,6 +457,11 @@ impl Parser {
         self.comment = None;
         if let Some(o) = &mut self.open {
             o.name = non_empty(&fold(&value.name));
+            o.chords_only = value.inline
+                && matches!(
+                    kind,
+                    SectionKind::Intro | SectionKind::Outro | SectionKind::Interlude
+                );
             o.count = value.count;
             o.transpose = value.transpose;
         }
@@ -646,5 +745,38 @@ That [G]saved a [D]wretch like [G]me
         assert_eq!(s.sections[1].kind, Intro);
         assert_eq!(s.sections[1].label, "Intro larga");
         assert_eq!(s.sections[1].lyrics, "[D][A]\n[G][Bm]");
+    }
+
+    #[test]
+    fn inline_sections_keep_only_chords() {
+        let s = &import("{soi: Intro, inline}\nBass: [Gm][Bb][Dm] x2\nsolo bateria\n{eoi}\n")[0];
+        assert_eq!(s.sections[0].lyrics, "[Gm] [Bb] [Dm]");
+    }
+
+    #[test]
+    fn inline_never_drops_sung_lyrics() {
+        let s = &import("{soc: Coro, inline}\n[C]Santo\n{eoc}\n")[0];
+        assert_eq!(s.sections[0].lyrics, "[C]Santo");
+    }
+
+    #[test]
+    fn volta_lines_follow_the_pass() {
+        let s = &import("{sov: Verse, 2}\nbase\n{sovt: 1st time}\nuno\n{eovt}\n{sovt: 2nd time}\ndos\n{eovt}\n{eov}\n")[0];
+        let lyrics: Vec<_> = s.sections.iter().map(|x| x.lyrics.as_str()).collect();
+        assert_eq!(lyrics, ["base\nuno", "base\ndos"]);
+        assert_eq!(seq(s).len(), 2);
+    }
+
+    #[test]
+    fn unnumbered_volta_and_boxes_do_not_split_sections() {
+        let s = &import("{sov}\na\n{sovt: D.C.}\nb\n{eovt}\n{sbox: NOTA}\nc\n{ebox}\n{start_of_box}\nd\n{eov}\n")[0];
+        assert_eq!(s.sections.len(), 1);
+        assert_eq!(s.sections[0].lyrics, "a\nb\nc\nd");
+    }
+
+    #[test]
+    fn a_label_chip_comment_is_a_heading() {
+        let s = &import("{c: VERSE 2, label}\nx\n")[0];
+        assert_eq!(s.sections[0].label, "Verso 2");
     }
 }
