@@ -64,6 +64,16 @@ describe("FollowSettings", () => {
     );
   });
 
+  it("says why nothing moves while the player is stopped", async () => {
+    const { backend } = await setup();
+    backend.follow.playback = { ...playback, phase: "stopped" };
+    expect(
+      await screen.findByText("Holly Tracks está detenido: la letra no cambia.", undefined, {
+        timeout: 3000,
+      }),
+    ).toBeInTheDocument();
+  });
+
   it("holds and resumes following", async () => {
     const user = userEvent.setup();
     const { backend } = await setup();

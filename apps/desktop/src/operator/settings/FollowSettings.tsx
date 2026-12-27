@@ -124,6 +124,9 @@ export function FollowSettings() {
           </strong>
           <span className="muted"> · {t(`settings.follow.states.${status.state}`)}</span>
         </p>
+        {status.connected && playback?.songId && playback.phase !== "playing" && (
+          <p className="muted">{t(`settings.follow.phases.${playback.phase}`)}</p>
+        )}
         {status.problem && <p role="alert">{t(`settings.follow.problems.${status.problem}`)}</p>}
         {error && (
           <p role="alert" className="muted">

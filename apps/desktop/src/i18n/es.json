@@ -563,6 +563,10 @@
       "clear": "Sin letra: limpiar",
       "save": "Guardar vínculo",
       "error": "No se pudo completar la acción.",
+      "phases": {
+        "paused": "Holly Tracks está en pausa: la letra no cambia.",
+        "stopped": "Holly Tracks está detenido: la letra no cambia."
+      },
       "states": {
         "off": "Seguimiento apagado",
         "following": "Siguiendo",

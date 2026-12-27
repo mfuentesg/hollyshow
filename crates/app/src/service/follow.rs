@@ -4,8 +4,8 @@
 use super::AppService;
 use hollyshow_core::{
     occurrence, suggest_sections, suggest_song, target_slide, Command, FollowProblem, FollowState,
-    FollowStatus, ItemContent, ItemId, PlaybackState, Role, SectionLink, SessionId, Song, SongId,
-    SongLink, Target,
+    FollowStatus, ItemContent, ItemId, PlaybackPhase, PlaybackState, Role, SectionLink, SessionId,
+    Song, SongId, SongLink, Target,
 };
 use hollyshow_storage_api::SettingsRepo;
 
@@ -252,6 +252,10 @@ impl AppService {
         let Some(playback) = follower.playback.as_ref() else {
             return;
         };
+        // Paused or stopped: the slide stays, and a stopped transport's position means nothing.
+        if playback.phase != PlaybackPhase::Playing {
+            return;
+        }
         let Some(index) = playback.section_index else {
             return;
         };
@@ -504,6 +508,21 @@ mod tests {
         run(&app, Command::SaveSongLink { link: link("s1") });
         app.playback(&source(), playing(Some(1)));
         assert_eq!(status(&app).problem, Some(FollowProblem::NeedsReview));
+        assert_eq!(live(&app).as_deref(), Some("verso"));
+    }
+
+    #[test]
+    fn a_stopped_or_paused_player_keeps_the_slide() {
+        let app = app(&store());
+        app.playback(&source(), playing(Some(1)));
+        follow(&app, "s1");
+        for phase in [PlaybackPhase::Stopped, PlaybackPhase::Paused] {
+            let mut state = playing(Some(0));
+            state.phase = phase;
+            app.playback(&source(), state);
+            assert_eq!(live(&app).as_deref(), Some("coro"));
+        }
+        app.playback(&source(), playing(Some(0)));
         assert_eq!(live(&app).as_deref(), Some("verso"));
     }
 

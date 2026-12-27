@@ -563,6 +563,10 @@
       "clear": "No lyrics: clear",
       "save": "Save link",
       "error": "That could not be done.",
+      "phases": {
+        "paused": "Holly Tracks is paused: the lyrics stay.",
+        "stopped": "Holly Tracks is stopped: the lyrics stay."
+      },
       "states": {
         "off": "Not following",
         "following": "Following",
