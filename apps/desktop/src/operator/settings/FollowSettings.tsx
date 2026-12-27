@@ -1,0 +1,215 @@
+import type {
+  FollowState,
+  FollowStatus,
+  SectionLink,
+  Song,
+  SongSummary,
+} from "@hollyshow/protocol";
+import { Button, Field, Select } from "@hollyshow/ui";
+import { useCallback, useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { useApi } from "../../api/context";
+
+const POLL_MS = 1000;
+
+/** `<select>` value of a link: `id:<section>`, `hold`, `clear` or "" (not linked). */
+function toValue(link: SectionLink | undefined): string {
+  if (!link) return "";
+  return link.kind === "section" ? `id:${link.id}` : link.kind;
+}
+
+function fromValue(value: string): SectionLink | null {
+  if (value === "hold" || value === "clear") return { kind: value };
+  return value.startsWith("id:") ? { kind: "section", id: value.slice(3) } : null;
+}
+
+/** Following Holly Tracks: what it is playing, and which lyrics each of its sections shows. */
+export function FollowSettings() {
+  const { t } = useTranslation();
+  const api = useApi();
+  const [status, setStatus] = useState<FollowStatus | null>(null);
+  const [songs, setSongs] = useState<SongSummary[]>([]);
+  const [song, setSong] = useState<Song | null>(null);
+  // What the operator changed and has not saved; dropped when the player changes song.
+  const [draft, setDraft] = useState<{
+    of: string;
+    songId: string | null;
+    sections: Record<string, string>;
+  }>({ of: "", songId: null, sections: {} });
+  const [error, setError] = useState(false);
+
+  const trackId = status?.playback?.songId ?? "";
+  const edits = draft.of === trackId ? draft : { of: trackId, songId: null, sections: {} };
+  const songId = edits.songId ?? status?.link?.songId ?? status?.suggestedSong ?? null;
+
+  const refresh = useCallback(async () => {
+    try {
+      const r = await api.query({ kind: "getFollow", songId: draft.songId });
+      setStatus(r.status);
+    } catch {
+      setError(true);
+    }
+  }, [api, draft.songId]);
+
+  useEffect(() => {
+    void refresh();
+    const timer = setInterval(() => void refresh(), POLL_MS);
+    return () => clearInterval(timer);
+  }, [refresh]);
+
+  useEffect(() => {
+    void api
+      .query({ kind: "searchSongs", text: "", limit: 1000 })
+      .then((r) => setSongs(r.items))
+      .catch(() => setError(true));
+  }, [api]);
+
+  useEffect(() => {
+    if (!songId) {
+      setSong(null);
+      return;
+    }
+    void api
+      .query({ kind: "getSong", id: songId })
+      .then((r) => setSong(r.song))
+      .catch(() => setError(true));
+  }, [api, songId]);
+
+  const send = async (cmd: Parameters<typeof api.dispatch>[0]) => {
+    const ack = await api.dispatch(cmd);
+    setError(!ack.ok);
+    await refresh();
+    return ack.ok;
+  };
+  const setState = (state: FollowState) => void send({ kind: "setFollow", state });
+
+  if (!status) return null;
+  const playback = status.playback;
+  const sections = [...new Map(playback?.sections.map((s) => [s.sectionId, s])).values()];
+  // A saved link only applies to the song it was saved for.
+  const saved = status.link && status.link.songId === songId ? status.link.sections : undefined;
+  const valueOf = (id: string) => {
+    const edited = edits.sections[id];
+    if (edited !== undefined) return edited;
+    if (saved) return toValue(saved[id]);
+    const suggested = status.suggestedSections[id];
+    return suggested ? `id:${suggested}` : "";
+  };
+
+  const save = async () => {
+    if (!playback || !songId) return;
+    const links: Record<string, SectionLink> = {};
+    for (const s of sections) {
+      const link = fromValue(valueOf(s.sectionId));
+      if (link) links[s.sectionId] = link;
+    }
+    const ok = await send({
+      kind: "saveSongLink",
+      link: { tracksSongId: playback.songId, songId, sections: links },
+    });
+    if (ok) setDraft({ of: trackId, songId: null, sections: {} });
+  };
+
+  return (
+    <div className="stack gap-16">
+      <header>
+        <h1>{t("settings.follow.title")}</h1>
+        <p className="muted">{t("settings.follow.intro")}</p>
+      </header>
+
+      <section className="stack" aria-label={t("settings.follow.status")}>
+        <p role="status">
+          <strong>
+            {t(status.connected ? "settings.follow.connected" : "settings.follow.disconnected")}
+          </strong>
+          <span className="muted"> · {t(`settings.follow.states.${status.state}`)}</span>
+        </p>
+        {status.problem && <p role="alert">{t(`settings.follow.problems.${status.problem}`)}</p>}
+        {error && (
+          <p role="alert" className="muted">
+            {t("settings.follow.error")}
+          </p>
+        )}
+        <div className="row gap-16">
+          {status.state !== "following" && (
+            <Button variant="primary" onClick={() => setState("following")}>
+              {t(status.state === "held" ? "settings.follow.resume" : "settings.follow.follow")}
+            </Button>
+          )}
+          {status.state === "following" && (
+            <Button onClick={() => setState("held")}>{t("settings.follow.hold")}</Button>
+          )}
+          {status.state !== "off" && (
+            <Button variant="danger" onClick={() => setState("off")}>
+              {t("settings.follow.off")}
+            </Button>
+          )}
+        </div>
+      </section>
+
+      {playback && playback.songId && (
+        <form
+          className="stack gap-16"
+          onSubmit={(ev) => {
+            ev.preventDefault();
+            void save();
+          }}
+        >
+          <h2 className="subhead">
+            {playback.title}
+            {playback.artist ? ` · ${playback.artist}` : ""}
+          </h2>
+          <Field label={t("settings.follow.song")}>
+            {(id) => (
+              <Select
+                id={id}
+                value={songId ?? ""}
+                onChange={(e) =>
+                  setDraft({ of: trackId, songId: e.target.value || null, sections: {} })
+                }
+              >
+                <option value="">{t("settings.follow.chooseSong")}</option>
+                {songs.map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {s.author ? `${s.title} · ${s.author}` : s.title}
+                  </option>
+                ))}
+              </Select>
+            )}
+          </Field>
+          {song &&
+            sections.map((s) => (
+              <Field key={s.sectionId} label={s.name}>
+                {(id) => (
+                  <Select
+                    id={id}
+                    value={valueOf(s.sectionId)}
+                    onChange={(e) =>
+                      setDraft({
+                        ...edits,
+                        sections: { ...edits.sections, [s.sectionId]: e.target.value },
+                      })
+                    }
+                  >
+                    <option value="">{t("settings.follow.unlinked")}</option>
+                    {song.sections.map((x) => (
+                      <option key={x.id} value={`id:${x.id}`}>
+                        {x.label}
+                      </option>
+                    ))}
+                    <option value="hold">{t("settings.follow.keep")}</option>
+                    <option value="clear">{t("settings.follow.clear")}</option>
+                  </Select>
+                )}
+              </Field>
+            ))}
+          <div className="row gap-16">
+            <Button type="submit" variant="primary" disabled={!song}>
+              {t("settings.follow.save")}
+            </Button>
+          </div>
+        </form>
+      )}
+    </div>
+  );
+}

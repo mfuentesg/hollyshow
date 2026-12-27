@@ -4,6 +4,7 @@ import { OperatorLayout } from "./operator/OperatorLayout";
 import { ServicePage } from "./operator/ServicePage";
 import { BibleSettings } from "./operator/settings/BibleSettings";
 import { CapoSettings } from "./operator/settings/CapoSettings";
+import { FollowSettings } from "./operator/settings/FollowSettings";
 import { LanguageSettings } from "./operator/settings/LanguageSettings";
 import { LibrarySettings } from "./operator/settings/LibrarySettings";
 import { OutputsSettings } from "./operator/settings/OutputsSettings";
@@ -35,6 +36,7 @@ export function App() {
           <Route path="features" element={<FeaturesSettings />} />
           <Route path="library" element={<LibrarySettings />} />
           <Route path="capo" element={<CapoSettings />} />
+          <Route path="tracks" element={<FollowSettings />} />
           <Route path="language" element={<LanguageSettings />} />
           <Route path="updates" element={<UpdateSettings />} />
         </Route>

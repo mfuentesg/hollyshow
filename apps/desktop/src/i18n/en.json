@@ -546,6 +546,35 @@
       "remote": "Remote control and congregation",
       "remoteHint": "Lets phones act as remote, stage display or congregation view over Wi-Fi. Turning it off stops the server and hides everything related."
     },
+    "follow": {
+      "title": "Holly Tracks",
+      "intro": "The projected lyrics follow the song and section Holly Tracks is playing. Turn on remote control and pair it with the “Holly Tracks” role.",
+      "status": "Status",
+      "connected": "Holly Tracks connected",
+      "disconnected": "Holly Tracks is not connected",
+      "follow": "Follow",
+      "resume": "Resume",
+      "hold": "Hold",
+      "off": "Stop following",
+      "song": "Song in HollyShow",
+      "chooseSong": "Choose a song",
+      "unlinked": "Not linked",
+      "keep": "No lyrics: keep",
+      "clear": "No lyrics: clear",
+      "save": "Save link",
+      "error": "That could not be done.",
+      "states": {
+        "off": "Not following",
+        "following": "Following",
+        "held": "On hold"
+      },
+      "problems": {
+        "unlinked": "This song is not linked yet.",
+        "notInService": "The linked song is not in the active service.",
+        "unlinkedSection": "This section is not linked.",
+        "needsReview": "The song changed: check the link."
+      }
+    },
     "capo": {
       "title": "Capo",
       "intro": "Import published songs from your Capo server. Songs are added or updated here; nothing is ever deleted.",

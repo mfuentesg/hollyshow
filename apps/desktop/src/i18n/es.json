@@ -546,6 +546,35 @@
       "remote": "Control remoto y congregación",
       "remoteHint": "Permite usar celulares como control, escenario o vista de la congregación por la red Wi-Fi. Al apagarlo se detiene el servidor y se oculta todo lo relacionado."
     },
+    "follow": {
+      "title": "Holly Tracks",
+      "intro": "La letra proyectada sigue la canción y la sección que toca Holly Tracks. Activa el control remoto y emparéjalo con el rol «Holly Tracks».",
+      "status": "Estado",
+      "connected": "Holly Tracks conectado",
+      "disconnected": "Holly Tracks no está conectado",
+      "follow": "Seguir",
+      "resume": "Retomar",
+      "hold": "Pausar",
+      "off": "Dejar de seguir",
+      "song": "Canción en HollyShow",
+      "chooseSong": "Elige una canción",
+      "unlinked": "Sin vincular",
+      "keep": "Sin letra: mantener",
+      "clear": "Sin letra: limpiar",
+      "save": "Guardar vínculo",
+      "error": "No se pudo completar la acción.",
+      "states": {
+        "off": "Seguimiento apagado",
+        "following": "Siguiendo",
+        "held": "En pausa"
+      },
+      "problems": {
+        "unlinked": "Esta canción aún no está vinculada.",
+        "notInService": "La canción vinculada no está en el servicio activo.",
+        "unlinkedSection": "Esta sección no está vinculada.",
+        "needsReview": "La canción cambió: revisa el vínculo."
+      }
+    },
     "capo": {
       "title": "Capo",
       "intro": "Importa canciones publicadas desde tu servidor Capo. Las canciones se agregan o actualizan aquí; nunca se elimina nada.",
