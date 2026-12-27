@@ -21,7 +21,7 @@ import type {
  * `playlist_saved` (ARCHITECTURE §3) so the show and the other clients refresh.
  */
 
-export type RemoteRole = "operator" | "musician" | "pastor" | "stage" | "congregation";
+export type RemoteRole = "operator" | "musician" | "pastor" | "stage" | "congregation" | "source";
 
 export interface RemoteDevice {
   id: string;

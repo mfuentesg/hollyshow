@@ -110,6 +110,7 @@ impl Event {
                     | Event::ClearChanged { .. }
                     | Event::LogoChanged { .. }
             ),
+            Role::Source => false,
         }
     }
 }

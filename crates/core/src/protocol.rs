@@ -7,6 +7,7 @@ use crate::bible::{BibleHit, BibleVersion, Passage, Verse, VersionCode};
 use crate::command::Command;
 use crate::error::{CoreError, WireError};
 use crate::event::Event;
+use crate::follow::{FollowStatus, PlaybackState};
 use crate::ids::{CommandId, PlaylistId, QueryId, SongId};
 use crate::playlist::{Playlist, PlaylistSummary};
 use crate::song::{Song, SongSummary};
@@ -21,7 +22,13 @@ pub const PROTOCOL_VERSION: u32 = 1;
 /// the server answers with the highest revision both support (see [`negotiate`]).
 pub const PROTOCOL_MIN: u32 = 1;
 /// Optional features advertised in `hello`/`welcome` so peers can degrade instead of failing.
-pub const CAPABILITIES: &[&str] = &["bible-parallel", "timers", "stage-feed", "live-edit"];
+pub const CAPABILITIES: &[&str] = &[
+    "bible-parallel",
+    "timers",
+    "stage-feed",
+    "live-edit",
+    "follow",
+];
 
 /// Picks the protocol revision for a client that supports `[client_min, client_max]`.
 pub fn negotiate(client_min: u32, client_max: u32) -> Result<u32, WireError> {
@@ -51,6 +58,8 @@ pub enum Role {
     Stage,
     /// Read-only view of the live slide for phones in the audience.
     Congregation,
+    /// A player (Holly Tracks) that only reports what it is playing.
+    Source,
 }
 
 impl Role {
@@ -60,7 +69,7 @@ impl Role {
             _ if matches!(cmd, Command::Unknown) => false,
             Role::Operator => true,
             Role::Pastor => matches!(cmd, Command::ShowBible { .. }),
-            Role::Musician | Role::Stage | Role::Congregation => false,
+            Role::Musician | Role::Stage | Role::Congregation | Role::Source => false,
         }
     }
 
@@ -78,7 +87,7 @@ impl Role {
                     | QueryRequest::GetPassage { .. }
                     | QueryRequest::SearchBible { .. }
             ),
-            Role::Stage | Role::Congregation => false,
+            Role::Stage | Role::Congregation | Role::Source => false,
         }
     }
 
@@ -89,12 +98,12 @@ impl Role {
 
     /// Whether the role sees the queued next slide. Stage displays need it; the audience does not.
     pub fn sees_preview(self) -> bool {
-        !matches!(self, Role::Congregation)
+        !matches!(self, Role::Congregation | Role::Source)
     }
 
     /// Whether the role sees timers, stage messages, output looks and service mode.
     pub fn sees_operations(self) -> bool {
-        !matches!(self, Role::Congregation)
+        !matches!(self, Role::Congregation | Role::Source)
     }
 }
 
@@ -166,6 +175,8 @@ pub enum QueryRequest {
         limit: u32,
     },
     ListThemes,
+    /// What is being followed, for the follow screen.
+    GetFollow,
     /// A query from a newer protocol revision; answered with `unsupported`.
     #[serde(other)]
     Unknown,
@@ -202,6 +213,9 @@ pub enum QueryResponse {
     },
     Themes {
         items: Vec<Theme>,
+    },
+    Follow {
+        status: Box<FollowStatus>,
     },
     /// Placeholder so old clients survive new response kinds.
     #[serde(other)]
@@ -243,6 +257,10 @@ pub enum ClientMsg {
     Ping {
         #[ts(type = "number")]
         t: i64,
+    },
+    /// Only accepted from [`Role::Source`].
+    Playback {
+        playback: PlaybackState,
     },
     /// A frame type from a newer protocol revision; answered with an `unsupported` error.
     #[serde(other)]
@@ -402,6 +420,25 @@ impl Ack {
 mod tests {
     use super::*;
     use serde_json::json;
+
+    #[test]
+    fn a_source_reports_playback_and_nothing_else() {
+        assert!(!Role::Source.can_dispatch(&Command::Blackout { on: true }));
+        assert!(!Role::Source.can_dispatch(&Command::SetFollow {
+            state: crate::follow::FollowState::Following
+        }));
+        assert!(!Role::Source.can_query(&QueryRequest::GetFollow));
+        assert!(!Role::Source.sees_preview());
+        assert!(!Role::Source.sees_operations());
+        assert!(!Role::Source.sees_full_show());
+        let msg: ClientMsg = serde_json::from_value(json!({
+            "type": "playback",
+            "playback": serde_json::from_str::<serde_json::Value>(
+                include_str!("../tests/fixtures/playback.json")).unwrap()
+        }))
+        .unwrap();
+        assert!(matches!(msg, ClientMsg::Playback { .. }));
+    }
 
     #[test]
     fn command_wire_shape_matches_plan() {

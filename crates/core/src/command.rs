@@ -9,6 +9,7 @@
 //! Wire shape: `{"kind":"next","expectedVersion":418}` (PLAN §3.4).
 
 use crate::bible::{ParallelLayout, Passage, VersionCode};
+use crate::follow::{FollowState, SongLink};
 use crate::ids::{ItemId, OutputId, PlaylistId, TimerId};
 use crate::state::{Cue, OutputLayers, OutputLook, ShowEntry, Slide, Target, Timer};
 use serde::{Deserialize, Serialize};
@@ -83,6 +84,14 @@ pub enum Command {
     /// Rebuild the show from the active playlist (after editing songs, themes or the playlist).
     /// Operator only. Live edits are re-applied on top (see `hollyshow-app`).
     RefreshShow,
+    /// Turn following a player on, off or on hold. Operator only.
+    SetFollow {
+        state: FollowState,
+    },
+    /// Remember which song and sections a player's song shows. Operator only.
+    SaveSongLink {
+        link: SongLink,
+    },
     /// Live edit ("reflow"): replace the text of a slide, updating live/preview if they show it.
     /// Operator only. Ephemeral: it overlays the show for this service and never writes back to
     /// the song library (the host re-applies it after a `RefreshShow`).

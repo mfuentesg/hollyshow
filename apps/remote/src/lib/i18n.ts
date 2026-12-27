@@ -33,6 +33,7 @@ const es = {
   "role.musician": "Músico",
   "role.stage": "Escenario",
   "role.congregation": "Congregación",
+  "role.source": "Holly Tracks",
   // tabs
   "tab.slides": "Slides",
   "tab.service": "Culto",
@@ -160,6 +161,7 @@ const en: Record<MessageKey, string> = {
   "role.musician": "Musician",
   "role.stage": "Stage",
   "role.congregation": "Congregation",
+  "role.source": "Holly Tracks",
   "tab.slides": "Slides",
   "tab.service": "Service",
   "tab.bible": "Bible",

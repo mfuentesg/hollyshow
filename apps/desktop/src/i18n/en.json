@@ -480,6 +480,7 @@
       "kickLabel": "Kick {{name}}",
       "kicked": "{{name}} was disconnected",
       "roles": {
+        "source": "Holly Tracks",
         "operator": "Operator",
         "pastor": "Pastor",
         "stage": "Stage",

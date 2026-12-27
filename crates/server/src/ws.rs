@@ -475,7 +475,7 @@ async fn handle(service: &Arc<AppService>, ctx: &ClientCtx, msg: ClientMsg) -> V
         ClientMsg::Query { id, query } => vec![run_query(service, ctx, id, query).await],
         ClientMsg::Resync => vec![service.snapshot_msg(ctx.role)],
         ClientMsg::Ping { t } => vec![ServerMsg::Pong { t }],
-        ClientMsg::Hello { .. } | ClientMsg::Unknown => Vec::new(),
+        ClientMsg::Playback { .. } | ClientMsg::Hello { .. } | ClientMsg::Unknown => Vec::new(),
     }
 }
 

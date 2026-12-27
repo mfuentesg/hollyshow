@@ -76,6 +76,7 @@ pub fn parse_pairing_role(s: Option<&str>) -> Role {
         Some("operator") => Role::Operator,
         Some("pastor") => Role::Pastor,
         Some("musician") => Role::Musician,
+        Some("source") => Role::Source,
         _ => Role::Stage,
     }
 }
@@ -408,6 +409,7 @@ mod tests {
         assert_eq!(parse_pairing_role(Some("pastor")), Role::Pastor);
         assert_eq!(parse_pairing_role(Some("musician")), Role::Musician);
         assert_eq!(parse_pairing_role(Some("stage")), Role::Stage);
+        assert_eq!(parse_pairing_role(Some("source")), Role::Source);
         assert_eq!(parse_pairing_role(Some("root")), Role::Stage);
         assert_eq!(parse_pairing_role(Some("congregation")), Role::Stage);
     }

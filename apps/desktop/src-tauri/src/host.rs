@@ -354,7 +354,10 @@ pub fn set_pairing_role(
     state: State<'_, AppState>,
     role: String,
 ) -> Result<PairingInfo, WireError> {
-    if !matches!(role.as_str(), "operator" | "pastor" | "musician" | "stage") {
+    if !matches!(
+        role.as_str(),
+        "operator" | "pastor" | "musician" | "stage" | "source"
+    ) {
         return Err(err("invalid", "rol desconocido"));
     }
     state

@@ -100,6 +100,20 @@ export function createMockApi(seed: MockSeed = {}): HollyApi & {
         case "listThemes":
           res = { kind: "themes", items: seed.themes ?? [] };
           break;
+        case "getFollow":
+          res = {
+            kind: "follow",
+            status: {
+              state: "off",
+              connected: false,
+              playback: null,
+              link: null,
+              suggestedSong: null,
+              suggestedSections: {},
+              problem: null,
+            },
+          };
+          break;
         case "unknown":
           res = { kind: "unknown" };
           break;

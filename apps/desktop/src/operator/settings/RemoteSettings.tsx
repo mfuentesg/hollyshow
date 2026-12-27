@@ -48,7 +48,7 @@ export function RemoteSettings() {
     void host
       .getSetting("remote.pairingRole")
       .then((r) => {
-        if (r === "operator" || r === "pastor" || r === "musician" || r === "stage") setRole(r);
+        if (r === "operator" || r === "pastor" || r === "musician" || r === "stage" || r === "source") setRole(r);
       })
       .catch(() => {});
   }, [host]);
@@ -123,7 +123,7 @@ export function RemoteSettings() {
                 void guard(() => host.setPairingRole(next));
               }}
             >
-              {(["stage", "musician", "pastor", "operator"] as const).map((r) => (
+              {(["stage", "musician", "pastor", "operator", "source"] as const).map((r) => (
                 <option key={r} value={r}>
                   {t(`settings.remote.roles.${r}`)}
                 </option>

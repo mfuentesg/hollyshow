@@ -21,6 +21,7 @@ export interface QueryResponseKinds {
   getPassage: "passage";
   searchBible: "bibleHits";
   listThemes: "themes";
+  getFollow: "follow";
   unknown: "unknown";
 }
 

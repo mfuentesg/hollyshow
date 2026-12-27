@@ -163,7 +163,11 @@ pub fn apply(
         }
         // Needs host-resolved text: the app layer turns it into `EngineCommand::ShowBible`.
         Command::ShowBible { .. } => return Err(CoreError::BibleNotResolved),
-        Command::SetActivePlaylist { .. } | Command::RefreshShow | Command::Unknown => {
+        Command::SetActivePlaylist { .. }
+        | Command::RefreshShow
+        | Command::SetFollow { .. }
+        | Command::SaveSongLink { .. }
+        | Command::Unknown => {
             return Err(CoreError::Unsupported(
                 "not a presentation command".to_owned(),
             ))
