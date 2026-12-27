@@ -562,6 +562,7 @@
       "resultTitle": "Resultado de la sincronización",
       "summary": "{{added}} agregadas, {{updated}} actualizadas, {{skipped}} omitidas",
       "failedTitle": "Canciones que no se pudieron importar ({{n}})",
+      "warningsTitle": "Avisos ({{n}})",
       "errors": {
         "unauthorized": "El token no es válido o fue revocado.",
         "network": "No se pudo contactar con Capo. Revisa la URL y tu conexión.",

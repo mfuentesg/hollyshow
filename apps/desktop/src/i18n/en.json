@@ -562,6 +562,7 @@
       "resultTitle": "Sync result",
       "summary": "{{added}} added, {{updated}} updated, {{skipped}} skipped",
       "failedTitle": "Songs that could not be imported ({{n}})",
+      "warningsTitle": "Warnings ({{n}})",
       "errors": {
         "unauthorized": "The token is invalid or was revoked.",
         "network": "Could not reach Capo. Check the URL and your connection.",

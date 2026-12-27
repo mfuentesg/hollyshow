@@ -198,6 +198,8 @@ pub struct CapoSyncReport {
     pub updated: u32,
     pub skipped: u32,
     pub failed: Vec<(String, String)>,
+    /// `(title, message)` for songs imported with something left out.
+    pub warnings: Vec<(String, String)>,
 }
 
 /// Upserts `published` songs by their deterministic id. Other statuses are skipped and nothing
@@ -212,7 +214,7 @@ pub fn store_songs(repos: &Repos, songs: &[CapoSong], now_ms: i64) -> CapoSyncRe
         let updated_at = chrono::DateTime::parse_from_rfc3339(&c.updated_at)
             .map(|d| d.timestamp_millis())
             .unwrap_or(now_ms);
-        let song = match song_from_capo(c, updated_at) {
+        let (song, warnings) = match song_from_capo(c, updated_at) {
             Ok(s) => s,
             Err(e) => {
                 report.failed.push((c.title.clone(), e.to_string()));
@@ -220,6 +222,9 @@ pub fn store_songs(repos: &Repos, songs: &[CapoSong], now_ms: i64) -> CapoSyncRe
             }
         };
         let existed = matches!(repos.songs.get(&capo_song_id(&c.id)), Ok(Some(_)));
+        report
+            .warnings
+            .extend(warnings.into_iter().map(|w| (c.title.clone(), w)));
         match repos.songs.save(&song) {
             Ok(()) if existed => report.updated += 1,
             Ok(()) => report.added += 1,
@@ -232,6 +237,9 @@ pub fn store_songs(repos: &Repos, songs: &[CapoSong], now_ms: i64) -> CapoSyncRe
 const KEY_URL: &str = "capo.url";
 const KEY_TOKEN: &str = "capo.token";
 const KEY_LAST_SYNC: &str = "capo.last_sync";
+const KEY_IMPORTER: &str = "capo.importer_version";
+/// Bump when the importer reads Capo lyrics differently: the next sync then re-imports all songs.
+const IMPORTER_VERSION: &str = "2";
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -281,7 +289,11 @@ pub async fn run_sync(
     now_ms: i64,
 ) -> Result<CapoSyncReport, WireError> {
     app.ensure_unlocked()?;
-    let since = if full {
+    let st = settings.clone();
+    let importer = blocking(move || st.get(KEY_IMPORTER))
+        .await?
+        .map_err(storage_err)?;
+    let since = if full || importer.as_deref() != Some(IMPORTER_VERSION) {
         None
     } else {
         let st = settings.clone();
@@ -300,6 +312,9 @@ pub async fn run_sync(
         )?;
         settings
             .set(KEY_LAST_SYNC, &server_time)
+            .map_err(storage_err)?;
+        settings
+            .set(KEY_IMPORTER, IMPORTER_VERSION)
             .map_err(storage_err)?;
         Ok(report)
     })
@@ -397,7 +412,7 @@ pub async fn capo_sync(state: State<'_, AppState>) -> Result<CapoSyncReport, Wir
 #[tauri::command(async)]
 pub fn capo_disconnect(state: State<'_, AppState>) -> Result<(), WireError> {
     let s = &*state.app.repos().settings;
-    for k in [KEY_URL, KEY_TOKEN, KEY_LAST_SYNC] {
+    for k in [KEY_URL, KEY_TOKEN, KEY_LAST_SYNC, KEY_IMPORTER] {
         s.remove(k).map_err(storage_err)?;
     }
     Ok(())
@@ -773,6 +788,7 @@ mod tests {
             .settings
             .set(KEY_LAST_SYNC, "2026-01-01T00:00:00Z")
             .unwrap();
+        repos.settings.set(KEY_IMPORTER, IMPORTER_VERSION).unwrap();
         let f = Fake::new(vec![
             page(vec![], None, "2026-02-01T00:00:00Z"),
             page(vec![], None, "2026-03-01T00:00:00Z"),
@@ -797,6 +813,7 @@ mod tests {
             .settings
             .set(KEY_LAST_SYNC, "2026-01-01T02:00:00.500+02:00")
             .unwrap();
+        repos.settings.set(KEY_IMPORTER, IMPORTER_VERSION).unwrap();
         let f = Fake::new(vec![page(vec![], None, "2026-02-01T00:00:00Z")]);
         run_sync(&app, &repos.settings, &f, false, 5).await.unwrap();
         let calls = f.calls.lock().unwrap();
@@ -814,6 +831,37 @@ mod tests {
             repos.settings.get(KEY_LAST_SYNC).unwrap().as_deref(),
             Some("2026-02-01T00:00:00Z")
         );
+    }
+
+    #[test]
+    fn store_reports_warnings_with_the_song_title() {
+        let r = repos();
+        let songs = [cs("1", "A", Some("[G]a\n{repeat: X}"), "published")];
+        let report = store_songs(&r, &songs, 10);
+        assert_eq!(report.added, 1);
+        assert_eq!(report.warnings[0].0, "A");
+    }
+
+    #[tokio::test]
+    async fn run_sync_refetches_everything_once_after_an_importer_change() {
+        let (app, repos) = svc();
+        repos
+            .settings
+            .set(KEY_LAST_SYNC, "2026-01-01T00:00:00Z")
+            .unwrap();
+        let f = Fake::new(vec![
+            page(vec![], None, "2026-02-01T00:00:00Z"),
+            page(vec![], None, "2026-03-01T00:00:00Z"),
+        ]);
+        run_sync(&app, &repos.settings, &f, false, 5).await.unwrap();
+        assert_eq!(
+            repos.settings.get(KEY_IMPORTER).unwrap().as_deref(),
+            Some("2")
+        );
+        run_sync(&app, &repos.settings, &f, false, 5).await.unwrap();
+        let calls = f.calls.lock().unwrap();
+        assert_eq!(calls[0].0, None);
+        assert!(calls[1].0.is_some());
     }
 
     #[test]

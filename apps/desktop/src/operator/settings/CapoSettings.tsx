@@ -172,6 +172,21 @@ export function CapoSettings() {
               </ul>
             </>
           )}
+          {report.warnings.length > 0 && (
+            <>
+              <h2 className="subhead">
+                {t("settings.capo.warningsTitle", { n: report.warnings.length })}
+              </h2>
+              <ul className="picklist">
+                {report.warnings.map(([title, message], i) => (
+                  <li key={`${title}:${i}`} className="picklist__row">
+                    <strong>{title}</strong>
+                    <span className="muted small"> · {message}</span>
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
         </section>
       )}
     </div>

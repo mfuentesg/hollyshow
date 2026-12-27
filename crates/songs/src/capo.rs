@@ -2,7 +2,7 @@
 //! Capo's `lyrics` column is ChordPro text, so the body goes through [`ChordProImporter`] and
 //! Capo's own metadata (title, artist, key, bpm, tags) is applied on top.
 
-use crate::{ChordProImporter, ImportError, SongImporter};
+use crate::{ChordProImporter, ImportError};
 use hollyshow_core::{Song, SongId};
 use serde::Deserialize;
 
@@ -26,7 +26,11 @@ pub fn capo_song_id(capo_id: &str) -> SongId {
     SongId::new(format!("capo:{capo_id}"))
 }
 
-pub fn song_from_capo(c: &CapoSong, updated_at_ms: i64) -> Result<Song, ImportError> {
+/// Returns the song and what the importer could not honour.
+pub fn song_from_capo(
+    c: &CapoSong,
+    updated_at_ms: i64,
+) -> Result<(Song, Vec<String>), ImportError> {
     let title = c.title.trim();
     if title.is_empty() {
         return Err(ImportError::Malformed("la cancion no tiene titulo".into()));
@@ -38,13 +42,14 @@ pub fn song_from_capo(c: &CapoSong, updated_at_ms: i64) -> Result<Song, ImportEr
         .filter(|l| !l.trim().is_empty())
         .ok_or_else(|| ImportError::Malformed("la cancion no tiene letra".into()))?;
 
-    let mut song = ChordProImporter {
+    let (songs, warnings) = ChordProImporter {
         now_ms: Some(updated_at_ms),
     }
-    .import(body)?
-    .into_iter()
-    .next()
-    .ok_or_else(|| ImportError::Malformed("no se encontro ninguna cancion".into()))?;
+    .import_with_warnings(body)?;
+    let mut song = songs
+        .into_iter()
+        .next()
+        .ok_or_else(|| ImportError::Malformed("no se encontro ninguna cancion".into()))?;
     if song.sections.is_empty() {
         return Err(ImportError::Malformed("la cancion no tiene letra".into()));
     }
@@ -78,12 +83,16 @@ pub fn song_from_capo(c: &CapoSong, updated_at_ms: i64) -> Result<Song, ImportEr
     }
     song.created_at = updated_at_ms;
     song.updated_at = updated_at_ms;
-    Ok(song)
+    Ok((song, warnings))
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn song(c: &CapoSong, updated_at_ms: i64) -> Result<Song, ImportError> {
+        song_from_capo(c, updated_at_ms).map(|(song, _)| song)
+    }
 
     fn capo(id: &str, title: &str, lyrics: Option<&str>) -> CapoSong {
         CapoSong {
@@ -103,7 +112,7 @@ mod tests {
 
     #[test]
     fn maps_metadata_and_stable_id() {
-        let s = song_from_capo(
+        let s = song(
             &capo("abc", "Sublime gracia", Some(BODY)),
             1_700_000_000_000,
         )
@@ -122,41 +131,40 @@ mod tests {
 
     #[test]
     fn same_title_different_ids_do_not_collide() {
-        let a = song_from_capo(&capo("a", "Amén", Some(BODY)), 1).unwrap();
-        let b = song_from_capo(&capo("b", "Amén", Some(BODY)), 1).unwrap();
+        let a = song(&capo("a", "Amén", Some(BODY)), 1).unwrap();
+        let b = song(&capo("b", "Amén", Some(BODY)), 1).unwrap();
         assert_ne!(a.id, b.id);
     }
 
     #[test]
     fn plain_blank_line_separated_lyrics_still_import() {
-        let s =
-            song_from_capo(&capo("p", "Plano", Some("[G]uno dos\n\n[D]tres cuatro")), 1).unwrap();
+        let s = song(&capo("p", "Plano", Some("[G]uno dos\n\n[D]tres cuatro")), 1).unwrap();
         assert_eq!(s.sections.len(), 2);
     }
 
     #[test]
     fn missing_or_blank_lyrics_is_an_error() {
-        assert!(song_from_capo(&capo("n", "Nada", None), 1).is_err());
-        assert!(song_from_capo(&capo("w", "Blanco", Some("  \n\t ")), 1).is_err());
+        assert!(song(&capo("n", "Nada", None), 1).is_err());
+        assert!(song(&capo("w", "Blanco", Some("  \n\t ")), 1).is_err());
     }
 
     #[test]
     fn blank_title_is_an_error() {
-        assert!(song_from_capo(&capo("t", "   ", Some(BODY)), 1).is_err());
+        assert!(song(&capo("t", "   ", Some(BODY)), 1).is_err());
     }
 
     #[test]
     fn invalid_bpm_is_dropped_not_fatal() {
         let mut c = capo("b", "Bpm", Some(BODY));
         c.bpm = Some(-5);
-        assert_eq!(song_from_capo(&c, 1).unwrap().bpm, None);
+        assert_eq!(song(&c, 1).unwrap().bpm, None);
         c.bpm = Some(1_000_000);
-        assert_eq!(song_from_capo(&c, 1).unwrap().bpm, None);
+        assert_eq!(song(&c, 1).unwrap().bpm, None);
     }
 
     #[test]
     fn strips_a_leading_bom() {
-        let s = song_from_capo(&capo("bom", "Bom", Some("\u{feff}[G]hola")), 1).unwrap();
+        let s = song(&capo("bom", "Bom", Some("\u{feff}[G]hola")), 1).unwrap();
         assert!(!s.sections[0].lyrics.starts_with('\u{feff}'));
     }
 }

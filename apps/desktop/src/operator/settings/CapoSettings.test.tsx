@@ -10,6 +10,7 @@ const report = (o: Partial<CapoSyncReport> = {}): CapoSyncReport => ({
   updated: 2,
   skipped: 1,
   failed: [],
+  warnings: [],
   ...o,
 });
 
@@ -93,6 +94,15 @@ describe("CapoSettings", () => {
     await user.click(await screen.findByRole("button", { name: "Sincronizar ahora" }));
     expect(await screen.findByText(/Canción rota/)).toBeInTheDocument();
     expect(screen.getByText(/sin secciones/)).toBeInTheDocument();
+  });
+
+  it("lists import warnings per song", async () => {
+    const user = userEvent.setup();
+    const { sync } = setup({ url: "https://c.example", connected: true, lastSync: null });
+    sync.mockResolvedValue(report({ warnings: [["Canción A", "repetición sin definir"]] }));
+    await user.click(await screen.findByRole("button", { name: "Sincronizar ahora" }));
+    expect(await screen.findByText("Avisos (1)")).toBeInTheDocument();
+    expect(screen.getByText(/repetición sin definir/)).toBeInTheDocument();
   });
 
   it.each([

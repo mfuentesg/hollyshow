@@ -34,10 +34,12 @@ This is plan 1 of 3. Plan 2: playback contract and following in HollyShow. Plan 
 ### Task 1: Section directives and attribute values
 
 **Files:**
+
 - Modify: `crates/songs/src/chordpro.rs`, `crates/songs/src/common.rs`
 - Test: the `tests` module in `chordpro.rs`
 
 **Interfaces:**
+
 - Produces, in `common.rs`:
   `pub(crate) struct SectionValue { pub name: String, pub count: u32, pub label: Option<String>, pub transpose: i32, pub inline: bool }`
   and `pub(crate) fn parse_section_value(raw: &str) -> SectionValue` (count defaults to 1).
@@ -85,10 +87,12 @@ fn unterminated_and_unknown_directives_keep_the_text() {
 ### Task 2: `repeat`, `extend` and import warnings
 
 **Files:**
+
 - Modify: `crates/songs/src/chordpro.rs`
 - Test: same module
 
 **Interfaces:**
+
 - Consumes: `parse_section_value`, `SectionValue`.
 - Produces: `ChordProImporter::import_with_warnings(&self, input: &str) -> Result<(Vec<Song>, Vec<String>), ImportError>`; `import` calls it and drops the warnings. Warning text: `"repeticion de una seccion desconocida: {name}"`.
 
@@ -137,10 +141,12 @@ fn extend_is_the_base_followed_by_the_body() {
 ### Task 3: `inline`, volta, box and label chips
 
 **Files:**
+
 - Modify: `crates/songs/src/chordpro.rs`
 - Test: same module
 
 **Interfaces:**
+
 - Consumes: Task 2's steps and name map.
 
 - [ ] **Step 1: Write failing tests**
@@ -175,17 +181,19 @@ fn a_label_chip_comment_is_a_heading() {
 ```
 
 - [ ] **Step 2:** run — FAIL.
-- [ ] **Step 3:** Track an optional pass per line from the leading digits of the volta label. With numbered passes, play the section `max(count, highest pass)` times (cap 16), pass *i* keeping unnumbered lines plus pass *i*; identical variants share one section. For `inline`, keep tokens accepted by `chords::is_chord`, each in `[]`, joined by a space. Ignore `sbox ebox start_of_box end_of_box`; `sovt eovt start_of_volta end_of_volta` only set the pass (check these before the generic `start_of_`/`end_of_` branches).
+- [ ] **Step 3:** Track an optional pass per line from the leading digits of the volta label. With numbered passes, play the section `max(count, highest pass)` times (cap 16), pass _i_ keeping unnumbered lines plus pass _i_; identical variants share one section. For `inline`, keep tokens accepted by `chords::is_chord`, each in `[]`, joined by a space. Ignore `sbox ebox start_of_box end_of_box`; `sovt eovt start_of_volta end_of_volta` only set the pass (check these before the generic `start_of_`/`end_of_` branches).
 - [ ] **Step 4:** `cargo test -p hollyshow-songs` — PASS.
 - [ ] **Step 5:** commit `feat(songs): handle inline, volta, box and label chips`.
 
 ### Task 4: Surface warnings and force one full re-sync
 
 **Files:**
+
 - Modify: `crates/songs/src/capo.rs`, `apps/desktop/src-tauri/src/capo.rs`, `apps/desktop/src/api/host.ts`, `apps/desktop/src/api/demo/backend.ts`, `apps/desktop/src/operator/settings/CapoSettings.tsx`
 - Test: the `tests` modules of both `capo.rs` files
 
 **Interfaces:**
+
 - Consumes: `import_with_warnings`.
 - Produces: `song_from_capo(..) -> Result<(Song, Vec<String>), ImportError>`; `CapoSyncReport.warnings: Vec<(String, String)>` (title, message); constants `KEY_IMPORTER = "capo.importer_version"`, `IMPORTER_VERSION = "2"`.
 
@@ -211,6 +219,7 @@ Also a `run_sync` test, set up like the existing ones: with `capo.last_sync` sto
 ### Task 5: Windows verification
 
 **Files:**
+
 - Modify: `.github/workflows/ci.yml`, `crates/songs/src/chordpro.rs` (test), `docs/USER_GUIDE.md`, `docs/ARCHITECTURE.md`
 
 - [ ] **Step 1: Add the CRLF test**
