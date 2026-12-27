@@ -779,4 +779,15 @@ That [G]saved a [D]wretch like [G]me
         let s = &import("{c: VERSE 2, label}\nx\n")[0];
         assert_eq!(s.sections[0].label, "Verso 2");
     }
+
+    #[test]
+    fn crlf_input_imports_like_lf() {
+        let lf = "{soc: Coro, 2}\nuno\n{eoc}\n{repeat: Coro}\n";
+        let (a, b) = (
+            import(lf).remove(0),
+            import(&lf.replace('\n', "\r\n")).remove(0),
+        );
+        assert_eq!(a.sections, b.sections);
+        assert_eq!(a.arrangements, b.arrangements);
+    }
 }

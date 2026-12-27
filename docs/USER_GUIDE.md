@@ -59,6 +59,23 @@ Si usas Capo para mantener tu repertorio, HollyShow puede traer esas canciones a
 
 - Las canciones **publicadas** que el dueño del token puede ver en Capo: las suyas y las de sus equipos. Las canciones en borrador o archivadas se omiten.
 - Cada canción llega con su letra y acordes y con la etiqueta `capo`.
+- Las secciones se leen como en Capo:
+
+| En Capo                                      | En HollyShow                                                  |
+| -------------------------------------------- | ------------------------------------------------------------- |
+| `soi`, `soo`, `sopc`                         | Intro, Final, Pre-coro                                        |
+| `{soc: Coro, 3}`                             | La sección se repite 3 veces (máximo 16)                      |
+| `label: X` en una sección                    | Nombre que se muestra                                         |
+| `transpose: N`                               | Transpone los acordes de esa sección                          |
+| `{repeat: Coro, 2}`                          | Vuelve a tocar la sección, aunque esté definida más abajo     |
+| `start_of_extend: Intro`                     | Sección nueva: la base seguida de lo añadido                  |
+| `inline` en intro, final o interludio        | Se guardan solo los acordes; las indicaciones no se proyectan |
+| `sovt: 1st time`, `2nd time`                 | Cada pasada muestra sus propias líneas                        |
+| `sbox`                                       | Se conserva el texto sin separar la sección                   |
+| `forte`, `piano`, `skip` y demás indicadores | No se muestran                                                |
+
+- Si una canción repite una sección que no existe, se importa igual y aparece en «Avisos».
+- Tras una actualización que cambie esta lectura, la siguiente sincronización vuelve a traer todas las canciones.
 - **Capo manda:** si editas en HollyShow una canción que vino de Capo, la próxima vez que cambie en Capo se sobrescribirá. Haz tus cambios en Capo para que no se pierdan.
 - **Nunca se borra nada** en HollyShow: si archivas o eliminas una canción en Capo, o sales de un equipo, la copia local se queda (solo deja de actualizarse).
 

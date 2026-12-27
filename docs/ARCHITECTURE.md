@@ -318,10 +318,14 @@ la red y el almacenamiento viven en el shell, no en `crates/app`, porque ahí ya
 - **Flujo.** `GET <url>/api/v1/songs` con `Authorization: Bearer <token>`, paginado (200 por página, máx. 500) con cursor
   y `updated_since` (la `server_time` de la primera página de la última sincronización correcta; `capo_connect` hace una sincronización completa, sin `updated_since`). `fetch_all` pide todas las páginas;
   `store_songs` guarda solo las canciones con estado `published`. El id local es `capo:<uuid de Capo>` y toda canción lleva la etiqueta `capo`.
+- **Directivas.** `ChordProImporter` sigue a Capo (`song-pipeline.ts`): valores `Nombre[, N][, banderas][, label:][, transpose:]`,
+  `repeat` y `start_of_extend` resueltos al terminar la canción (admiten referencias hacia adelante), voltas por número de pasada e
+  `inline` solo en intro, final e interludio. Lo no resuelto vuelve como aviso (`import_with_warnings`). `capo.importer_version`
+  fuerza una sincronización completa cuando cambia `IMPORTER_VERSION`.
 - **Escritura.** Capo gana: la canción local se sobrescribe en cada cambio recibido. **Nunca se borra nada** local.
   Las escrituras pasan por `AppService::write_library_if`, así que el modo culto las rechaza con `locked` (sin tocar `capo.last_sync`)
   y se llama a `library_changed`.
-- **Ajustes de la máquina.** `capo.url`, `capo.token` y `capo.last_sync` son volátiles (`is_volatile`): la exportación, la
+- **Ajustes de la máquina.** `capo.url`, `capo.token`, `capo.last_sync` y `capo.importer_version` son volátiles (`is_volatile`): la exportación, la
   importación y el borrado de la copia de la biblioteca nunca los tocan. El token no se devuelve al webview
   (`capo_get_config` solo informa si hay conexión) y se guarda en la tabla `settings` en texto plano (no hay llavero del SO). Ojo: las copias de seguridad de la BD (`VACUUM INTO`: diaria e instantáneas horarias en `<datos>/backups`) copian
   toda la base, `settings` incluida, así que **el token sí está en esas copias**; `is_volatile` solo lo excluye de exportar, importar y reemplazar la biblioteca.
