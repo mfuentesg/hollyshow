@@ -101,6 +101,8 @@ pub fn run() {
             host::get_pairing,
             host::get_tracks_pairing,
             host::get_phone_pairing,
+            host::list_pairing_requests,
+            host::answer_pairing_request,
             host::regenerate_pin,
             host::set_remote_enabled,
             host::set_pairing_role,

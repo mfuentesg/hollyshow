@@ -132,3 +132,9 @@ HollyShow puede mover la letra sola cuando Holly Tracks cambia de canción o de 
 
 1. In HollyShow, press **Connect phone**. The code gives that phone full control of what is projected.
 2. In Holly Tracks on the phone, open **Remote control**, choose **Show** and scan the code.
+
+A phone can also find this computer on the network without a code. When it asks to connect,
+HollyShow shows a card in the corner with the name of the phone and a four-digit number.
+Press **Allow** only if the phone shows the same number: it then has full control of what is
+projected. The request disappears after a minute, and nothing is asked while HTTPS is on
+(use the QR code then).

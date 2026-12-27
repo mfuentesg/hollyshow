@@ -7,8 +7,8 @@ use crate::state::now_ms;
 use hollyshow_app::AppService;
 use hollyshow_core::Role;
 use hollyshow_server::{
-    clamp_pairing_ttl, App, PairingOffer, RunningServer, Server, ServerConfig, TlsConfig,
-    DEFAULT_PAIRING_TTL, DEFAULT_PORT,
+    clamp_pairing_ttl, App, PairingOffer, PairingRequest, RunningServer, Server, ServerConfig,
+    TlsConfig, DEFAULT_PAIRING_TTL, DEFAULT_PORT,
 };
 use hollyshow_storage_api::SettingsRepo;
 use serde::Serialize;
@@ -323,6 +323,19 @@ impl Remote {
             info.qr_url.push_str("&app=tracks");
         }
         Ok(info)
+    }
+
+    /// Phones waiting to be let in.
+    pub fn pairing_requests(&self) -> Vec<PairingRequest> {
+        self.server().pairing_requests()
+    }
+
+    pub fn answer_pairing_request(&self, id: &str, allow: bool) -> bool {
+        if allow {
+            self.server().approve_pairing(id)
+        } else {
+            self.server().deny_pairing(id)
+        }
     }
 
     /// The QR that pairs a phone as operator, without changing the role on the settings screen.

@@ -34,6 +34,7 @@ import type {
   PairingInfo,
   RemoteDevice,
   SongImportFile,
+  PairingRequest,
 } from "../host";
 import {
   sampleBibleCatalog,
@@ -45,6 +46,7 @@ import {
 } from "./sample";
 
 export interface DemoSeed {
+  pairingRequests?: PairingRequest[];
   songs?: Song[];
   playlists?: Playlist[];
   themes?: Theme[];
@@ -84,6 +86,7 @@ function inPassage(v: Verse, p: Passage): boolean {
  * stays the source of truth in the real app.
  */
 export function createDemoBackend(seed: DemoSeed = {}): DemoBackend {
+  let pairingRequests = seed.pairingRequests ?? [];
   const now = seed.now ?? (() => Date.now());
   const songs = new Map((seed.songs ?? sampleSongs()).map((s) => [s.id, s]));
   const playlists = new Map((seed.playlists ?? samplePlaylists()).map((p) => [p.id, p]));
@@ -742,6 +745,12 @@ export function createDemoBackend(seed: DemoSeed = {}): DemoBackend {
     async getTracksPairing() {
       const qrUrl = pairing.enabled ? `${pairing.url}/?pair=demo-tracks&app=tracks` : "";
       return { ...pairing, qrUrl };
+    },
+    async listPairingRequests() {
+      return [...pairingRequests];
+    },
+    async answerPairingRequest(id) {
+      pairingRequests = pairingRequests.filter((r) => r.id !== id);
     },
     async regeneratePin() {
       pinCounter += 1;

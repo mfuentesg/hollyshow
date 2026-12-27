@@ -5,6 +5,7 @@ use crate::connections::{ConnectionInfo, Counts};
 use crate::devices::PairedDevice;
 use crate::net::{self, Peer};
 use crate::pairing::{Credential, PairError};
+use crate::requests::{RequestError, Status};
 use crate::shared::Shared;
 use crate::util::{is_private_ip, sanitize_name};
 use crate::{assets, mdns, ws};
@@ -20,7 +21,7 @@ use serde::{Deserialize, Serialize};
 use std::net::SocketAddr;
 use std::sync::atomic::Ordering;
 use std::sync::Arc;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 /// How long an anonymous client stays barred after the operator kicks it.
 const KICK_BAN: Duration = Duration::from_secs(5 * 60);
@@ -28,6 +29,11 @@ const KICK_BAN: Duration = Duration::from_secs(5 * 60);
 pub fn routes(shared: Arc<Shared>) -> Router {
     let api = Router::new()
         .route("/pair", post(pair))
+        .route("/pair/request", post(request_pairing))
+        .route(
+            "/pair/request/{id}",
+            get(poll_pairing).delete(cancel_pairing),
+        )
         .route("/pairing", post(create_offer))
         .route("/devices", get(devices))
         .route("/devices/{id}", delete(revoke_device))
@@ -246,6 +252,112 @@ async fn pair(
         )
     })??;
     Ok(Json(out))
+}
+
+// ---- pairing by approval ----------------------------------------------------------------------
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct AskRequest {
+    #[serde(default)]
+    device_name: String,
+    /// What the phone wants to do: `tracks` (be followed) or `remote` (control).
+    app: String,
+}
+
+/// A phone that found us on the network asks in; the operator answers on screen.
+async fn request_pairing(
+    State(s): State<Arc<Shared>>,
+    ConnectInfo(Peer(addr)): ConnectInfo<Peer>,
+    Json(req): Json<AskRequest>,
+) -> Result<Json<serde_json::Value>, ApiError> {
+    // Phones do not trust the self-signed certificate: they pair with the QR code instead.
+    if s.scheme() == "https" {
+        return Err(ApiError::new(
+            StatusCode::FORBIDDEN,
+            "forbidden",
+            "escanea el codigo QR",
+        ));
+    }
+    let role = match req.app.as_str() {
+        "tracks" => Role::Source,
+        "remote" => Role::Operator,
+        _ => {
+            return Err(ApiError::new(
+                StatusCode::BAD_REQUEST,
+                "bad_request",
+                "app desconocida",
+            ))
+        }
+    };
+    let asked = s
+        .requests
+        .create(
+            sanitize_name(&req.device_name),
+            role,
+            addr.ip(),
+            Instant::now(),
+        )
+        .map_err(|e| match e {
+            RequestError::Busy => ApiError::new(
+                StatusCode::CONFLICT,
+                "busy",
+                "ya hay una solicitud de este equipo",
+            ),
+            RequestError::Full => ApiError::new(
+                StatusCode::TOO_MANY_REQUESTS,
+                "full",
+                "demasiadas solicitudes en espera",
+            ),
+            RequestError::NoEntropy => PairError::NoEntropy.into(),
+        })?;
+    Ok(Json(serde_json::json!({
+        "requestId": asked.id,
+        "code": asked.code,
+        "expiresIn": crate::requests::REQUEST_TTL.as_secs(),
+    })))
+}
+
+fn unknown_request() -> ApiError {
+    ApiError::new(StatusCode::NOT_FOUND, "not_found", "solicitud desconocida")
+}
+
+/// The phone's poll. The id is the secret: only the phone that asked knows it.
+async fn poll_pairing(
+    State(s): State<Arc<Shared>>,
+    Path(id): Path<String>,
+) -> Result<Json<serde_json::Value>, ApiError> {
+    let status = |name: &str| Ok(Json(serde_json::json!({ "status": name })));
+    match s.requests.poll(&id, Instant::now()) {
+        Status::Pending => status("pending"),
+        Status::Denied => status("denied"),
+        Status::Expired => status("expired"),
+        Status::Unknown => Err(unknown_request()),
+        Status::Approved { device_name, role } => {
+            let s2 = s.clone();
+            let added = tokio::task::spawn_blocking(move || s2.devices.add(&device_name, role))
+                .await
+                .ok()
+                .flatten();
+            let (device, token) = added.ok_or(PairError::NoEntropy)?;
+            Ok(Json(serde_json::json!({
+                "status": "approved",
+                "token": token,
+                "deviceId": device.id,
+                "role": role,
+            })))
+        }
+    }
+}
+
+async fn cancel_pairing(
+    State(s): State<Arc<Shared>>,
+    Path(id): Path<String>,
+) -> Result<Json<serde_json::Value>, ApiError> {
+    if !s.requests.cancel(&id) {
+        return Err(unknown_request());
+    }
+    Ok(Json(serde_json::json!({})))
 }
 
 #[derive(Deserialize)]

@@ -6,6 +6,7 @@ import { useHostEvents } from "../hooks/useHostEvents";
 import { ToastProvider, useToasts } from "../hooks/useToasts";
 import { CommandPalette } from "./CommandPalette";
 import { Footer } from "./Footer";
+import { PairingRequests } from "./PairingRequests";
 import { ReassignOutput } from "./ReassignOutput";
 import { OperatorProvider, useOperator } from "./OperatorContext";
 import { ShortcutsHelp } from "./ShortcutsHelp";
@@ -103,6 +104,7 @@ function Shell() {
         <Outlet />
       </div>
       <Footer />
+      {op.features.remote && <PairingRequests />}
       {op.paletteOpen && (
         <CommandPalette
           onClose={() => op.setPaletteOpen(false)}

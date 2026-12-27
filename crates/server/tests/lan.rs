@@ -988,3 +988,107 @@ async fn follow_status(ws: &mut Ws, id: &str) -> Value {
     .await;
     recv_type(ws, "queryResult").await["result"]["status"].clone()
 }
+
+/// Compares a reply with the file Holly Tracks copies; `UPDATE_FIXTURES=1` rewrites it.
+fn fixture(name: &str, mut body: Value) {
+    for (key, stable) in [
+        ("requestId", "0123456789abcdef0123456789abcdef"),
+        ("code", "4821"),
+        ("token", "session-token"),
+        ("deviceId", "d-000000000000"),
+    ] {
+        // Error bodies use `code` for the error's name.
+        if body.get(key).is_some() && body.get("message").is_none() {
+            body[key] = json!(stable);
+        }
+    }
+    let path = format!(
+        "{}/tests/fixtures/pair/{name}.json",
+        env!("CARGO_MANIFEST_DIR")
+    );
+    let text = serde_json::to_string_pretty(&body).unwrap() + "\n";
+    if std::env::var_os("UPDATE_FIXTURES").is_some() {
+        std::fs::write(&path, &text).unwrap();
+    }
+    assert_eq!(
+        std::fs::read_to_string(&path).unwrap_or_default(),
+        text,
+        "{name}: run with UPDATE_FIXTURES=1 and send it to Holly Tracks"
+    );
+}
+
+async fn ask(h: &Harness, app: &str) -> (u16, Value) {
+    let body = json!({"deviceName": "iPhone", "app": app});
+    http(h.addr, "POST", "/api/pair/request", None, Some(body)).await
+}
+
+async fn poll(h: &Harness, id: &str) -> (u16, Value) {
+    let path = format!("/api/pair/request/{id}");
+    http(h.addr, "GET", &path, None, None).await
+}
+
+#[tokio::test]
+async fn a_phone_asks_to_pair_and_gets_its_token_once_the_operator_allows_it() {
+    let h = start().await;
+    let (status, asked) = ask(&h, "remote").await;
+    assert_eq!(status, 200, "{asked}");
+    fixture("requested", asked.clone());
+    let id = asked["requestId"].as_str().unwrap().to_owned();
+    assert_eq!(id.len(), 32);
+    let shown = h.server.pairing_requests();
+    assert_eq!(shown.len(), 1);
+    assert_eq!(shown[0].device_name, "iPhone");
+    assert_eq!(shown[0].role, Role::Operator);
+    assert_eq!(asked["code"], shown[0].code);
+    assert_eq!(shown[0].code.len(), 4);
+
+    let (_, waiting) = poll(&h, &id).await;
+    fixture("pending", waiting);
+    assert!(h.server.approve_pairing(&id));
+    assert!(h.server.pairing_requests().is_empty());
+    let (status, approved) = poll(&h, &id).await;
+    assert_eq!(status, 200);
+    fixture("approved", approved.clone());
+    let token = approved["token"].as_str().unwrap();
+    join(&h, "operator", Some(token)).await;
+    // The token is handed out once.
+    assert_eq!(poll(&h, &id).await.0, 404);
+}
+
+#[tokio::test]
+async fn a_player_is_only_listened_to() {
+    let h = start().await;
+    let (_, asked) = ask(&h, "tracks").await;
+    assert_eq!(h.server.pairing_requests()[0].role, Role::Source);
+    h.server
+        .approve_pairing(asked["requestId"].as_str().unwrap());
+    let (_, approved) = poll(&h, asked["requestId"].as_str().unwrap()).await;
+    assert_eq!(approved["role"], "source");
+    assert_eq!(ask(&h, "admin").await.0, 400);
+}
+
+#[tokio::test]
+async fn a_refused_or_cancelled_request_gives_nothing() {
+    let h = start().await;
+    let (_, asked) = ask(&h, "remote").await;
+    let id = asked["requestId"].as_str().unwrap();
+    // One at a time from each address.
+    let (status, busy) = ask(&h, "remote").await;
+    assert_eq!(status, 409, "{busy}");
+    fixture("busy", busy);
+    assert!(h.server.deny_pairing(id));
+    let (_, denied) = poll(&h, id).await;
+    fixture("denied", denied);
+    assert!(!h.server.approve_pairing(id), "a refusal is final");
+
+    let h = start().await;
+    let (_, asked) = ask(&h, "remote").await;
+    let id = asked["requestId"].as_str().unwrap();
+    let path = format!("/api/pair/request/{id}");
+    assert_eq!(http(h.addr, "DELETE", &path, None, None).await.0, 200);
+    assert!(h.server.pairing_requests().is_empty());
+    let (status, gone) = poll(&h, id).await;
+    assert_eq!(status, 404);
+    fixture("unknown", gone);
+    assert_eq!(ask(&h, "remote").await.0, 200);
+}

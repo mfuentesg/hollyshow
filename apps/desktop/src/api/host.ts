@@ -34,6 +34,14 @@ export interface RemoteDevice {
   connected: boolean;
 }
 
+export interface PairingRequest {
+  id: string;
+  deviceName: string;
+  role: "operator" | "source";
+  /** The number the phone also shows. */
+  code: string;
+}
+
 export interface PairingInfo {
   enabled: boolean;
   /** LAN URL phones open, e.g. `http://hollyshow.local:7420`. */
@@ -215,6 +223,9 @@ export interface HostApi {
   getTracksPairing(): Promise<PairingInfo>;
   /** The code "Connect phone" shows: always an `operator` pairing. */
   getPhonePairing(): Promise<PairingInfo>;
+  /** Phones that found this computer on the network and are waiting to be let in. */
+  listPairingRequests(): Promise<PairingRequest[]>;
+  answerPairingRequest(id: string, allow: boolean): Promise<void>;
   regeneratePin(): Promise<PairingInfo>;
   /** Role the next PINs grant; invalidates the current PIN. */
   setPairingRole(role: PairingRole): Promise<PairingInfo>;
@@ -271,6 +282,8 @@ export const HOST_COMMANDS = {
   getPairing: "get_pairing",
   getTracksPairing: "get_tracks_pairing",
   getPhonePairing: "get_phone_pairing",
+  listPairingRequests: "list_pairing_requests",
+  answerPairingRequest: "answer_pairing_request",
   regeneratePin: "regenerate_pin",
   setPairingRole: "set_pairing_role",
   setRemoteEnabled: "set_remote_enabled",

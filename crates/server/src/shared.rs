@@ -5,6 +5,7 @@ use crate::connections::{Connections, Limits};
 use crate::devices::DeviceStore;
 use crate::pairing::Pairing;
 use crate::ratelimit::IpLimiter;
+use crate::requests::PairingRequests;
 use crate::tls::TlsIdentity;
 use hollyshow_app::AppService;
 use std::sync::atomic::{AtomicBool, AtomicU16};
@@ -16,6 +17,8 @@ pub struct Shared {
     pub config: ServerConfig,
     pub pairing: Pairing,
     pub devices: DeviceStore,
+    /// Phones asking to pair, waiting for the operator.
+    pub requests: PairingRequests,
     pub conns: Arc<Connections>,
     pub http_limiter: IpLimiter,
     pub hello_limiter: IpLimiter,
@@ -37,6 +40,7 @@ impl Shared {
         let settings = service.repos().settings.clone();
         let (shutdown, _) = watch::channel(false);
         Arc::new(Self {
+            requests: PairingRequests::default(),
             pairing: Pairing::new(
                 config.pairing_ttl,
                 config.max_failures_per_ip,

@@ -60,6 +60,14 @@
     "qrLabel": "Código para el celular",
     "https": "Holly Tracks no usa HTTPS: desactiva HTTPS en Ajustes › Control remoto para conectar el celular."
   },
+  "pairingRequest": {
+    "title": "Un equipo quiere conectarse",
+    "operator": "«{{name}}» pide controlar HollyShow. Si lo permites tendrá control total de lo que se proyecta.",
+    "source": "«{{name}}» pide avisar a HollyShow de lo que reproduce Holly Tracks.",
+    "check": "Permítelo solo si el equipo muestra este número:",
+    "allow": "Permitir",
+    "deny": "Rechazar"
+  },
   "footer": {
     "output": "Salida {{fps}} fps · {{dropped}} perdidos",
     "noHealth": "Salida: sin datos",

@@ -21,6 +21,8 @@
     "allow-get-pairing",
     "allow-get-tracks-pairing",
     "allow-get-phone-pairing",
+    "allow-list-pairing-requests",
+    "allow-answer-pairing-request",
     "allow-regenerate-pin",
     "allow-set-remote-enabled",
     "allow-set-pairing-role",

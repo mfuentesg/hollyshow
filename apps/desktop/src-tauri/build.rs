@@ -27,6 +27,8 @@ const COMMANDS: &[&str] = &[
     "get_pairing",
     "get_tracks_pairing",
     "get_phone_pairing",
+    "list_pairing_requests",
+    "answer_pairing_request",
     "regenerate_pin",
     "set_remote_enabled",
     "set_pairing_role",

@@ -60,6 +60,14 @@
     "qrLabel": "Code for the phone",
     "https": "Holly Tracks cannot use HTTPS: turn HTTPS off in Settings › Remote control to connect the phone."
   },
+  "pairingRequest": {
+    "title": "A device wants to connect",
+    "operator": "“{{name}}” is asking to control HollyShow. If you allow it, it gets full control of what is projected.",
+    "source": "“{{name}}” is asking to tell HollyShow what Holly Tracks is playing.",
+    "check": "Allow it only if the device shows this number:",
+    "allow": "Allow",
+    "deny": "Refuse"
+  },
   "footer": {
     "output": "Output {{fps}} fps · {{dropped}} dropped",
     "noHealth": "Output: no data",

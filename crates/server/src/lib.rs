@@ -68,6 +68,7 @@ mod mdns;
 mod net;
 mod pairing;
 mod ratelimit;
+mod requests;
 mod serve;
 mod shared;
 mod tls;
@@ -83,6 +84,7 @@ pub use devices::PairedDevice;
 pub use http::{Diagnostics, PairingOffer};
 pub use net::{local_interfaces, Interface, Peer};
 pub use pairing::PairError;
+pub use requests::PairingRequest;
 
 use axum::Router;
 use hollyshow_app::AppService;
@@ -173,6 +175,25 @@ impl Server {
         self.shared.pairing.set_ttl(clamp_pairing_ttl(minutes));
     }
 
+    /// Phones waiting for the operator to allow or refuse them.
+    pub fn pairing_requests(&self) -> Vec<PairingRequest> {
+        self.shared.requests.pending(std::time::Instant::now())
+    }
+
+    /// Lets a waiting phone in. `false` if it gave up or its minute ran out.
+    pub fn approve_pairing(&self, id: &str) -> bool {
+        self.shared
+            .requests
+            .answer(id, true, std::time::Instant::now())
+    }
+
+    /// Refuses a waiting phone.
+    pub fn deny_pairing(&self, id: &str) -> bool {
+        self.shared
+            .requests
+            .answer(id, false, std::time::Instant::now())
+    }
+
     /// Whether the offer with this QR token can still be used (not spent, not expired).
     pub fn offer_is_live(&self, token: &str) -> bool {
         self.shared.pairing.is_live(token)
@@ -187,6 +208,7 @@ impl Server {
     /// Invalidates every open PIN / QR.
     pub fn cancel_pairing(&self) {
         self.shared.pairing.clear_offers();
+        self.shared.requests.clear();
     }
 
     /// Paired devices with whether each is connected right now.

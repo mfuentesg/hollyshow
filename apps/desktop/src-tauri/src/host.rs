@@ -8,6 +8,7 @@
 use crate::remote::{PairingInfo, RemoteDevice, ROLE_KEY};
 use crate::state::{blocking, now_ms, AppState, StartupInfo};
 use hollyshow_core::{LibraryScope, Playlist, PlaylistId, Song, SongId, Theme, ThemeId, WireError};
+use hollyshow_server::PairingRequest;
 use hollyshow_songs::{
     ChordProImporter, ImportError, OpenLyricsImporter, OpenSongImporter, SongImporter, TextImporter,
 };
@@ -290,6 +291,17 @@ pub fn get_tracks_pairing(state: State<'_, AppState>) -> Result<PairingInfo, Wir
 #[tauri::command(async)]
 pub fn get_phone_pairing(state: State<'_, AppState>) -> Result<PairingInfo, WireError> {
     state.remote.phone_pairing().map_err(|e| err("remote", e))
+}
+
+#[tauri::command]
+pub fn list_pairing_requests(state: State<'_, AppState>) -> Vec<PairingRequest> {
+    state.remote.pairing_requests()
+}
+
+/// A request that ran out while the operator was reading it is not an error: the dialog just goes.
+#[tauri::command]
+pub fn answer_pairing_request(state: State<'_, AppState>, id: String, allow: bool) {
+    state.remote.answer_pairing_request(&id, allow);
 }
 
 #[tauri::command(async)]
