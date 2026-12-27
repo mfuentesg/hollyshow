@@ -15,6 +15,13 @@ HollyShow proyecta letras, versículos y medios durante el culto, y se controla 
 3. Crea o importa canciones y elige las versiones de la Biblia (se incluyen textos de dominio público; las traducciones con derechos de autor debes importarlas con tu licencia).
 4. Arma el orden del culto, o parte de una plantilla de servicio.
 
+**La pantalla del operador**
+
+- **Izquierda, el orden del culto:** el nombre del culto y si está guardado, «Plantillas» y «Agregar», y cada momento con su hora. Abajo están la hora de inicio, el total y la hora de término.
+- **Centro, las diapositivas:** la que está en pantalla va en rojo («EN VIVO») y la siguiente en azul («PREVIEW»).
+- **Derecha, lo que se proyecta:** En vivo arriba, con Negro, Limpiar y Logo; luego Anterior y Siguiente; luego Preview con su botón «Preview → En vivo». Debajo están el mensaje al escenario y los cronómetros: pulsa «Agregar» para crear uno.
+- **Arriba a la derecha:** las salidas, el botón **Remoto** y **Modo culto**, que se pone ámbar mientras está activo.
+
 ## 3. Conectar el proyector
 
 1. Conecta el proyector o pantalla por HDMI y configúralo como pantalla extendida (no duplicada) en el sistema.

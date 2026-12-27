@@ -12,7 +12,12 @@ y del tema de Holly Mixer. Los mockups de abajo muestran la estructura de las pa
 - **Tipografía**: Barlow para el texto y Barlow Condensed, con cifras de ancho fijo, para horas, claves y PIN. Geist Mono queda solo donde las letras deben alinearse (letra con acordes, huella).
 - **Secciones** con los tonos de Holly Tracks: verso violeta, precoro lila, coro rosa, puente cian, resto gris.
 - **Control remoto**: botón siempre visible en la barra superior, con estado, que abre un panel (`operator/remote`). Ajustes > Control remoto muestra lo esencial y pliega lo avanzado.
-- La salida al proyector, los temas y la pantalla de escenario no cambian: `Stage.tsx` fija sus propios valores.
+- **Operador**: En vivo es lo primero del panel derecho y lleva pegados Negro, Limpiar y Logo; debajo, Anterior y Siguiente; después Preview, junto a su botón «Preview → En vivo». Mensaje y cronómetros van al final y ocupan lo mínimo mientras no se usan.
+- **Diapositivas**: cada una tiene un pie con la clave de la sección en su color, su nombre y su número. En vivo y preview pintan el pie entero y lo dicen con texto, no solo con color. El celular usa el mismo criterio en su lista.
+- **Orden del culto**: arriba, el nombre del culto y si está guardado; cada fila lleva hora, icono del tipo y título; abajo, inicio, total y término.
+- **Páginas** (Canciones, Temas, Ajustes): tarjetas con un título cada una, acciones en una barra fija y vista previa siempre a la vista. Ajustes usa una columna de 720 px.
+- **Pantalla vacía**: un monitor sin contenido no se pinta de rojo ni de azul.
+- La salida al proyector y los temas no cambian. `Stage.tsx` fija sus propios valores, que son los de «Console»; el tamaño de la letra y los acordes no cambia.
 
 ## Mockups anteriores
 
