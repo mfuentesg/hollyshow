@@ -289,6 +289,13 @@ pub async fn run(shared: Arc<Shared>, ip: IpAddr, mut socket: WebSocket) {
         &mut shutdown,
     )
     .await;
+    if role == Role::Source
+        && !device_id
+            .as_deref()
+            .is_some_and(|d| shared.conns.is_connected(d))
+    {
+        service.playback_disconnected(&session);
+    }
     release_session(&shared, &session, device_id);
 }
 
@@ -475,7 +482,13 @@ async fn handle(service: &Arc<AppService>, ctx: &ClientCtx, msg: ClientMsg) -> V
         ClientMsg::Query { id, query } => vec![run_query(service, ctx, id, query).await],
         ClientMsg::Resync => vec![service.snapshot_msg(ctx.role)],
         ClientMsg::Ping { t } => vec![ServerMsg::Pong { t }],
-        ClientMsg::Playback { .. } | ClientMsg::Hello { .. } | ClientMsg::Unknown => Vec::new(),
+        ClientMsg::Playback { playback } => {
+            // Reads the library from SQLite: keep it off the async workers.
+            let (svc, c) = (service.clone(), ctx.clone());
+            let _ = tokio::task::spawn_blocking(move || svc.playback(&c, playback)).await;
+            Vec::new()
+        }
+        ClientMsg::Hello { .. } | ClientMsg::Unknown => Vec::new(),
     }
 }
 

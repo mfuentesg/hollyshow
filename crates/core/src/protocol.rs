@@ -175,8 +175,12 @@ pub enum QueryRequest {
         limit: u32,
     },
     ListThemes,
-    /// What is being followed, for the follow screen.
-    GetFollow,
+    /// What is being followed, for the follow screen. `song_id` asks for section suggestions
+    /// against a song the operator picked.
+    GetFollow {
+        #[serde(default)]
+        song_id: Option<SongId>,
+    },
     /// A query from a newer protocol revision; answered with `unsupported`.
     #[serde(other)]
     Unknown,
@@ -427,7 +431,7 @@ mod tests {
         assert!(!Role::Source.can_dispatch(&Command::SetFollow {
             state: crate::follow::FollowState::Following
         }));
-        assert!(!Role::Source.can_query(&QueryRequest::GetFollow));
+        assert!(!Role::Source.can_query(&QueryRequest::GetFollow { song_id: None }));
         assert!(!Role::Source.sees_preview());
         assert!(!Role::Source.sees_operations());
         assert!(!Role::Source.sees_full_show());

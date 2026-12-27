@@ -947,3 +947,44 @@ async fn a_command_from_a_previous_boot_is_refused_and_asks_for_a_resync() {
     assert_eq!(cur(&h), v);
     h.running.shutdown().await;
 }
+
+#[tokio::test]
+async fn a_paired_source_reports_playback_and_its_drop_is_noticed() {
+    let h = start().await;
+    let token = pair(&h, Role::Source, "Holly Tracks").await;
+    let (mut source, _) = join(&h, "source", Some(&token)).await;
+    let operator = pair(&h, Role::Operator, "Operador").await;
+    let (mut op, _) = join(&h, "operator", Some(&operator)).await;
+    let playback: Value =
+        serde_json::from_str(include_str!("../../core/tests/fixtures/playback.json")).unwrap();
+    send(
+        &mut source,
+        json!({"type": "playback", "playback": playback}),
+    )
+    .await;
+    // Answered in order, so the playback before it has been handled.
+    send(&mut source, json!({"type": "ping", "t": 1})).await;
+    recv_type(&mut source, "pong").await;
+
+    let status = follow_status(&mut op, "q1").await;
+    assert_eq!(status["connected"], true);
+    assert_eq!(status["playback"]["title"], "Sublime gracia");
+
+    source.close(None).await.unwrap();
+    for attempt in 0..50 {
+        if follow_status(&mut op, &format!("w{attempt}")).await["connected"] == false {
+            return;
+        }
+        tokio::time::sleep(Duration::from_millis(20)).await;
+    }
+    panic!("the dropped player still shows as connected");
+}
+
+async fn follow_status(ws: &mut Ws, id: &str) -> Value {
+    send(
+        ws,
+        json!({"type": "query", "id": id, "query": {"kind": "getFollow", "songId": null}}),
+    )
+    .await;
+    recv_type(ws, "queryResult").await["result"]["status"].clone()
+}

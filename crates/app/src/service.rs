@@ -6,6 +6,7 @@ use crate::session::RoleFeed;
 use crate::show::build_show;
 use crate::usage::{local_day, now_ms, UsageDedupe, UsageLogger, REPEAT_WINDOW_MS};
 use crate::writer::SessionWriter;
+mod follow;
 mod library;
 use hollyshow_bible::{build_bible_slide, VersionText};
 use hollyshow_core::{
@@ -88,6 +89,7 @@ pub struct AppService {
     repos: Repos,
     splitter: Arc<dyn SlideSplitter>,
     host: Mutex<HostState>,
+    follow: Mutex<follow::Follower>,
     writer: SessionWriter,
     usage: UsageLogger,
 }
@@ -116,7 +118,9 @@ impl AppService {
             }
             Err(e) => log::warn!("usage history: {e}"),
         }
+        let follow = follow::Follower::load(repos.settings.as_ref());
         Self {
+            follow: Mutex::new(follow),
             write_gate: Mutex::new(()),
             engine,
             repos,
@@ -179,6 +183,7 @@ impl AppService {
             );
         }
         let session = &ctx.session;
+        let takes_over = follow::takes_over(&cmd, ctx.role);
         let ack = match cmd {
             Command::ShowBible {
                 passage,
@@ -210,6 +215,14 @@ impl AppService {
                 self.ack_plain(self.set_active_playlist(&playlist))
             }
             Command::RefreshShow => self.ack_plain(self.refresh_show()),
+            Command::SetFollow { state } => {
+                self.set_follow(state);
+                Ack::ok(self.engine.view().version, false)
+            }
+            Command::SaveSongLink { link } => match self.save_song_link(link) {
+                Ok(()) => Ack::ok(self.engine.view().version, false),
+                Err(e) => self.ack_err(&CoreError::Invalid(e), false),
+            },
             Command::ServiceMode { on } => {
                 // Taking the gate means no library write is half-way when the lock engages.
                 let _gate = self.gate();
@@ -226,6 +239,9 @@ impl AppService {
             other => self.ack_from(self.engine.dispatch(session, id, other.into())),
         };
         if ack.ok && !ack.duplicate {
+            if takes_over {
+                self.follow.lock().unwrap_or_else(|p| p.into_inner()).hold();
+            }
             self.note_usage();
             self.persist();
         }
@@ -456,6 +472,13 @@ impl AppService {
         }
         if !ctx.role.can_query(q) {
             return Err(WireError::from(CoreError::Forbidden));
+        }
+        if let QueryRequest::GetFollow { song_id } = q {
+            return contain("follow", || self.follow_status(song_id.as_ref()))
+                .map(|status| QueryResponse::Follow {
+                    status: Box::new(status),
+                })
+                .ok_or_else(|| WireError::from(CoreError::Internal));
         }
         match contain("query", || query::execute(&self.repos, q)) {
             Some(Ok(r)) => Ok(r),
