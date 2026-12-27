@@ -5,8 +5,10 @@
   gap: 12px;
   min-height: 0;
   height: 100%;
-  padding: 16px;
-  background: var(--hs-bg);
+  /* Room for the focus ring, which the scroll area would cut. */
+  margin: -4px;
+  padding: 4px;
+  background: transparent;
   color: var(--hs-text);
   font-family: var(--hs-font-ui);
   overflow: auto;
@@ -17,10 +19,16 @@
   align-items: center;
   gap: 8px 12px;
 }
+/* The dialog around the panel already shows this title: it stays for screen readers. */
 .media-panel__head h2 {
-  margin: 0;
-  font-size: 18px;
-  font-weight: 600;
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.media-panel__head > .hs-btn {
+  margin-left: auto;
 }
 .media-panel__sub {
   flex-basis: 100%;
@@ -32,18 +40,17 @@
   display: inline-flex;
   gap: 4px;
   padding: 3px;
-  background: var(--hs-surface);
-  border: 1px solid var(--hs-border);
-  border-radius: var(--hs-radius-sm);
+  background: var(--hs-well);
+  border-radius: 11px;
 }
 .media-tabs button {
   min-height: 36px;
   padding: 0 14px;
   border: 0;
-  border-radius: 6px;
+  border-radius: 8px;
   background: transparent;
   color: var(--hs-text-secondary);
-  font: 600 13px var(--hs-font-ui);
+  font: 600 14px var(--hs-font-ui);
   cursor: pointer;
 }
 .media-tabs button[aria-pressed="true"] {
@@ -109,9 +116,9 @@
   flex-direction: column;
   gap: 6px;
   padding: 0;
-  border: 1px solid var(--hs-border);
-  border-radius: var(--hs-radius-sm);
-  background: var(--hs-surface);
+  border: 0;
+  border-radius: 14px;
+  background: var(--hs-elevated);
   color: inherit;
   text-align: left;
   cursor: pointer;
@@ -120,7 +127,7 @@
   font: inherit;
 }
 .media-card:hover {
-  border-color: var(--hs-border-strong);
+  background: var(--hs-selected);
 }
 .media-card:focus-visible,
 .media-tabs button:focus-visible {
