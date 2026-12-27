@@ -48,6 +48,8 @@ export function createTauriHost(): HostApi {
     outputMonitors: () => call<Awaited<ReturnType<HostApi["outputMonitors"]>>>("outputMonitors")(),
     operatorMonitor: () => call<number | null>("operatorMonitor")(),
     getPairing: () => call<Awaited<ReturnType<HostApi["getPairing"]>>>("getPairing")(),
+    getTracksPairing: () =>
+      call<Awaited<ReturnType<HostApi["getTracksPairing"]>>>("getTracksPairing")(),
     regeneratePin: () => call<Awaited<ReturnType<HostApi["regeneratePin"]>>>("regeneratePin")(),
     setPairingRole: (role) =>
       call<Awaited<ReturnType<HostApi["setPairingRole"]>>>("setPairingRole")({ role }),

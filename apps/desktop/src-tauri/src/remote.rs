@@ -110,6 +110,8 @@ pub struct Remote {
     server: Mutex<Server>,
     running: Mutex<Option<RunningServer>>,
     offer: Mutex<Option<CachedOffer>>,
+    /// The code Holly Tracks scans, kept apart so it never replaces the one on the settings screen.
+    tracks_offer: Mutex<Option<CachedOffer>>,
 }
 
 fn lock<T>(m: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
@@ -147,6 +149,7 @@ impl Remote {
             server: Mutex::new(server),
             running: Mutex::new(None),
             offer: Mutex::new(None),
+            tracks_offer: Mutex::new(None),
         }
     }
 
@@ -283,6 +286,7 @@ impl Remote {
         let addr = running.local_addr();
         *lock(&self.running) = Some(running);
         *lock(&self.offer) = None;
+        *lock(&self.tracks_offer) = None;
         Ok(addr)
     }
 
@@ -291,6 +295,7 @@ impl Remote {
         let running = lock(&self.running).take();
         self.server().cancel_pairing();
         *lock(&self.offer) = None;
+        *lock(&self.tracks_offer) = None;
         if let Some(r) = running {
             let _ = self.rt().spawn(r.shutdown()).await;
         }
@@ -303,6 +308,24 @@ impl Remote {
     /// The offer to show: the current one while it is still good, otherwise (or when `fresh`) a
     /// new PIN and QR for the configured role.
     pub fn pairing(&self, fresh: bool) -> Result<PairingInfo, String> {
+        self.pairing_for(self.pairing_role(), &self.offer, fresh)
+    }
+
+    /// The QR Holly Tracks scans from its remote panel: always the `source` role.
+    pub fn tracks_pairing(&self) -> Result<PairingInfo, String> {
+        let mut info = self.pairing_for(Role::Source, &self.tracks_offer, false)?;
+        if !info.qr_url.is_empty() {
+            info.qr_url.push_str("&app=tracks");
+        }
+        Ok(info)
+    }
+
+    fn pairing_for(
+        &self,
+        role: Role,
+        cached: &Mutex<Option<CachedOffer>>,
+        fresh: bool,
+    ) -> Result<PairingInfo, String> {
         if !self.is_running() {
             return Ok(PairingInfo {
                 enabled: false,
@@ -317,12 +340,11 @@ impl Remote {
                 ttl_min: self.ttl_minutes(),
             });
         }
-        let role = self.pairing_role();
         let now = now_ms();
         let server = self.server();
         let urls = server.urls();
         let base = urls.first().cloned().unwrap_or_default();
-        let mut cache = lock(&self.offer);
+        let mut cache = lock(cached);
         let reuse = !fresh
             && cache.as_ref().is_some_and(|c| {
                 offer_is_usable(role, c.role, c.expires_ms, now)
@@ -509,6 +531,42 @@ mod tests {
         let next = r.pairing(false).unwrap();
         assert_ne!(next.pin, p.pin, "the spent PIN must not stay on screen");
         assert_eq!(r.devices().len(), 1);
+        r.stop().await;
+    }
+
+    #[tokio::test]
+    async fn the_tracks_code_pairs_a_player_whatever_the_pairing_role() {
+        use tokio::io::{AsyncReadExt, AsyncWriteExt};
+        let r = remote();
+        assert!(!r.tracks_pairing().unwrap().enabled);
+        r.settings.set(ROLE_KEY, "operator").unwrap();
+        let addr = r.start().await.unwrap();
+        let shown = r.pairing(false).unwrap();
+        let p = r.tracks_pairing().unwrap();
+        assert!(p.qr_url.ends_with("&app=tracks"), "{}", p.qr_url);
+        // The same code while it is good, and the code on the settings screen stays valid.
+        assert_eq!(r.tracks_pairing().unwrap().qr_url, p.qr_url);
+        assert_eq!(r.pairing(false).unwrap().pin, shown.pin);
+
+        let token = p.qr_url.split("pair=").nth(1).unwrap();
+        let token = token.split('&').next().unwrap();
+        let body = format!(r#"{{"token":"{token}","deviceName":"iPad"}}"#);
+        let mut s = tokio::net::TcpStream::connect(("127.0.0.1", addr.port()))
+            .await
+            .unwrap();
+        let req = format!(
+            "POST /api/pair HTTP/1.1\r\nHost: x\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
+            body.len()
+        );
+        s.write_all(req.as_bytes()).await.unwrap();
+        let mut out = String::new();
+        s.read_to_string(&mut out).await.unwrap();
+        assert!(out.contains(r#""role":"source""#), "{out}");
+        assert_ne!(
+            r.tracks_pairing().unwrap().qr_url,
+            p.qr_url,
+            "a spent code is replaced"
+        );
         r.stop().await;
     }
 

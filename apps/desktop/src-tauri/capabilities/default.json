@@ -19,6 +19,7 @@
     "allow-save-theme",
     "allow-delete-theme",
     "allow-get-pairing",
+    "allow-get-tracks-pairing",
     "allow-regenerate-pin",
     "allow-set-remote-enabled",
     "allow-set-pairing-role",

@@ -211,6 +211,8 @@ export interface HostApi {
 
   // Remote control.
   getPairing(): Promise<PairingInfo>;
+  /** The code Holly Tracks scans: always a `source` pairing. */
+  getTracksPairing(): Promise<PairingInfo>;
   regeneratePin(): Promise<PairingInfo>;
   /** Role the next PINs grant; invalidates the current PIN. */
   setPairingRole(role: PairingRole): Promise<PairingInfo>;
@@ -265,6 +267,7 @@ export const HOST_COMMANDS = {
   outputMonitors: "output_monitors",
   operatorMonitor: "operator_monitor_index",
   getPairing: "get_pairing",
+  getTracksPairing: "get_tracks_pairing",
   regeneratePin: "regenerate_pin",
   setPairingRole: "set_pairing_role",
   setRemoteEnabled: "set_remote_enabled",

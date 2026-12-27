@@ -43,6 +43,17 @@
       "secondary": "Pantalla secundaria"
     }
   },
+  "connectTracks": {
+    "title": "Conectar Holly Tracks",
+    "scan": "En Holly Tracks, abre el panel de control remoto y toca «Escanear el QR de HollyShow». Escanea este código.",
+    "qrLabel": "Código para Holly Tracks",
+    "connected": "Holly Tracks conectado",
+    "off": "El control remoto está apagado.",
+    "turnOn": "Activar control remoto",
+    "https": "Holly Tracks no usa HTTPS: desactiva HTTPS en Ajustes › Control remoto para conectarlo.",
+    "error": "No se pudo preparar el código.",
+    "close": "Cerrar"
+  },
   "footer": {
     "output": "Salida {{fps}} fps · {{dropped}} perdidos",
     "noHealth": "Salida: sin datos",

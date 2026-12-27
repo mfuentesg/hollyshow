@@ -43,6 +43,17 @@
       "secondary": "Secondary screen"
     }
   },
+  "connectTracks": {
+    "title": "Connect Holly Tracks",
+    "scan": "In Holly Tracks, open the remote control panel and tap “Scan HollyShow's QR”. Scan this code.",
+    "qrLabel": "Code for Holly Tracks",
+    "connected": "Holly Tracks connected",
+    "off": "Remote control is off.",
+    "turnOn": "Turn on remote control",
+    "https": "Holly Tracks cannot use HTTPS: turn HTTPS off in Settings › Remote control to connect it.",
+    "error": "Could not prepare the code.",
+    "close": "Close"
+  },
   "footer": {
     "output": "Output {{fps}} fps · {{dropped}} dropped",
     "noHealth": "Output: no data",

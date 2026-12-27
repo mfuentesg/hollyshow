@@ -735,6 +735,10 @@ export function createDemoBackend(seed: DemoSeed = {}): DemoBackend {
     async getPairing() {
       return pairing;
     },
+    async getTracksPairing() {
+      const qrUrl = pairing.enabled ? `${pairing.url}/?pair=demo-tracks&app=tracks` : "";
+      return { ...pairing, qrUrl };
+    },
     async regeneratePin() {
       pinCounter += 1;
       pairing = { ...pairing, pin: String(100000 + ((418266 + pinCounter * 7919) % 900000)) };

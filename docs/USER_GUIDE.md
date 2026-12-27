@@ -115,8 +115,8 @@ Si usas Capo para mantener tu repertorio, HollyShow puede traer esas canciones a
 
 HollyShow puede mover la letra sola cuando Holly Tracks cambia de canción o de sección.
 
-1. Enciende el control remoto (Ajustes > Remoto) y elige el rol **Holly Tracks** para el emparejamiento.
-2. En Holly Tracks, abre los ajustes de HollyShow y escribe la dirección y el PIN.
+1. En HollyShow, pulsa **Conectar Holly Tracks** (abajo, en la barra de estado). Si el control remoto está apagado, enciéndelo desde ahí.
+2. En Holly Tracks, abre el panel de control remoto del reproductor, toca **Escanear el QR de HollyShow** y apunta al código. En un Mac, escribe la dirección y el PIN en Ajustes > Control remoto.
 3. En Ajustes > Holly Tracks, con la canción cargada en Holly Tracks, elige la canción de HollyShow, revisa qué letra muestra cada sección y pulsa «Guardar vínculo». La canción debe estar en el servicio activo.
 4. Pulsa «Seguir».
 
