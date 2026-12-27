@@ -25,19 +25,27 @@ HollyShow proyecta letras, versículos y medios durante el culto, y se controla 
 ## 4. Emparejar el celular (control remoto) con QR
 
 1. Conecta el computador y el celular a la **misma red Wi-Fi**.
-2. En HollyShow abre Ajustes > Funciones > «Control remoto y congregación» (apagado por defecto) y luego Remoto > «Emparejar dispositivo» y elige el rol (operador, pastor, músico o congregación).
-3. Escanea el código QR con la cámara del celular: se abre la página del remoto en el navegador. No hay que instalar nada.
-4. Cada PIN y cada QR **sirve una sola vez** (el primer celular que se empareje lo consume, por PIN o por QR) y **caduca a los 2 minutos** (puedes cambiarlo entre 1 y 10 minutos en Ajustes > Remoto > «Validez del PIN y del QR»). La pantalla muestra la cuenta atrás y el botón **«Generar nuevo»**; genera un código para cada dispositivo.
-5. Si un dispositivo falla 5 veces el PIN, queda **bloqueado 5 minutos** (aunque luego acierte). Espera o empareja desde otro celular.
-6. Puedes revocar dispositivos desde la misma pantalla.
+2. En HollyShow pulsa **Remoto**, arriba a la derecha en cualquier pantalla, y enciende **«Permitir el control remoto en este computador»**. Viene apagado: mientras no lo enciendas, HollyShow no abre nada en la red.
+3. Elige qué conectar; el código aparece solo al pulsar el botón:
+   - **Conectar celular**: controla HollyShow desde la app Holly Tracks. En el celular abre «Controlar otro dispositivo» y escanea el código. Da **control total** de lo que se proyecta.
+   - **Conectar Holly Tracks**: la letra sigue lo que toca Holly Tracks (ver «Seguir a Holly Tracks»).
+   - **Otro rol, con PIN** (en Ajustes > Control remoto): pastor, músico, escenario u operador desde el navegador del celular, sin instalar nada. Elige el rol y escanea el QR con la cámara, o abre la dirección que se muestra y escribe el PIN.
+
+El botón **Remoto** muestra el estado: un círculo vacío si está apagado, un punto verde si está encendido, el número de equipos conectados, o ámbar cuando un equipo pide conectarse.
+
+Sobre los códigos:
+
+- Cada PIN y cada QR **sirve una sola vez** (el primer celular que se empareje lo consume, por PIN o por QR) y **caduca a los 2 minutos** (puedes cambiarlo entre 1 y 10 minutos en Ajustes > Control remoto > Opciones avanzadas > «Validez del PIN y del QR»). La pantalla muestra la cuenta atrás y el botón **«Generar nuevo»**; genera un código para cada dispositivo.
+- Si un dispositivo falla 5 veces el PIN, queda **bloqueado 5 minutos** (aunque luego acierte). Espera o empareja desde otro celular.
+- Puedes expulsar un equipo desde el panel **Remoto** o desde Ajustes > Control remoto, donde están todos los emparejados.
 
 ### HTTPS opcional (conexión cifrada)
 
-Por defecto el remoto usa HTTP sin cifrar, adecuado solo para una red Wi-Fi de confianza. En Ajustes > Remoto puedes activar **«Usar HTTPS (certificado autofirmado)»**:
+Por defecto el remoto usa HTTP sin cifrar, adecuado solo para una red Wi-Fi de confianza. En Ajustes > Control remoto > Opciones avanzadas puedes activar **«Usar HTTPS (certificado autofirmado)»**:
 
 - HollyShow genera un certificado propio la primera vez (válido para `hollyshow.local` y las direcciones de tu red) y lo guarda en la carpeta de datos de la aplicación. Si cambian las direcciones del computador (otro Wi-Fi, otra IP), lo regenera solo; en ese caso la huella cambia y el celular volverá a avisar.
 - El HTTP normal se redirige a HTTPS por el mismo puerto: los QR y enlaces antiguos siguen funcionando.
-- **Aviso único en el celular:** como el certificado lo firma HollyShow y no una autoridad pública, el navegador mostrará la primera vez «La conexión no es privada» (Chrome/Android) o «Esta conexión no es privada» (Safari/iPhone). Es normal. Antes de continuar, compara la **huella SHA-256** que muestra HollyShow (en Ajustes > Remoto y junto al QR) con la del certificado en el navegador (candado o «Ver certificado»); si coinciden, pulsa «Configuración avanzada» > «Continuar» (Chrome) o «Mostrar detalles» > «visitar este sitio web» (Safari). No volverá a preguntar mientras el certificado no cambie.
+- **Aviso único en el celular:** como el certificado lo firma HollyShow y no una autoridad pública, el navegador mostrará la primera vez «La conexión no es privada» (Chrome/Android) o «Esta conexión no es privada» (Safari/iPhone). Es normal. Antes de continuar, compara la **huella SHA-256** que muestra HollyShow (en Ajustes > Control remoto, en Opciones avanzadas y junto al QR con PIN) con la del certificado en el navegador (candado o «Ver certificado»); si coinciden, pulsa «Configuración avanzada» > «Continuar» (Chrome) o «Mostrar detalles» > «visitar este sitio web» (Safari). No volverá a preguntar mientras el certificado no cambie.
 - **Por qué conviene:** los navegadores solo permiten ciertas funciones en «contextos seguros» (HTTPS). Con HTTPS el celular puede **mantener la pantalla encendida** mientras sigues el culto (Wake Lock) e **instalar el remoto como aplicación (PWA)** en la pantalla de inicio. Con HTTP esas funciones no están disponibles. Además, el PIN, el token de sesión y el contenido ya no viajan en claro por el Wi-Fi.
 - Si el aviso se repite cada vez, borra el sitio guardado del navegador o vuelve a aceptar el certificado tras comprobar la huella.
 
@@ -91,13 +99,13 @@ Si usas Capo para mantener tu repertorio, HollyShow puede traer esas canciones a
 
 - **Windows:** al primer inicio aparece «Windows Defender Firewall ha bloqueado algunas características». Marca **Redes privadas** y pulsa «Permitir acceso». Si la red de la iglesia está como «Pública», cámbiala a «Privada» o crea la regla en Seguridad de Windows > Firewall.
 - **macOS:** aparece «¿Quieres que la aplicación HollyShow acepte conexiones de red entrantes?». Pulsa **Permitir**. Si lo negaste, ve a Ajustes del Sistema > Red > Firewall > Opciones y permite HollyShow.
-- **Linux:** si usas `ufw`, permite el puerto que muestra Remoto > Diagnóstico (`sudo ufw allow <puerto>/tcp`).
+- **Linux:** si usas `ufw`, permite el puerto que muestra Ajustes > Control remoto > Opciones avanzadas > «Dirección y puerto» (`sudo ufw allow <puerto>/tcp`).
 
 ## 8. Solución de problemas
 
 **El celular no abre la página o se desconecta**
 
-- Verifica que ambos estén en la misma red y subred; abre Remoto > Diagnóstico para ver la dirección y puerto que usa la app.
+- Verifica que ambos estén en la misma red y subred; abre Ajustes > Control remoto > Opciones avanzadas para ver la dirección y puerto que usa la app.
 - **Aislamiento de clientes («Client/AP isolation»):** muchos Wi-Fi de iglesias aíslan los dispositivos entre sí para que no se vean. Síntomas: el celular tiene internet pero no alcanza al computador. Soluciones: desactiva el aislamiento en el router/AP o usa una red/VLAN para producción; conecta el computador por cable al mismo router; o crea un router propio dedicado al audiovisual (lo más fiable); o comparte datos móviles desde el celular del operador al computador como último recurso.
 - Redes de invitados y de empresa suelen bloquear la comunicación entre dispositivos; usa una red privada.
 - Las VPN activas en el computador o el celular pueden desviar el tráfico: desactívalas.
@@ -109,13 +117,13 @@ Si usas Capo para mantener tu repertorio, HollyShow puede traer esas canciones a
 
 **No hay sonido o video:** revisa los códecs soportados por el sistema y que el archivo sea accesible; usa formatos comunes (MP4/H.264, MP3, WebM).
 
-**Reportar un problema:** abre Remoto > Diagnóstico, copia la información y adjúntala al issue en GitHub.
+**Reportar un problema:** abre un issue en GitHub con la versión de HollyShow (Ajustes > Actualizaciones), tu sistema operativo y los pasos para repetirlo.
 
 ## Seguir a Holly Tracks
 
 HollyShow puede mover la letra sola cuando Holly Tracks cambia de canción o de sección.
 
-1. En HollyShow, pulsa **Conectar Holly Tracks** (abajo, en la barra de estado). Si el control remoto está apagado, enciéndelo desde ahí.
+1. En HollyShow, pulsa **Remoto** (arriba a la derecha), enciende el control remoto si está apagado y pulsa **Conectar Holly Tracks**.
 2. En Holly Tracks, abre el panel de control remoto del reproductor, toca **Escanear el QR de HollyShow** y apunta al código. En un Mac, escribe la dirección y el PIN en Ajustes > Control remoto.
 3. En Ajustes > Holly Tracks, con la canción cargada en Holly Tracks, elige la canción de HollyShow, revisa qué letra muestra cada sección y pulsa «Guardar vínculo». La canción debe estar en el servicio activo.
 4. Pulsa «Seguir».
@@ -130,11 +138,11 @@ HollyShow puede mover la letra sola cuando Holly Tracks cambia de canción o de 
 
 ## Running the service from a phone
 
-1. In HollyShow, press **Connect phone**. The code gives that phone full control of what is projected.
-2. In Holly Tracks on the phone, open **Remote control**, choose **Show** and scan the code.
+1. In HollyShow, press **Remote** (top right), turn remote control on and press **Connect phone**. The code gives that phone full control of what is projected.
+2. In Holly Tracks on the phone, open **Control another device** and scan the code.
 
 A phone can also find this computer on the network without a code. When it asks to connect,
-HollyShow shows a card in the corner with the name of the phone and a four-digit number.
+HollyShow shows a card in the corner (or in the Remote panel, if it is open) with the name of the phone and a four-digit number.
 Press **Allow** only if the phone shows the same number: it then has full control of what is
 projected. The request disappears after a minute, and nothing is asked while HTTPS is on
 (use the QR code then).

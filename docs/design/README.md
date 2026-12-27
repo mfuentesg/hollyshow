@@ -1,5 +1,21 @@
 # Diseño de HollyShow
 
+## Vigente: «Console», la línea de Holly Tracks y Holly Mixer
+
+El canvas y su mapa de pantallas están en `docs/DESIGN_SYNC.md`. El código manda: `packages/ui/src/tokens.css` y `components.css`. Los valores salen de Holly Tracks (`Theme.console`, `Metrics`, `Typography`)
+y del tema de Holly Mixer. Los mockups de abajo muestran la estructura de las pantallas, pero sus colores y fuentes son los anteriores.
+
+- **Superficies** de grafito: fondo #0E1013, barra y panel lateral #16191E, superficie #1F2226, tarjeta #2A2D31, control #3F434C.
+- **Acento** violeta #8C7BFF: selección y acción principal. **Ámbar** #F5B544: algo espera o pide atención. **Cian** #4DC7EB: hay un equipo conectado.
+- **En vivo** sigue en rojo (#D93636) y **preview** en azul (#2563D9): son estados que el operador ya conoce.
+- **Controles** sin borde, con relleno y radio 11; tarjetas 14, paneles 18 a 22; objetivo táctil de 44 px; interruptor cuadrado de 40 × 24.
+- **Tipografía**: Barlow para el texto y Barlow Condensed, con cifras de ancho fijo, para horas, claves y PIN. Geist Mono queda solo donde las letras deben alinearse (letra con acordes, huella).
+- **Secciones** con los tonos de Holly Tracks: verso violeta, precoro lila, coro rosa, puente cian, resto gris.
+- **Control remoto**: botón siempre visible en la barra superior, con estado, que abre un panel (`operator/remote`). Ajustes > Control remoto muestra lo esencial y pliega lo avanzado.
+- La salida al proyector, los temas y la pantalla de escenario no cambian: `Stage.tsx` fija sus propios valores.
+
+## Mockups anteriores
+
 Mockups de referencia (formato `.dc.html`: HTML con plantillas `{{...}}`, `<sc-for>`, `<sc-if>`).
 Lienzo vivo: https://claude.ai/artifact/UXqmjijRUpyg7iycfHYxjr
 
@@ -12,7 +28,7 @@ Lienzo vivo: https://claude.ai/artifact/UXqmjijRUpyg7iycfHYxjr
 | `OutputLyrics.dc.html` | Salida al proyector — letra |
 | `OutputBible.dc.html` | Salida al proyector — Biblia en paralelo |
 | `Stage.dc.html` | Stage display (escenario) |
-| `SettingsFeatures.dc.html` | Ajustes → Funciones: flag que activa el control remoto/congregación (apagado por defecto; HDMI no lo necesita) |
+| `SettingsFeatures.dc.html` | Retirado: la sección Funciones ya no existe; el control remoto se enciende desde el botón Remoto |
 | `Remote.dc.html` | Remoto (celular) — operador |
 | `RemoteBible.dc.html` | Remoto — Biblia (rol Pastor) |
 | `Congregation.dc.html` | Vista de congregación en el celular |
