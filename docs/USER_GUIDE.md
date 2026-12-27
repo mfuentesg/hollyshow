@@ -110,3 +110,17 @@ Si usas Capo para mantener tu repertorio, HollyShow puede traer esas canciones a
 **No hay sonido o video:** revisa los códecs soportados por el sistema y que el archivo sea accesible; usa formatos comunes (MP4/H.264, MP3, WebM).
 
 **Reportar un problema:** abre Remoto > Diagnóstico, copia la información y adjúntala al issue en GitHub.
+
+## Seguir a Holly Tracks
+
+HollyShow puede mover la letra sola cuando Holly Tracks cambia de canción o de sección.
+
+1. Enciende el control remoto (Ajustes > Remoto) y elige el rol **Holly Tracks** para el emparejamiento.
+2. En Holly Tracks, abre los ajustes de HollyShow y escribe la dirección y el PIN.
+3. En Ajustes > Holly Tracks, con la canción cargada en Holly Tracks, elige la canción de HollyShow, revisa qué letra muestra cada sección y pulsa «Guardar vínculo». La canción debe estar en el servicio activo.
+4. Pulsa «Seguir».
+
+- Si avanzas, retrocedes o usas negro, limpiar, logo o la Biblia, el seguimiento queda **en pausa** hasta que pulses «Retomar».
+- Si se corta la conexión, la pantalla se queda como estaba.
+- Si una sección tiene varias diapositivas, se avanza a mano.
+- En Windows, la primera vez que enciendas el control remoto, permite HollyShow en el aviso del Firewall (redes privadas).

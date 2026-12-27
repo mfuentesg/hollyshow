@@ -13,6 +13,7 @@ import {
 } from "../lib/slideText";
 import { useRemote, useServerNow } from "../state/RemoteContext";
 import { BibleView } from "./Bible";
+import { FollowBar, SectionChips } from "./Follow";
 import {
   Header,
   IconBook,
@@ -104,6 +105,9 @@ function SlidesTab() {
           logo={view.logo}
         />
       </div>
+
+      <FollowBar />
+      {entry && live && <SectionChips entry={entry} liveIndex={live.slideIndex} target={target} />}
 
       <div className="scroll slide-list">
         {session.show.length === 0 && <p className="muted">{t("op.noShow")}</p>}

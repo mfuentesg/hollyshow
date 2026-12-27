@@ -351,3 +351,10 @@ Los ajustes `session.*`, `server.*` y `windows.*` son del anfitrión: el webview
 
 **Empaquetado.** `pnpm tauri build` (Linux: `.deb` y `.AppImage`) ejecuta antes `pnpm --filter remote build` para que el servidor
 incruste la app móvil. Las Biblias van como recursos (`resources/bibles/*.hsb.gz`); en desarrollo se leen del árbol de fuentes.
+
+## Seguimiento de Holly Tracks
+
+Un dispositivo emparejado con `Role::Source` solo puede enviar `ClientMsg::Playback` (estado completo; contrato en
+`crates/core/tests/fixtures/playback.json`). El emparejamiento y la lógica de destino son puros (`crates/core/src/follow.rs`);
+el seguidor vive en `crates/app/src/service/follow.rs` y mueve el motor con `GoTo`. Los vínculos se guardan en el ajuste
+`follow.links` (una resincronización de Capo reemplaza la canción, no el vínculo). Las interfaces consultan `getFollow`.

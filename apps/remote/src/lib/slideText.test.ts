@@ -1,10 +1,11 @@
-import { emptyState, lyricSlide, sampleShow, type Timer } from "@hollyshow/protocol";
+import { emptyState, lyricSlide, sampleShow, type Slide, type Timer } from "@hollyshow/protocol";
 import { describe, expect, it } from "vitest";
 import {
   findEntry,
   formatClock,
   itemClockMs,
   pickColumns,
+  sectionRuns,
   slideKey,
   slideText,
   timerValueMs,
@@ -96,5 +97,23 @@ describe("timers", () => {
     expect(formatClock(247_000)).toBe("04:07");
     expect(formatClock(-12_000)).toBe("-00:12");
     expect(formatClock(3_723_000)).toBe("1:02:03");
+  });
+});
+
+describe("sectionRuns", () => {
+  it("starts a chip at each change of section", () => {
+    const slide = (id: string, label: string) => ({ id, label }) as Slide;
+    expect(
+      sectionRuns([
+        slide("v1:0", "Verso 1"),
+        slide("v1:1", "Verso 1"),
+        slide("c:2", "Coro"),
+        slide("v1:3", "Verso 1"),
+      ]),
+    ).toEqual([
+      { label: "Verso 1", start: 0, end: 2 },
+      { label: "Coro", start: 2, end: 3 },
+      { label: "Verso 1", start: 3, end: 4 },
+    ]);
   });
 });
