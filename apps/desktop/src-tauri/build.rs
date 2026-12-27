@@ -4,7 +4,7 @@
 
 use std::fs;
 use std::path::PathBuf;
-use tauri_build::{AppManifest, Attributes};
+use tauri_build::{AppManifest, Attributes, WindowsAttributes};
 
 /// Every IPC command of the app. Declaring them makes Tauri generate one `allow-<name>`
 /// permission each, so a capability can grant a window only the commands it needs (the output and
@@ -83,6 +83,23 @@ fn main() {
         )
         .expect("write placeholder");
     }
-    tauri_build::try_build(Attributes::new().app_manifest(AppManifest::new().commands(COMMANDS)))
-        .expect("tauri build");
+    let mut attributes = Attributes::new().app_manifest(AppManifest::new().commands(COMMANDS));
+    if embed_windows_manifest() {
+        attributes = attributes.windows_attributes(WindowsAttributes::new_without_app_manifest());
+    }
+    tauri_build::try_build(attributes).expect("tauri build");
+}
+
+/// Tauri embeds its Windows manifest in the app only, so a test binary loads the old common
+/// controls and dies at start (`STATUS_ENTRYPOINT_NOT_FOUND`). Linking it here reaches both.
+fn embed_windows_manifest() -> bool {
+    let target = |name| std::env::var(name).unwrap_or_default();
+    if target("CARGO_CFG_TARGET_OS") != "windows" || target("CARGO_CFG_TARGET_ENV") != "msvc" {
+        return false;
+    }
+    let manifest = PathBuf::from(target("CARGO_MANIFEST_DIR")).join("windows-app-manifest.xml");
+    println!("cargo:rerun-if-changed=windows-app-manifest.xml");
+    println!("cargo:rustc-link-arg=/MANIFEST:EMBED");
+    println!("cargo:rustc-link-arg=/MANIFESTINPUT:{}", manifest.display());
+    true
 }

@@ -37,6 +37,7 @@ This is plan 2 of 3.
 **Files:** Create `crates/core/src/follow.rs`, `crates/core/tests/fixtures/playback.json`; modify `crates/core/src/lib.rs`.
 
 **Interfaces (all `camelCase` serde + TS export):**
+
 - `PlaybackPhase { Stopped, Playing, Paused }`
 - `PlaybackSection { section_id: String, name: String, kind: String /* "type" on the wire */, start_beat: f64, length_beats: f64 }`
 - `PlaybackState { host_id, song_token, song_id, title: String, artist: Option<String>, capo_song_id: Option<String>, phase, setlist_index: Option<u32>, sections: Vec<PlaybackSection>, section_index: Option<u32>, queued_index: Option<u32>, beat: f64, bpm: f64, pass: u32 }`
@@ -59,6 +60,7 @@ This is plan 2 of 3.
 **Files:** `crates/core/src/{protocol.rs,command.rs,reducer.rs}`, `packages/protocol` (regenerated), `apps/desktop/src/api/host.ts` and any exhaustive `Role` switch.
 
 **Interfaces:**
+
 - `Role::Source` — `can_dispatch`/`can_query` false; `sees_full_show`, `sees_preview`, `sees_operations` false.
 - `ClientMsg::Playback { playback: PlaybackState }`
 - `Command::SetFollow { state: FollowState }`, `Command::SaveSongLink { link: SongLink }` (host-handled; the reducer rejects them like `SetActivePlaylist`)
@@ -73,6 +75,7 @@ This is plan 2 of 3.
 **Files:** Create `crates/app/src/follow.rs`; modify `crates/app/src/{lib.rs,service.rs}`.
 
 **Interfaces:**
+
 - `AppService::playback(&self, ctx: &ClientCtx, state: PlaybackState)` — no-op unless `ctx.role == Source`.
 - `AppService::playback_disconnected(&self, session: &SessionId)`
 - Commands and query of Task 2 work through `dispatch`/`query`.
