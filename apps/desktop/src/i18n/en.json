@@ -29,7 +29,7 @@
     "searchShort": "Search…"
   },
   "outputs": {
-    "on": "on",
+    "on": "on screen",
     "off": "off",
     "kind": {
       "main": "Projector",
@@ -42,7 +42,12 @@
     "droppedHint_one": "The output dropped {{count}} frame in the last minute. Open Settings, Outputs for details.",
     "droppedHint_other": "The output dropped {{count}} frames in the last minute. Open Settings, Outputs for details.",
     "slow": "{{fps}} fps",
-    "slowHint": "The output is slow: {{fps}} frames per second. Open Settings, Outputs for details."
+    "slowHint": "The output is slow: {{fps}} frames per second. Open Settings, Outputs for details.",
+    "closed": "not open",
+    "closedHint": "No one sees the output yet. Click to open it on the projector.",
+    "noMonitor": "no display",
+    "noMonitorTitle": "There is no second display",
+    "noMonitorHint": "The output is open, but not on a projector. Connect it as an extended display and pick it in Settings, Outputs."
   },
   "remote": {
     "paired": "{{name}} connected",
@@ -306,7 +311,9 @@
     "import": "Manage versions",
     "versificationNote": "Versions with different numbering are aligned by verse equivalence.",
     "added": "{{ref}} added to the service",
-    "verses": "Verses"
+    "verses": "Verses",
+    "look": "How it will look",
+    "prepared": "{{ref}} is ready"
   },
   "songs": {
     "library": "Song library",
@@ -530,7 +537,9 @@
     "blur": "Blur (px)",
     "kenBurns": "Slow pan and zoom (Ken Burns)",
     "pickImage": "Find backgrounds…",
-    "pickImageTitle": "Find backgrounds"
+    "pickImageTitle": "Find backgrounds",
+    "deleteTitle": "Delete theme",
+    "deleteBody": "“{{name}}” will be deleted. This cannot be undone."
   },
   "settings": {
     "outputs": {
@@ -864,5 +873,11 @@
   },
   "clock": {
     "now": "Time"
+  },
+  "unsaved": {
+    "title": "You have unsaved changes",
+    "detail": "If you leave now without saving, they are lost.",
+    "stay": "Keep editing",
+    "discard": "Discard"
   }
 }

@@ -7,6 +7,7 @@ import {
   blocksOf,
   canMove,
   scrollToShow,
+  nextAnnounced,
   suggestNext,
   takeOffered,
   thumbSlide,
@@ -205,8 +206,27 @@ describe("suggestNext", () => {
       slideIndex: 1,
     });
   });
+  it("does not announce another item while «Next» would go on with the live one", () => {
+    expect(suggestNext(show, cue("a", 0), "b")).toMatchObject({ itemId: "a", slideIndex: 1 });
+  });
   it("says it is the end, and that there is nothing to show", () => {
     expect(suggestNext(show, cue("b", 0), "b")).toEqual({ kind: "end" });
     expect(suggestNext([], null, null)).toEqual({ kind: "nothing" });
+  });
+});
+
+describe("nextAnnounced", () => {
+  const show = [entry("a", 2), entry("b", 1)];
+  it("is the announced slide with nothing of the service on screen nor prepared", () => {
+    for (const live of [null, cue(null, 0)])
+      expect(nextAnnounced(show, { live, preview: null }, "b")).toMatchObject({
+        itemId: "b",
+        slideIndex: 0,
+      });
+  });
+  it("leaves it to the host with something live or prepared, or nothing to show", () => {
+    expect(nextAnnounced(show, { live: cue("a", 0), preview: null }, "b")).toBeNull();
+    expect(nextAnnounced(show, { live: null, preview: cue("a", 1) }, "b")).toBeNull();
+    expect(nextAnnounced([], { live: null, preview: null }, null)).toBeNull();
   });
 });

@@ -14,7 +14,10 @@ import {
 } from "@hollyshow/ui";
 import { useTranslation } from "react-i18next";
 import { NavLink, useLocation, useNavigate } from "react-router-dom";
+import { useHost } from "../api/context";
+import { useToasts } from "../hooks/useToasts";
 import { cmd } from "../lib/cmd";
+import { outputName, outputState } from "../lib/outputs";
 import { Clock } from "./Clock";
 import { useOperator } from "./OperatorContext";
 import { RemoteButton } from "./remote/RemoteButton";
@@ -34,10 +37,23 @@ const NAV = [
 export function TopBar() {
   const { t } = useTranslation();
   const op = useOperator();
+  const host = useHost();
+  const toasts = useToasts();
   const nav = useNavigate();
   const onService = useLocation().pathname.replace(/\/$/, "") === "/operator";
   const { view } = op.p;
   const outputs = Object.entries(view.outputs);
+  const openProjector = async (id: string) => {
+    try {
+      await host.openOutput(id, null);
+      const monitor = (await host.outputMonitors())[id];
+      if (monitor === null)
+        toasts.push(t("outputs.noMonitorTitle"), "warning", { detail: t("outputs.noMonitorHint") });
+      await op.refreshHost();
+    } catch (e) {
+      toasts.error(e);
+    }
+  };
   const problem = useOutputProblem();
   const trouble =
     problem &&
@@ -90,21 +106,41 @@ export function TopBar() {
           <Kbd>{isMac ? "⌘K" : "Ctrl K"}</Kbd>
         </button>
         {outputs.map(([id, look]) => {
-          const warn = look.kind === "main" ? trouble : null;
+          const state = outputState(look, op.windows, id);
+          const main = look.kind === "main";
+          const closed = main && state === "closed";
+          const warn = closed
+            ? { short: t("outputs.closed"), long: t("outputs.closedHint") }
+            : state === "noMonitor"
+              ? { short: t("outputs.noMonitor"), long: t("outputs.noMonitorHint") }
+              : main
+                ? trouble
+                : null;
           return (
             <button
               key={id}
               type="button"
-              className={`tb-btn${look.enabled ? " is-on" : ""}${warn ? " is-warn" : ""}`}
-              onClick={() => nav("/operator/settings/outputs")}
+              className={`tb-btn${warn ? " is-warn" : ""}`}
+              onClick={() => (closed ? void openProjector(id) : nav("/operator/settings/outputs"))}
               title={warn ? warn.long : t("settings.outputs.title")}
             >
-              {warn ? <IconWarning /> : <StatusDot state={look.enabled ? "ok" : "off"} />}
-              {t(`outputs.kind.${look.kind}`, { defaultValue: id })}
-              <span className="hs-sr-only">
-                {look.enabled ? t("outputs.on") : t("outputs.off")}
-              </span>
-              {warn && <strong>{warn.short}</strong>}
+              {warn ? <IconWarning /> : <StatusDot state={state === "showing" ? "ok" : "off"} />}
+              {outputName(view.outputs, id, t)}
+              {warn ? (
+                <strong>{warn.short}</strong>
+              ) : (
+                <span className="hs-sr-only">
+                  {state === "unknown"
+                    ? ""
+                    : t(
+                        state === "showing"
+                          ? "outputs.on"
+                          : state === "off"
+                            ? "outputs.off"
+                            : "outputs.closed",
+                      )}
+                </span>
+              )}
             </button>
           );
         })}

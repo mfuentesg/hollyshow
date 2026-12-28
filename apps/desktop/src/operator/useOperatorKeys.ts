@@ -5,7 +5,7 @@ import type { KeyBuffer } from "../lib/sections";
 import { findSectionSlide } from "../lib/sections";
 import { decideKey, targetKind, type ShortcutAction } from "../lib/shortcuts";
 import type { OperatorCtx } from "./OperatorContext";
-import { selectedEntry } from "./selection";
+import { goNext, selectedEntry } from "./selection";
 
 const ANYWHERE = new Set<ShortcutAction["type"]>([
   "palette",
@@ -57,7 +57,7 @@ export function useOperatorKeys(op: OperatorCtx, openHelp: () => void) {
       const view = o.p.view;
       switch (a.type) {
         case "next":
-          void o.send(cmd.next(view));
+          goNext(o);
           break;
         case "prev":
           void o.send(cmd.prev(view));

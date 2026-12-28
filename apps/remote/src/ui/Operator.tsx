@@ -52,7 +52,7 @@ export function Operator() {
   };
 
   return (
-    <div className="screen">
+    <div className="screen is-operator">
       <Header
         title={entry?.title ?? "HollyShow"}
         status={status}
@@ -96,111 +96,117 @@ function SlidesTab() {
   const target = toPreview ? "preview" : "live";
 
   return (
-    <>
-      <div className="pad-x">
-        <MiniPreview
-          cue={live}
-          kind="live"
-          blackout={view.blackout}
-          clear={view.clear}
-          logo={view.logo}
-        />
-      </div>
+    <div className="slides">
+      <div className="slides__show">
+        <div className={`pad-x slides__mini${live && !entry ? " is-needed" : ""}`}>
+          <MiniPreview
+            cue={live}
+            kind="live"
+            blackout={view.blackout}
+            clear={view.clear}
+            logo={view.logo}
+          />
+        </div>
 
-      <FollowBar />
-      {entry && live && <SectionChips entry={entry} liveIndex={live.slideIndex} target={target} />}
-
-      <div className="scroll slide-list">
-        {session.show.length === 0 && <p className="muted">{t("op.noShow")}</p>}
-        {entry?.slides.map((s, i) => {
-          const cls =
-            live && i === live.slideIndex
-              ? "slide live"
-              : i === previewIdx
-                ? "slide next"
-                : "slide";
-          return (
-            <button
-              key={s.id}
-              className={cls}
-              aria-current={cls === "slide live" ? "true" : undefined}
-              onClick={() => void send(commands.goTo(entry.itemId, i, target))}
-            >
-              <span className="sec-code" data-section={sectionKind(s.label)}>
-                {s.label ? slideKey(s.label) : i + 1}
-              </span>
-              <span className="slide-text">
-                {cls !== "slide" && (
-                  <span className="slide-state">
-                    {t(cls === "slide live" ? "op.live" : "op.nextUp")}
-                  </span>
-                )}
-                {slideText(s)}
-              </span>
-            </button>
-          );
-        })}
-        {!entry && session.show.length > 0 && (
-          <div className="slide-list-hint">
-            {session.show.map((e) => (
-              <ItemButton key={e.itemId} e={e} target={target} />
-            ))}
-          </div>
+        <FollowBar />
+        {entry && live && (
+          <SectionChips entry={entry} liveIndex={live.slideIndex} target={target} />
         )}
+
+        <div className="scroll slide-list">
+          {session.show.length === 0 && <p className="muted">{t("op.noShow")}</p>}
+          {entry?.slides.map((s, i) => {
+            const cls =
+              live && i === live.slideIndex
+                ? "slide live"
+                : i === previewIdx
+                  ? "slide next"
+                  : "slide";
+            return (
+              <button
+                key={s.id}
+                className={cls}
+                aria-current={cls === "slide live" ? "true" : undefined}
+                onClick={() => void send(commands.goTo(entry.itemId, i, target))}
+              >
+                <span className="sec-code" data-section={sectionKind(s.label)}>
+                  {s.label ? slideKey(s.label) : i + 1}
+                </span>
+                <span className="slide-text">
+                  {cls !== "slide" && (
+                    <span className="slide-state">
+                      {t(cls === "slide live" ? "op.live" : "op.nextUp")}
+                    </span>
+                  )}
+                  {slideText(s)}
+                </span>
+              </button>
+            );
+          })}
+          {!entry && session.show.length > 0 && (
+            <div className="slide-list-hint">
+              {session.show.map((e) => (
+                <ItemButton key={e.itemId} e={e} target={target} />
+              ))}
+            </div>
+          )}
+        </div>
       </div>
 
-      <div className="seg" role="group" aria-label={t("op.target")}>
-        <button className={!toPreview ? "on" : ""} onClick={() => setToPreview(false)}>
-          {t("op.goLive")}
-        </button>
-        <button className={toPreview ? "on" : ""} onClick={() => setToPreview(true)}>
-          {t("op.goPreview")}
-        </button>
-      </div>
+      <div className="slides__keys">
+        <div className="seg" role="group" aria-label={t("op.target")}>
+          <button className={!toPreview ? "on" : ""} onClick={() => setToPreview(false)}>
+            {t("op.goLive")}
+          </button>
+          <button className={toPreview ? "on" : ""} onClick={() => setToPreview(true)}>
+            {t("op.goPreview")}
+          </button>
+        </div>
 
-      <div className="triple">
-        <button
-          className={`ctl black${view.blackout ? " on" : ""}`}
-          aria-pressed={view.blackout}
-          onClick={() => void send(commands.blackout(!view.blackout))}
-        >
-          {t("op.black")}
-        </button>
-        <button
-          className={`ctl${view.clear ? " on" : ""}`}
-          aria-pressed={view.clear}
-          onClick={() => void send(commands.clear(!view.clear))}
-        >
-          {t("op.clear")}
-        </button>
-        <button
-          className={`ctl${view.logo ? " on" : ""}`}
-          aria-pressed={view.logo}
-          onClick={() => void send(commands.logo(!view.logo))}
-        >
-          {t("op.logo")}
-        </button>
-      </div>
+        <div className="triple">
+          <button
+            className={`ctl black${view.blackout ? " on" : ""}`}
+            aria-pressed={view.blackout}
+            onClick={() => void send(commands.blackout(!view.blackout))}
+          >
+            {t("op.black")}
+          </button>
+          <button
+            className={`ctl${view.clear ? " on" : ""}`}
+            aria-pressed={view.clear}
+            onClick={() => void send(commands.clear(!view.clear))}
+          >
+            {t("op.clear")}
+          </button>
+          <button
+            className={`ctl${view.logo ? " on" : ""}`}
+            aria-pressed={view.logo}
+            onClick={() => void send(commands.logo(!view.logo))}
+          >
+            {t("op.logo")}
+          </button>
+        </div>
 
-      <div className="pager">
-        <button
-          className="big"
-          aria-label={t("op.prev")}
-          onClick={() => void send(commands.prev(view))}
-        >
-          <IconLeft size={28} />
-          {t("op.prev.label")}
-        </button>
-        <button
-          className="big primary"
-          aria-label={t("op.next")}
-          onClick={() => void send(commands.next(view))}
-        >
-          {t("op.next.label")}
-          <IconRight size={28} />
-        </button>
+        <div className="pager">
+          <button
+            className="big"
+            aria-label={t("op.prev")}
+            onClick={() => void send(commands.prev(view))}
+          >
+            <IconLeft size={28} />
+            {t("op.prev.label")}
+          </button>
+          <button
+            className="big primary"
+            aria-label={t("op.next")}
+            onClick={() => void send(commands.next(view))}
+          >
+            {t("op.next.label")}
+            <IconRight size={28} />
+          </button>
+        </div>
       </div>
-    </>
+    </div>
   );
 }
 

@@ -52,6 +52,9 @@ Actualizado el 28 de diciembre de 2026.
 - [x] El control remoto del celular decía «Preview» y «Slides» en español: ahora «Preparada» y «Diapositivas».
 - [x] Culto y Canciones con aspecto apagado: se recompusieron alrededor de una cinta de secciones (dirección A del canvas).
 - [x] Botones y controles dispares: un solo sistema (principal, secundario, crear, silencioso y peligro) en toda la app, columna derecha de Culto recompuesta y estados vacíos con una salida.
+- [x] Revisión de diseño: proyector sin abrir en ámbar, cambios sin guardar, «Siguiente» igual a «Lo próximo», vista previa de Biblia, celular horizontal y orden del culto con Tab.
+- [ ] Desde el celular, con nada en pantalla ni preparado, «Siguiente» empieza por el primer momento del culto y no por el que se mira en el computador.
+- [ ] La pregunta por cambios sin guardar no aparece al cerrar la ventana de HollyShow.
 - [ ] Con el formulario de cronómetro abierto en una ventana baja, la columna derecha se desplaza y puede tapar parte de «Anterior» y «Siguiente» hasta cerrarlo. El teclado sigue funcionando.
 - [ ] El celular conserva sus botones anteriores: no usa este sistema.
 - [ ] Algunos textos generados por Rust («Sin título», créditos de imágenes) están solo en español.

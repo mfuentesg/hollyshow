@@ -23,6 +23,51 @@ describe("operator: service screen", () => {
     expect(screen.getByRole("button", { name: /Proyector/ })).toBeInTheDocument();
   });
 
+  it.each(["the button", "the keyboard"])(
+    "with nothing on screen, «Next» shows the slide it announces, from %s",
+    async (from) => {
+      const user = userEvent.setup();
+      const { backend } = renderApp();
+      const order = await screen.findByRole("list", { name: "Orden del culto" });
+      await user.click(await within(order).findByText("Amazing Grace"));
+      const preview = screen.getByRole("region", { name: "Preparada" });
+      expect(await within(preview).findByText(/^Amazing Grace/)).toBeInTheDocument();
+      if (from === "the button")
+        await user.click(within(preview).getByRole("button", { name: "Siguiente" }));
+      else await user.keyboard("{ArrowRight}");
+      await waitFor(() => expect(backend.state.live?.itemId).toBe("i-grace"));
+      expect(backend.state.live?.slideIndex).toBe(0);
+    },
+  );
+
+  it("says the projector is not open, and opens it", async () => {
+    const user = userEvent.setup();
+    const { backend } = renderApp();
+    await user.click(await screen.findByRole("button", { name: "Proyector sin abrir" }));
+    await waitFor(async () => expect((await backend.host.outputMonitors())["main"]).toBe(1));
+    expect(
+      await screen.findByRole("button", { name: "Proyector en pantalla" }),
+    ).toBeInTheDocument();
+  });
+
+  it("does not call it open when it has no projector to be on", async () => {
+    const { backend } = renderApp("/operator");
+    backend.host.outputMonitors = async () => ({ main: null });
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole("button", { name: /^Proyector/ }));
+    expect(await screen.findByText("No hay una segunda pantalla")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Proyector sin pantalla" })).toBeInTheDocument();
+  });
+
+  it("reaches the actions of a moment with the Tab key", async () => {
+    const user = userEvent.setup();
+    renderApp();
+    const order = await screen.findByRole("list", { name: "Orden del culto" });
+    (await within(order).findByText("Bienvenida")).closest("button")!.focus();
+    await user.tab();
+    expect(screen.getByRole("button", { name: "Subir Bienvenida" })).toHaveFocus();
+  });
+
   it("selects an item, previews a slide and sends it live with Enter", async () => {
     const user = userEvent.setup();
     const { backend } = renderApp();
@@ -208,6 +253,7 @@ describe("the health of the output", () => {
     const user = userEvent.setup();
     const { backend } = renderApp("/operator/songs");
     const health = { fps: 41, droppedFrames: 0, cpuPercent: 14, ramMb: 310 };
+    await backend.host.openOutput("main", 1);
     backend.host.health = async () => ({ ...health });
     const button = await screen.findByRole("button", { name: /Proyector/ });
     expect(button).not.toHaveTextContent(/perdidos/);

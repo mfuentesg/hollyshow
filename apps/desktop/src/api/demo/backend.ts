@@ -726,7 +726,7 @@ export function createDemoBackend(seed: DemoSeed = {}): DemoBackend {
       return monitors;
     },
     async openOutput(id, monitor) {
-      outputMon[id] = monitor;
+      outputMon[id] = monitor ?? monitors.find((m) => !m.isPrimary)?.index ?? null;
     },
     async closeOutput(id) {
       delete outputMon[id];

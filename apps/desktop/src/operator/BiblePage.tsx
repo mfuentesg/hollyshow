@@ -91,9 +91,13 @@ export function BiblePage() {
   }, [refParam, setParams]);
 
   const parsed = useMemo(() => parseReference(refText, lang), [refText, lang]);
-  const book = parsed?.book ?? bookByOsis("John")!;
-  const chapter = parsed?.passage.start.chapter ?? 1;
-  const passage: Passage | null = parsed?.passage ?? null;
+  // While a reference is cleared or half written, the last passage stays.
+  const last = useRef(parsed);
+  if (parsed) last.current = parsed;
+  const at = parsed ?? last.current;
+  const book = at?.book ?? bookByOsis("John")!;
+  const chapter = at?.passage.start.chapter ?? 1;
+  const passage: Passage | null = at?.passage ?? null;
   const shown = selection
     .map((c) => versions.find((v) => v.code === c))
     .filter((v): v is NonNullable<typeof v> => !!v);
@@ -221,7 +225,10 @@ export function BiblePage() {
   const sendPreview = async (target: "preview" | "live", pg = current) => {
     if (!pg || selection.length === 0) return;
     const ack = await op.send(cmd.showBible(pg, selection, target, layout));
-    if (ack?.ok && passage) remember(shortPassage(passage, lang));
+    if (!ack?.ok) return;
+    if (passage) remember(shortPassage(passage, lang));
+    if (target === "preview")
+      toasts.push(t("bible.prepared", { ref: shortPassage(pg, lang) }), "success");
   };
 
   const addToService = () => {
@@ -285,7 +292,7 @@ export function BiblePage() {
               onKeyDown={(e) => {
                 if (e.key === "Enter") {
                   e.preventDefault();
-                  void sendPreview(e.ctrlKey || e.metaKey ? "live" : "preview");
+                  if (parsed) void sendPreview(e.ctrlKey || e.metaKey ? "live" : "preview");
                 }
               }}
               spellCheck={false}
@@ -477,13 +484,10 @@ export function BiblePage() {
         <p className="muted small">{t("bible.versificationNote")}</p>
       </main>
 
-      <aside className="panel panel--right" aria-label={t("operator.preview")}>
-        <section className="monitor monitor--preview">
+      <aside className="panel panel--right" aria-label={t("bible.look")}>
+        <section className="monitor monitor--look">
           <div className="monitor__head">
-            <span className="monitor__state">
-              <IconEye size={18} />
-              {t("operator.preview")}
-            </span>
+            <span className="monitor__state">{t("bible.look")}</span>
             <span className="monitor__cue">{current ? shortPassage(current, lang) : ""}</span>
             {total > 1 && (
               <span className="monitor__transition">
@@ -502,7 +506,6 @@ export function BiblePage() {
                 aria-label={t("bible.prevVerse")}
                 onClick={() => {
                   setPage(page - 1);
-                  void sendPreview("preview", pages[page - 1]);
                 }}
               >
                 <IconLeft />
@@ -514,7 +517,6 @@ export function BiblePage() {
                 aria-label={t("bible.nextVerse")}
                 onClick={() => {
                   setPage(page + 1);
-                  void sendPreview("preview", pages[page + 1]);
                 }}
               >
                 {t("operator.next")}
@@ -568,6 +570,13 @@ export function BiblePage() {
         <div className="bible-actions">
           <Button icon={<IconPlus />} disabled={!passage || !playlist} onClick={addToService}>
             {t("bible.addToService")}
+          </Button>
+          <Button
+            icon={<IconEye />}
+            disabled={!current || selection.length === 0}
+            onClick={() => void sendPreview("preview")}
+          >
+            {t("operator.prepare")}
           </Button>
           <Button
             icon={<IconPlay />}

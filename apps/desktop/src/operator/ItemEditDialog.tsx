@@ -102,7 +102,7 @@ export function ItemEditDialog({ item, onClose }: { item: ServiceItem; onClose: 
             value={draft.themeId ?? ""}
             onChange={(e) => setDraft({ ...draft, themeId: e.target.value || null })}
           >
-            <option value="">{t("service.themeDefault")}</option>
+            <option value="">{t("songs.themeDefault")}</option>
             {themes.map((th) => (
               <option key={th.id} value={th.id}>
                 {th.name}

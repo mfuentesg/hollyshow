@@ -312,6 +312,17 @@ button:disabled {
   flex-direction: column;
   gap: 8px;
 }
+.slides,
+.slides__show {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+.slides__keys {
+  flex: none;
+}
 .seg {
   display: flex;
   margin: 8px 16px 0;
@@ -996,4 +1007,62 @@ textarea.crowd-input {
 .sheet h2 {
   margin: 0;
   font-size: 18px;
+}
+
+/* ---- a phone on its side: what is sung on the left, the keys on the right, always in sight ---- */
+@media (orientation: landscape) and (max-height: 520px) {
+  .screen.is-operator {
+    max-width: none;
+    padding-inline: env(safe-area-inset-left) env(safe-area-inset-right);
+  }
+  .is-operator .head {
+    padding-block: 2px;
+  }
+  .is-operator .head-text {
+    flex-direction: row;
+    align-items: baseline;
+    gap: 10px;
+  }
+  .is-operator .head-title {
+    font-size: 16px;
+  }
+  .slides {
+    flex-direction: row;
+  }
+  /* The list already marks the slide on screen, unless it is not from the service. */
+  .slides__mini:not(.is-needed) {
+    display: none;
+  }
+  .slides__mini .mini-screen {
+    aspect-ratio: auto;
+    max-height: 84px;
+  }
+  .slides__show .chips {
+    flex: none;
+  }
+  .slides__keys {
+    flex: 0 0 44%;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+  .slides__keys .seg {
+    margin-left: 0;
+  }
+  .slides__keys .triple {
+    padding: 8px 16px 8px 0;
+  }
+  .slides__keys .pager {
+    flex: 1;
+    min-height: 60px;
+    padding: 0 16px 8px 0;
+  }
+  .slides__keys .big {
+    height: auto;
+  }
+  .is-operator .tabbar button {
+    flex-direction: row;
+    gap: 8px;
+    height: 44px;
+  }
 }

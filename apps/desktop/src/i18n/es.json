@@ -29,7 +29,7 @@
     "searchShort": "Buscar…"
   },
   "outputs": {
-    "on": "activa",
+    "on": "en pantalla",
     "off": "apagada",
     "kind": {
       "main": "Proyector",
@@ -42,7 +42,12 @@
     "droppedHint_one": "La salida perdió {{count}} fotograma en el último minuto. Abre Ajustes, Salidas para ver el detalle.",
     "droppedHint_other": "La salida perdió {{count}} fotogramas en el último minuto. Abre Ajustes, Salidas para ver el detalle.",
     "slow": "{{fps}} fps",
-    "slowHint": "La salida va lenta: {{fps}} fotogramas por segundo. Abre Ajustes, Salidas para ver el detalle."
+    "slowHint": "La salida va lenta: {{fps}} fotogramas por segundo. Abre Ajustes, Salidas para ver el detalle.",
+    "closed": "sin abrir",
+    "closedHint": "Nadie ve la salida todavía. Pulsa para abrirla en el proyector.",
+    "noMonitor": "sin pantalla",
+    "noMonitorTitle": "No hay una segunda pantalla",
+    "noMonitorHint": "La salida está abierta, pero no en un proyector. Conéctalo como pantalla extendida y elige su pantalla en Ajustes, Salidas."
   },
   "remote": {
     "paired": "{{name}} conectado",
@@ -150,7 +155,7 @@
     "goRemote": "Ajustes: control remoto",
     "goLanguage": "Ajustes: idioma",
     "newSong": "Nueva canción",
-    "templates": "Plantillas y servicios guardados",
+    "templates": "Plantillas y cultos guardados",
     "blackoutOn": "Pantalla en negro",
     "blackoutOff": "Quitar negro",
     "clearOn": "Ocultar el texto",
@@ -306,7 +311,9 @@
     "import": "Administrar versiones",
     "versificationNote": "Las versiones con numeración distinta se alinean por equivalencia de versículos.",
     "added": "{{ref}} agregado al culto",
-    "verses": "Versículos"
+    "verses": "Versículos",
+    "look": "Vista previa",
+    "prepared": "{{ref}} quedó preparada"
   },
   "songs": {
     "library": "Biblioteca de canciones",
@@ -530,7 +537,9 @@
     "blur": "Desenfoque (px)",
     "kenBurns": "Movimiento lento (Ken Burns)",
     "pickImage": "Buscar fondos…",
-    "pickImageTitle": "Buscar fondos"
+    "pickImageTitle": "Buscar fondos",
+    "deleteTitle": "Eliminar tema",
+    "deleteBody": "Se eliminará «{{name}}». No se puede deshacer."
   },
   "settings": {
     "outputs": {
@@ -639,7 +648,7 @@
       "title": "Biblioteca e informes",
       "intro": "Informe de uso de canciones para CCLI y copia de seguridad de toda la biblioteca.",
       "reportTitle": "Informe de uso (CCLI)",
-      "reportHint": "Cada canción se cuenta una vez por sesión de presentación (no al cambiar de diapositiva ni al volver a ella en 30 minutos), salga de un servicio, de la búsqueda o del control remoto.",
+      "reportHint": "Cada canción se cuenta una vez por sesión de presentación (no al cambiar de diapositiva ni al volver a ella en 30 minutos), salga de un culto, de la búsqueda o del control remoto.",
       "from": "Desde",
       "to": "Hasta",
       "generate": "Generar informe",
@@ -653,7 +662,7 @@
       "colLast": "Última vez",
       "empty": "No hay canciones mostradas en este periodo.",
       "backupTitle": "Copia de seguridad",
-      "backupHint": "Exporta canciones, temas, servicios y ajustes a un archivo. Los dispositivos emparejados nunca se incluyen.",
+      "backupHint": "Exporta canciones, temas, cultos y ajustes a un archivo. Los dispositivos emparejados nunca se incluyen.",
       "includeBibles": "Incluir Biblias (archivo grande)",
       "includeUsage": "Incluir el registro de uso",
       "export": "Exportar biblioteca",
@@ -662,9 +671,9 @@
       "importTitle": "Importar una biblioteca",
       "importMode": "Al importar",
       "merge": "Combinar con la biblioteca actual",
-      "replace": "Reemplazar canciones, temas, servicios y ajustes",
-      "confirmReplace": "Esto borra tus canciones, temas y servicios actuales antes de importar. ¿Continuar?",
-      "imported": "Importado: {{songs}} canciones, {{themes}} temas, {{playlists}} servicios.",
+      "replace": "Reemplazar canciones, temas, cultos y ajustes",
+      "confirmReplace": "Esto borra tus canciones, temas y cultos actuales antes de importar. ¿Continuar?",
+      "imported": "Importado: {{songs}} canciones, {{themes}} temas, {{playlists}} cultos.",
       "invalid": "El archivo no es una biblioteca de HollyShow.",
       "reportTable": "Informe de uso",
       "confirmTitle": "¿Reemplazar la biblioteca?",
@@ -743,7 +752,7 @@
   "startup": {
     "resumed": "Retomamos donde estabas: {{playlist}}.",
     "resumedLive": "Retomamos donde estabas: {{playlist}}, con una diapositiva en pantalla.",
-    "noService": "sin servicio abierto",
+    "noService": "sin culto abierto",
     "crashed": "HollyShow se cerró de forma inesperada la última vez.",
     "dbRecovered": "Estaba dañada y se recuperó desde una copia de seguridad. Revisa que no falten cambios recientes.",
     "outputPaused": "No se encuentra su pantalla y quedó en negro. Reconéctala o reasigna la salida.",
@@ -864,5 +873,11 @@
   },
   "clock": {
     "now": "Hora"
+  },
+  "unsaved": {
+    "title": "Tienes cambios sin guardar",
+    "detail": "Si sales ahora sin guardarlos, se pierden.",
+    "stay": "Seguir editando",
+    "discard": "Descartar"
   }
 }

@@ -26,6 +26,7 @@ export function LyricsField({
             const named = mark && !(i > 0 && isBreak(lines[i - 1]!, i - 1));
             return (
               <div key={i} className={mark ? "is-break" : undefined}>
+                {mark && l.trim() && <i>{l.trim()}</i>}
                 {named ? <span>{t("songs.newSlide")}</span> : mark ? null : l || "\u200b"}
               </div>
             );

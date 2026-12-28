@@ -35,6 +35,7 @@ import {
 } from "../../lib/songOps";
 import { SECTION_KINDS, sectionCodes, suggestSections } from "../../lib/songText";
 import { useOperator } from "../OperatorContext";
+import { useUnsaved } from "../Unsaved";
 import { ArrangementTabs } from "./ArrangementTabs";
 import { LyricsField } from "./LyricsField";
 import { SongRibbon, type RibbonBlock } from "./SongRibbon";
@@ -150,6 +151,7 @@ export function SongEditor({
       const out = await host.saveSong({ ...song, title: song.title.trim() });
       h.reset(out);
       setSaved(out);
+      settled();
       await op.reloadLibrary();
       toasts.push(t("songs.savedToast", { title: out.title }), "success");
       if (isNew) nav(`/operator/songs/${encodeURIComponent(out.id)}`, { replace: true });
@@ -162,6 +164,8 @@ export function SongEditor({
     }
   };
 
+  const { settled } = useUnsaved(dirty && h.canUndo, async () => (await save()) !== null);
+
   /** To the service screen with the song on preview; edits are saved first, so none is lost. */
   const project = async () => {
     const out = dirty ? await save() : song;
@@ -171,6 +175,7 @@ export function SongEditor({
   const remove = async () => {
     try {
       await host.deleteSong(song.id);
+      settled();
       await op.reloadLibrary();
       nav("/operator/songs", { replace: true });
     } catch (e) {
@@ -417,7 +422,11 @@ export function SongEditor({
                   </option>
                 ))}
               </Select>
-              {times > 1 && <span className="muted">{t("songs.usedTimes", { count: times })}</span>}
+              {times > 1 && (
+                <span className="muted" title={t("songs.usedTimes", { count: times })}>
+                  {t("songs.usedTimes", { count: times })}
+                </span>
+              )}
               {times === 0 && arrangement && (
                 <Button
                   variant="soft"

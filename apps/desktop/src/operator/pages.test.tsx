@@ -104,6 +104,61 @@ describe("songs", () => {
     expect(within(tabs).queryByRole("button", { name: "Vigilia" })).not.toBeInTheDocument();
   });
 
+  describe("with unsaved edits", () => {
+    const edited = async () => {
+      const user = userEvent.setup();
+      const { backend } = renderApp("/operator/songs/song-santo");
+      await user.type(await screen.findByLabelText("Título"), "!");
+      const saved = async () => {
+        const r = await backend.api.query({ kind: "getSong", id: "song-santo" });
+        return r.kind === "song" && r.song?.title;
+      };
+      return { user, saved };
+    };
+    const title = () => screen.getByLabelText("Título");
+
+    it("asks before opening another song, and can go on editing", async () => {
+      const { user, saved } = await edited();
+      await user.click(screen.getByRole("link", { name: /Amazing Grace/ }));
+      const dialog = await screen.findByRole("dialog", { name: "Tienes cambios sin guardar" });
+      const stay = within(dialog)
+        .getAllByRole("button", { name: "Seguir editando" })
+        .find((b) => b.textContent);
+      expect(stay).toHaveFocus();
+      await user.click(stay!);
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+      expect(title()).toHaveValue("Santo, santo, santo!");
+      expect(await saved()).toBe("Santo, santo, santo");
+    });
+
+    it("saves them and goes on", async () => {
+      const { user, saved } = await edited();
+      await user.click(screen.getByRole("link", { name: /Amazing Grace/ }));
+      const dialog = await screen.findByRole("dialog");
+      await user.click(within(dialog).getByRole("button", { name: "Guardar" }));
+      await waitFor(() => expect(title()).toHaveValue("Amazing Grace"));
+      expect(await saved()).toBe("Santo, santo, santo!");
+    });
+
+    it("discards them, also when leaving for another screen", async () => {
+      const { user, saved } = await edited();
+      await user.click(screen.getByRole("link", { name: "Biblia" }));
+      await user.click(
+        within(await screen.findByRole("dialog")).getByRole("button", { name: "Descartar" }),
+      );
+      expect(await screen.findByLabelText("Referencia bíblica")).toBeInTheDocument();
+      expect(await saved()).toBe("Santo, santo, santo");
+    });
+
+    it("does not ask once they are saved", async () => {
+      const { user } = await edited();
+      await user.click(screen.getByRole("button", { name: "Guardar" }));
+      await screen.findByRole("button", { name: "Guardada" });
+      await user.click(screen.getByRole("link", { name: /Amazing Grace/ }));
+      await waitFor(() => expect(title()).toHaveValue("Amazing Grace"));
+    });
+  });
+
   it("creates a new song and requires a title", async () => {
     const user = userEvent.setup();
     renderApp("/operator/songs/new");
@@ -124,6 +179,58 @@ describe("themes", () => {
     const user = userEvent.setup();
     await user.type(name, "x");
     expect(screen.getByRole("button", { name: "Guardar" })).toBeEnabled();
+  });
+});
+
+describe("themes that would be lost", () => {
+  it("asks before another theme replaces unsaved edits", async () => {
+    const user = userEvent.setup();
+    renderApp("/operator/themes");
+    await user.click(await screen.findByRole("button", { name: /^Noche azul/ }));
+    const name = screen.getByLabelText("Nombre");
+    await user.type(name, "x");
+    await user.click(screen.getByRole("button", { name: /^Claro/ }));
+    const dialog = await screen.findByRole("dialog", { name: "Tienes cambios sin guardar" });
+    expect(name).toHaveValue("Noche azulx");
+    await user.click(within(dialog).getByRole("button", { name: "Descartar" }));
+    await waitFor(() => expect(screen.getByLabelText("Nombre")).toHaveValue("Claro"));
+  });
+
+  it("asks before deleting one", async () => {
+    const user = userEvent.setup();
+    const { backend } = renderApp("/operator/themes");
+    await user.click(await screen.findByRole("button", { name: /^Noche azul/ }));
+    const count = async () => {
+      const r = await backend.api.query({ kind: "listThemes" });
+      return r.items.length;
+    };
+    const before = await count();
+    await user.click(screen.getByRole("button", { name: "Eliminar" }));
+    const dialog = await screen.findByRole("dialog", { name: "Eliminar tema" });
+    expect(await count()).toBe(before);
+    await user.click(within(dialog).getByRole("button", { name: "Eliminar" }));
+    await waitFor(async () => expect(await count()).toBe(before - 1));
+  });
+});
+
+describe("Bible passage", () => {
+  it("keeps the last passage while the reference is cleared, and prepares it only when asked", async () => {
+    const user = userEvent.setup();
+    const { backend } = renderApp("/operator/bible");
+    const ref = await screen.findByLabelText("Referencia bíblica");
+    await user.clear(ref);
+    await user.type(ref, "Sal 23");
+    await screen.findByRole("heading", { name: "Salmos 23" });
+    await user.clear(ref);
+    expect(screen.getByRole("heading", { name: "Salmos 23" })).toBeInTheDocument();
+    await user.keyboard("{Enter}");
+    expect(backend.state.preview).toBeNull();
+    await user.clear(ref);
+    await user.type(ref, "Jn 3:16");
+    expect(backend.state.preview).toBeNull();
+    await user.click(screen.getByRole("button", { name: "Preparar" }));
+    await waitFor(() => expect(backend.state.preview?.slide.kind).toBe("bible"));
+    expect(await screen.findByText(/quedó preparada/)).toBeInTheDocument();
   });
 });
 

@@ -738,31 +738,39 @@ button.picklist__row:focus-visible {
   top: 4px;
   right: 0;
   z-index: 1;
-  display: none;
+  display: flex;
   align-items: center;
   height: 32px;
   padding: 0 0 0 28px;
   border-radius: 9px;
   background: linear-gradient(to right, transparent, var(--row) 24px);
   pointer-events: none;
-}
-.order-item__actions > * {
-  pointer-events: auto;
+  /* Out of sight, never out of reach: with display: none the Tab key would skip them. */
+  opacity: 0;
 }
 .order-item:hover .order-item__actions,
 .order-item:has(:focus-visible) .order-item__actions {
-  display: flex;
+  opacity: 1;
+}
+.order-item:hover .order-item__actions > *,
+.order-item:has(:focus-visible) .order-item__actions > * {
+  pointer-events: auto;
 }
 @media (hover: none) {
   .order-item.is-selected .order-item__actions {
-    display: flex;
+    opacity: 1;
+  }
+  .order-item.is-selected .order-item__actions > * {
+    pointer-events: auto;
   }
 }
 /* With a mouse the row is dragged: "up" and "down" are for keyboard and touch, and leave the title
    free to be clicked. */
 @media (hover: hover) {
   .order-item:not(:has(:focus-visible)) .order-item__actions > :nth-child(-n + 2) {
-    display: none;
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
   }
 }
 /* The destructive one stands apart from its neighbours. */
@@ -929,6 +937,14 @@ button.picklist__row:focus-visible {
   border-radius: 8px;
   outline: 2px solid var(--hs-preview-border);
   outline-offset: 1px;
+}
+/* A look at a passage that is not prepared yet: none of the blue that says «prepared». */
+.monitor--look .monitor__state {
+  color: var(--hs-text);
+}
+.monitor--look .monitor__screen {
+  border-radius: 8px;
+  box-shadow: 0 0 0 1px var(--hs-border-strong);
 }
 .monitor__transition {
   margin-left: auto;
@@ -1870,7 +1886,8 @@ button.picklist__row:focus-visible {
   font-weight: 700;
 }
 .work__name {
-  flex: 0 1 auto;
+  flex: none;
+  max-width: 50%;
   min-width: 60px;
   height: 32px;
   padding: 0 6px;
@@ -1879,6 +1896,12 @@ button.picklist__row:focus-visible {
   background: transparent;
   color: var(--hs-text);
   font: 700 18px var(--hs-font-ui);
+}
+.work__head > .muted {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .work__head .hs-select {
   color: var(--hs-text-secondary);
@@ -1942,6 +1965,11 @@ button.picklist__row:focus-visible {
   content: "";
   flex: 1;
   border-top: 1px dashed var(--hs-edge);
+}
+/* The dashes someone typed keep their place; the line starts after them. */
+.lyrics__marks .is-break > i {
+  order: -1;
+  font-style: normal;
 }
 .lyrics__marks .is-break > span {
   color: var(--hs-text-secondary);
@@ -2275,12 +2303,15 @@ button.picklist__row:focus-visible {
   position: sticky;
   bottom: calc(-1 * var(--hs-pad-panel));
   display: grid;
-  grid-template-columns: auto 1fr;
-  gap: var(--hs-gap);
+  grid-template-columns: 1fr 1fr;
+  gap: var(--hs-gap-tight);
   margin: auto calc(-1 * var(--hs-pad-panel)) calc(-1 * var(--hs-pad-panel));
   padding: 12px var(--hs-pad-panel);
   border-top: 1px solid var(--hs-border);
   background: var(--hs-chrome);
+}
+.bible-actions > :last-child {
+  grid-column: 1 / -1;
 }
 .bible-actions .hs-btn > svg {
   display: none;

@@ -9,6 +9,7 @@ import { cmd } from "../lib/cmd";
 import { addItem, newItem } from "../lib/playlistOps";
 import { matchesAll } from "../lib/text";
 import { useOperator } from "./OperatorContext";
+import { goNext } from "./selection";
 import { useCheckForUpdatesEntry } from "./update";
 import { useBibleSelection } from "./useBibleSelection";
 
@@ -182,7 +183,7 @@ export function CommandPalette({ onClose, onOpenTemplates, onOpenHelp }: Palette
         group: "actions",
         label: t("operator.next"),
         hint: "→",
-        run: () => void op.send(cmd.next(view)),
+        run: () => goNext(op),
       },
       {
         id: "a:prev",

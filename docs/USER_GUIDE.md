@@ -13,13 +13,13 @@ HollyShow proyecta letras, versículos y medios durante el culto, y se controla 
 1. Abre HollyShow: se muestra la ventana del operador.
 2. Elige el tema (Sistema, Claro u Oscuro; oscuro por defecto) y el idioma (español o inglés) en Ajustes > Apariencia e idioma.
 3. Crea o importa canciones y elige las versiones de la Biblia (se incluyen textos de dominio público; las traducciones con derechos de autor debes importarlas con tu licencia).
-4. Arma el orden del culto, o parte de una plantilla de servicio.
+4. Arma el orden del culto, o parte de una plantilla de culto.
 
 **La pantalla del operador**
 
-- **Arriba:** las pestañas, la búsqueda, las salidas, el botón **Remoto** y **Modo culto**, que se pone ámbar mientras está activo. Si el proyector pierde fotogramas, «Proyector» se pone ámbar y dice cuántos; el detalle está en Ajustes > Salidas y monitores.
-- **Izquierda, el orden del culto:** el reloj, a qué hora empieza (pulsa la hora para cambiarla) y a qué hora termina, y cada momento sobre una línea de tiempo. El que está en vivo muestra cuánto lleva. Pasa el ratón sobre un momento para editarlo, duplicarlo o quitarlo, y arrástralo (o usa Alt+↑ y Alt+↓) para moverlo. Abajo, «Agregar» y «Plantillas».
-- **Centro, lo que se ve:** En vivo en grande, con Negro, Sin texto y Logo debajo (púlsalos otra vez para volver). A su lado, la diapositiva preparada con Anterior y Siguiente. Si preparas una que no es la siguiente, sobre ella aparece «Mostrar en pantalla». Si no hay nada preparado, ahí ves lo próximo: «Preparar» lo deja listo sin mostrarlo. Debajo están el mensaje al escenario, con su botón Enviar, y «Agregar cronómetro».
+- **Arriba:** las pestañas, la búsqueda, las salidas, el botón **Remoto** y **Modo culto**, que se pone ámbar mientras está activo. El punto verde de «Proyector» dice que la salida está abierta en una pantalla. Si dice «Proyector sin abrir», nadie la ve: púlsalo para abrirla. Si el proyector pierde fotogramas, «Proyector» se pone ámbar y dice cuántos; el detalle está en Ajustes > Salidas y monitores.
+- **Izquierda, el orden del culto:** el reloj, a qué hora empieza (pulsa la hora para cambiarla) y a qué hora termina, y cada momento sobre una línea de tiempo. El que está en vivo muestra cuánto lleva. Pasa el ratón sobre un momento (o llega con Tab) para editarlo, duplicarlo o quitarlo, y arrástralo (o usa Alt+↑ y Alt+↓) para moverlo. Abajo, «Agregar» y «Plantillas».
+- **Centro, lo que se ve:** En vivo en grande, con Negro, Sin texto y Logo debajo (púlsalos otra vez para volver). A su lado, la diapositiva preparada con Anterior y Siguiente. Si preparas una que no es la siguiente, sobre ella aparece «Mostrar en pantalla». Si no hay nada preparado, ahí ves lo próximo: «Preparar» lo deja listo sin mostrarlo y, con la pantalla vacía, «Siguiente» lo muestra. Debajo están el mensaje al escenario, con su botón Enviar, y «Agregar cronómetro».
 - **Abajo, la cinta:** la canción completa, sección por sección, en el orden en que se canta. Un clic prepara una diapositiva (azul) y doble clic la muestra en pantalla (rojo). Con el teclado: Tab hasta la diapositiva, Enter para prepararla y Enter otra vez para mostrarla. Si la canción es larga, la cinta se desplaza sola con la diapositiva en vivo. Encima están el aviso de Holly Tracks, el arreglo, el tema y el botón de atajos de teclado.
 
 **El editor de canciones**
@@ -30,12 +30,17 @@ La misma cinta sirve para ordenar la canción. Elige una sección para escribir 
 - **Repetir o recuperar una sección:** pulsa «+» al final de la cinta. Las que quedaron sin usar aparecen en «Fuera de este arreglo».
 - **Arreglos:** son las pestañas sobre la cinta. El lápiz renombra el arreglo abierto y el basurero lo borra.
 - **Diapositivas:** una línea en blanco empieza otra.
+- **Cambios sin guardar:** si vas a otra canción u otra pantalla, HollyShow pregunta si quieres guardarlos, descartarlos o seguir editando. En Temas pasa lo mismo.
+
+**Biblia**
+
+A la derecha, la vista previa muestra cómo se verá el pasaje. «Preparar» lo deja listo en Culto; «Mostrar en pantalla» lo proyecta. Anterior y Siguiente recorren los versículos sin cambiar lo preparado.
 
 ## 3. Conectar el proyector
 
 1. Conecta el proyector o pantalla por HDMI y configúralo como pantalla extendida (no duplicada) en el sistema.
 2. En Ajustes > Salidas, asigna la pantalla a la salida principal; puedes añadir una segunda salida (por ejemplo el stage display para el escenario).
-3. Usa «Probar salida» para ver el patrón; el modo culto oculta distracciones del operador durante el servicio.
+3. Usa «Probar salida» para ver el patrón; el modo culto oculta distracciones del operador durante el culto.
 4. Si la salida aparece en la pantalla equivocada, reasígnala en Ajustes > Salidas.
 
 ## 4. Emparejar el celular (control remoto) con QR
@@ -46,6 +51,8 @@ La misma cinta sirve para ordenar la canción. Elige una sección para escribir 
    - **Conectar celular**: controla HollyShow desde la app Holly Tracks. En el celular abre «Controlar otro dispositivo» y escanea el código. Da **control total** de lo que se proyecta.
    - **Conectar Holly Tracks**: la letra sigue lo que toca Holly Tracks (ver «Seguir a Holly Tracks»).
    - **Otro rol, con PIN** (en Ajustes > Control remoto): pastor, músico, escenario u operador desde el navegador del celular, sin instalar nada. Elige el rol y escanea el QR con la cámara, o abre la dirección que se muestra y escribe el PIN.
+
+En el rol operador, con el celular acostado los controles quedan a la derecha, siempre a la vista.
 
 El panel **Remoto** muestra también la dirección y el PIN mientras está encendido. El botón muestra el estado: un círculo vacío si está apagado, un punto verde si está encendido, el número de equipos conectados, o ámbar cuando un equipo pide conectarse.
 

@@ -28,6 +28,7 @@ import { cmd } from "../lib/cmd";
 import { canMove, suggestNext, takeOffered } from "../lib/ribbon";
 import { LiveEditDialog } from "./LiveEditDialog";
 import { useOperator } from "./OperatorContext";
+import { goNext } from "./selection";
 import { TimersPanel } from "./TimersPanel";
 import type { SelectedItem } from "./useSelectedItem";
 
@@ -211,7 +212,8 @@ function StageMessage() {
 export function Stage({ sel }: { sel: SelectedItem }) {
   const { t } = useTranslation();
   const nav = useNavigate();
-  const { p, send, themeFor } = useOperator();
+  const op = useOperator();
+  const { p, send, themeFor } = op;
   const { view, show } = p;
   const [editing, setEditing] = useState(false);
   const { entry, item, songId, song, summary, editIdx, editSlide } = sel;
@@ -358,7 +360,7 @@ export function Stage({ sel }: { sel: SelectedItem }) {
                 live
                 variant="primary"
                 disabled={!move.next}
-                onClick={() => void send(cmd.next(view))}
+                onClick={() => goNext(op)}
                 title={`${t("operator.next")} (→ / Space)`}
               >
                 {t("operator.next")}

@@ -28,7 +28,7 @@ export function ApiProvider({
     if (api && host) return { api, host };
     if (inTauri()) return { api: api ?? createTauriApi(), host: host ?? createTauriHost() };
     const demo = createDemoBackend();
-    void applyDemoPreset(demo.api, window.location.search);
+    void applyDemoPreset(demo, window.location.search);
     return { api: api ?? demo.api, host: host ?? demo.host };
   }, [api, host]);
   return (

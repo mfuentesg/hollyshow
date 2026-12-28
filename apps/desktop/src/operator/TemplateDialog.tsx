@@ -11,11 +11,12 @@ import {
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useToasts } from "../hooks/useToasts";
+import { shortDate } from "../lib/text";
 import { useOperator } from "./OperatorContext";
 
 /** Open a saved service, create one from a template, or save the current one as a template. */
 export function TemplateDialog({ onClose }: { onClose: () => void }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const op = useOperator();
   const toasts = useToasts();
   const templates = op.playlists.filter((p) => p.isTemplate);
@@ -110,7 +111,7 @@ export function TemplateDialog({ onClose }: { onClose: () => void }) {
                 onClick={() => void run(() => op.openPlaylist(s.id))}
               >
                 <span>{s.name}</span>
-                <span className="muted num">{s.date ?? ""}</span>
+                <span className="muted">{s.date ? shortDate(s.date, i18n.language) : ""}</span>
               </button>
             </li>
           ))}

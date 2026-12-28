@@ -16,6 +16,7 @@ import { useTranslation } from "react-i18next";
 import { useHost } from "../../api/context";
 import { useToasts } from "../../hooks/useToasts";
 import { cmd } from "../../lib/cmd";
+import { outputName } from "../../lib/outputs";
 import { useOperator } from "../OperatorContext";
 
 export function monitorLabel(
@@ -36,7 +37,7 @@ export function OutputsSettings() {
   const { t } = useTranslation();
   const host = useHost();
   const op = useOperator();
-  const { health } = op;
+  const { health, refreshHost } = op;
   const toasts = useToasts();
   const [monitors, setMonitors] = useState<MonitorInfo[]>([]);
   const [assigned, setAssigned] = useState<Record<string, number | null>>({});
@@ -47,10 +48,11 @@ export function OutputsSettings() {
       const [m, a] = await Promise.all([host.listMonitors(), host.outputMonitors()]);
       setMonitors(m);
       setAssigned(a);
+      void refreshHost();
     } catch (e) {
       toasts.error(e);
     }
-  }, [host, toasts]);
+  }, [host, refreshHost, toasts]);
   useEffect(() => {
     void refresh();
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -119,8 +121,7 @@ export function OutputsSettings() {
                 <IconMonitor size={15} />
               </span>
               <h2 id={`out-${id}`} className="card__title grow">
-                {t(`outputs.kind.${look.kind}`, { defaultValue: id })}
-                <span className="muted small"> · {id}</span>
+                {outputName(op.p.view.outputs, id, t)}
               </h2>
               <span className="window-state">
                 <StatusDot state={isOpen ? "ok" : "off"} />
@@ -153,7 +154,7 @@ export function OutputsSettings() {
                     value={look.themeId ?? ""}
                     onChange={(e) => setLook(id, look, { themeId: e.target.value || null })}
                   >
-                    <option value="">{t("service.themeDefault")}</option>
+                    <option value="">{t("songs.themeDefault")}</option>
                     {op.themes.map((th) => (
                       <option key={th.id} value={th.id}>
                         {th.name}

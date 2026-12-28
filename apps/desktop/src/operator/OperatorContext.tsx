@@ -68,6 +68,8 @@ export interface OperatorCtx {
   devices: RemoteDevice[];
   pairing: PairingInfo | null;
   health: HealthInfo | null;
+  /** Monitor of each open output window (null: open without one); null until it is known. */
+  windows: Record<string, number | null> | null;
   reloadLibrary: () => Promise<void>;
   /** Re-reads devices, pairing and health now (after kicking a device, regenerating the PIN...). */
   refreshHost: () => Promise<void>;
@@ -103,6 +105,7 @@ export function OperatorProvider({ children }: { children: ReactNode }) {
   const [devices, setDevices] = useState<RemoteDevice[]>([]);
   const [pairing, setPairing] = useState<PairingInfo | null>(null);
   const [health, setHealth] = useState<HealthInfo | null>(null);
+  const [windows, setWindows] = useState<Record<string, number | null> | null>(null);
   const plRef = useRef(pl);
   plRef.current = pl;
   const showRevision = p?.view.showRevision ?? -1;
@@ -176,15 +179,17 @@ export function OperatorProvider({ children }: { children: ReactNode }) {
   // Remote devices and health: slow polling, tolerant to a host without the commands.
   const aliveRef = useRef(true);
   const refreshHost = useCallback(async () => {
-    const [d, pi, h] = await Promise.allSettled([
+    const [d, pi, h, w] = await Promise.allSettled([
       host.listDevices(),
       host.getPairing(),
       host.health(),
+      host.outputMonitors(),
     ]);
     if (!aliveRef.current) return;
     if (d.status === "fulfilled") setDevices(d.value);
     if (pi.status === "fulfilled") setPairing(pi.value);
     if (h.status === "fulfilled") setHealth(h.value);
+    if (w.status === "fulfilled") setWindows(w.value);
   }, [host]);
   useEffect(() => {
     aliveRef.current = true;
@@ -365,6 +370,7 @@ export function OperatorProvider({ children }: { children: ReactNode }) {
             devices,
             pairing,
             health,
+            windows,
             reloadLibrary,
             refreshHost,
           }
@@ -397,6 +403,7 @@ export function OperatorProvider({ children }: { children: ReactNode }) {
       devices,
       pairing,
       health,
+      windows,
       reloadLibrary,
       refreshHost,
     ],

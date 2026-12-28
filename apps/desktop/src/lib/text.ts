@@ -12,6 +12,14 @@ export function matchesAll(haystack: string, query: string): boolean {
     .every((tok) => h.includes(tok));
 }
 
+/** A day (`2026-10-11`) as people write it: «11 oct 2026». */
+export function shortDate(day: string, lang: string): string {
+  const d = new Date(`${day}T12:00:00`);
+  return Number.isNaN(d.getTime())
+    ? day
+    : d.toLocaleDateString(lang, { day: "numeric", month: "short", year: "numeric" });
+}
+
 export function clamp(n: number, lo: number, hi: number): number {
   return Math.min(hi, Math.max(lo, n));
 }

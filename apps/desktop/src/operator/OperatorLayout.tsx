@@ -15,6 +15,7 @@ import { PairingRequests } from "./remote/PairingRequests";
 import { RemoteProvider } from "./remote/RemoteContext";
 import { TemplateDialog } from "./TemplateDialog";
 import { TopBar } from "./TopBar";
+import { UnsavedProvider } from "./Unsaved";
 import {
   UpdateOverlay,
   UpdateProvider,
@@ -38,6 +39,7 @@ function UpdateGate({ children }: { children: ReactNode }) {
 
 /** "Retomar donde estabas" and the other one-off notices the host sends. */
 function useHostNotices() {
+  const op = useOperator();
   const host = useHost();
   const toasts = useToasts();
   const { t } = useTranslation();
@@ -75,10 +77,12 @@ function useHostNotices() {
   useHostEvents({
     closeBlocked: () =>
       toasts.push(t("startup.closeBlockedTitle"), "warning", { detail: t("startup.closeBlocked") }),
-    monitors: () =>
+    monitors: () => {
+      void op.refreshHost();
       toasts.push(t("startup.monitorsChangedTitle"), "warning", {
         detail: t("startup.monitorsChanged"),
-      }),
+      });
+    },
     outputPaused: (ids) =>
       toasts.push(t("startup.outputPausedTitle"), "error", {
         detail: t("startup.outputPaused"),
@@ -142,7 +146,9 @@ export function OperatorLayout() {
           <RemoteProvider>
             <CapoProvider>
               <FollowProvider>
-                <Shell />
+                <UnsavedProvider>
+                  <Shell />
+                </UnsavedProvider>
               </FollowProvider>
             </CapoProvider>
           </RemoteProvider>

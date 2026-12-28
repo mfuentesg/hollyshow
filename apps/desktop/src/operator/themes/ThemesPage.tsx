@@ -22,7 +22,9 @@ import { useToasts } from "../../hooks/useToasts";
 import { useHistory } from "../../lib/history";
 import { clamp, uid } from "../../lib/text";
 import { useOperator } from "../OperatorContext";
+import { ConfirmDialog } from "../ConfirmDialog";
 import { ImageSearchPanel } from "../media";
+import { useUnsaved } from "../Unsaved";
 
 const FONTS = [
   "Archivo",
@@ -142,6 +144,7 @@ export function ThemesPage() {
   const [saved, setSaved] = useState<Theme>(h.value);
   const [sample, setSample] = useState<Sample>("lyrics");
   const [picking, setPicking] = useState(false);
+  const [deleting, setDeleting] = useState(false);
   const theme = h.value;
   const dirty = JSON.stringify(theme) !== JSON.stringify(saved);
 
@@ -151,7 +154,8 @@ export function ThemesPage() {
   };
   // First load once the library arrives.
   useEffect(() => {
-    if (!op.themes.some((x) => x.id === h.value.id) && op.themes[0]) load(op.themes[0]);
+    // A theme that was never saved is not in the library: it is not replaced.
+    if (saved.id && !op.themes.some((x) => x.id === h.value.id) && op.themes[0]) load(op.themes[0]);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [op.themes]);
 
@@ -159,7 +163,7 @@ export function ThemesPage() {
   const num = (v: string, lo: number, hi: number, fallback: number) =>
     clamp(Number.isFinite(parseFloat(v)) ? parseFloat(v) : fallback, lo, hi);
 
-  const save = async () => {
+  const save = async (): Promise<boolean> => {
     try {
       const out = await host.saveTheme({
         ...theme,
@@ -168,10 +172,14 @@ export function ThemesPage() {
       load(out);
       await op.reloadLibrary();
       toasts.push(t("themes.savedToast", { name: out.name }), "success");
+      return true;
     } catch (e) {
       toasts.error(e);
+      return false;
     }
   };
+
+  const { leave } = useUnsaved(dirty && h.canUndo, save);
 
   const remove = async () => {
     try {
@@ -194,11 +202,13 @@ export function ThemesPage() {
         <Button
           variant="soft"
           style={{ flex: "none" }}
-          onClick={() => {
-            const th = newTheme(t("themes.newName"));
-            h.reset(th);
-            setSaved({ ...th, id: "" });
-          }}
+          onClick={() =>
+            leave(() => {
+              const th = newTheme(t("themes.newName"));
+              h.reset(th);
+              setSaved({ ...th, id: "" });
+            })
+          }
         >
           <IconPlus />
           {t("themes.new")}
@@ -210,7 +220,7 @@ export function ThemesPage() {
                 type="button"
                 className={`song-row${th.id === theme.id ? " active" : ""}`}
                 aria-current={th.id === theme.id ? "true" : undefined}
-                onClick={() => load(th)}
+                onClick={() => th.id !== theme.id && leave(() => load(th))}
               >
                 <Swatch theme={th} />
                 <span className="song-row__text">
@@ -243,7 +253,7 @@ export function ThemesPage() {
               theme.id === defaultTheme.id ||
               !op.themes.some((x) => x.id === theme.id)
             }
-            onClick={() => void remove()}
+            onClick={() => setDeleting(true)}
           >
             {t("common.delete")}
           </Button>
@@ -691,6 +701,15 @@ export function ThemesPage() {
         </div>
       </main>
 
+      {deleting && (
+        <ConfirmDialog
+          title={t("themes.deleteTitle")}
+          detail={t("themes.deleteBody", { name: theme.name || t("themes.untitled") })}
+          confirm={t("common.delete")}
+          onConfirm={() => void remove()}
+          onClose={() => setDeleting(false)}
+        />
+      )}
       {picking && (
         <Modal
           title={t("themes.pickImageTitle")}
