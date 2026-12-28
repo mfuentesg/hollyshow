@@ -1,6 +1,6 @@
 import type { ParallelLayout, Passage, Verse } from "@hollyshow/protocol";
 import { SlideView } from "@hollyshow/slide-renderer";
-import { Button, Chip, IconLeft, IconRight, SwitchRow } from "@hollyshow/ui";
+import { Button, Chip, IconLeft, IconPlay, IconPlus, IconRight, SwitchRow } from "@hollyshow/ui";
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate, useSearchParams } from "react-router-dom";
@@ -11,6 +11,7 @@ import { composeBibleSlide, type VersionText } from "../lib/bibleSlide";
 import { BOOKS } from "../lib/books";
 import { cmd } from "../lib/cmd";
 import { applyMarks } from "../lib/marks";
+import { useToasts } from "../hooks/useToasts";
 import { addItem, newItem } from "../lib/playlistOps";
 import { useOperator } from "./OperatorContext";
 import { useBibleSelection } from "./useBibleSelection";
@@ -52,6 +53,7 @@ export function BiblePage() {
   const api = useApi();
   const nav = useNavigate();
   const op = useOperator();
+  const toasts = useToasts();
   const { versions, playlist } = op;
   const [params, setParams] = useSearchParams();
   const [selection, setSelection] = useBibleSelection(versions);
@@ -221,6 +223,7 @@ export function BiblePage() {
       120,
     );
     op.editPlaylist((pl) => addItem(pl, item));
+    toasts.push(t("bible.added", { ref: item.title }), "success");
     remember(shortPassage(passage, lang));
     op.selectItem(item.id);
   };
@@ -550,10 +553,11 @@ export function BiblePage() {
         </div>
 
         <div className="bible-actions">
-          <Button disabled={!passage || !playlist} onClick={addToService}>
+          <Button icon={<IconPlus />} disabled={!passage || !playlist} onClick={addToService}>
             {t("bible.addToService")}
           </Button>
           <Button
+            icon={<IconPlay />}
             variant="primary"
             disabled={!current || selection.length === 0}
             onClick={() => void sendPreview("live")}

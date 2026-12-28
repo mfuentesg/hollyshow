@@ -2,6 +2,7 @@ import type { ConnectionStatus, Cue, Role } from "@hollyshow/protocol";
 import { useEffect, useState, type ReactNode, type SVGProps } from "react";
 import { useT } from "../lib/i18n";
 import { slideText } from "../lib/slideText";
+import { toggleTheme, useTheme } from "../lib/theme";
 
 type IconProps = SVGProps<SVGSVGElement> & { size?: number };
 const Svg = ({ size = 20, children, ...p }: IconProps) => (
@@ -65,6 +66,45 @@ export const IconMusic = (p: IconProps) => (
     <circle cx="17.5" cy="16" r="2.5" />
   </Svg>
 );
+
+export const IconSun = (p: IconProps) => (
+  <Svg {...p}>
+    <circle cx="12" cy="12" r="4" />
+    <path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M18.7 5.3l-1.4 1.4M6.7 17.3l-1.4 1.4" />
+  </Svg>
+);
+export const IconMoon = (p: IconProps) => (
+  <Svg {...p}>
+    <path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z" />
+  </Svg>
+);
+export const IconCheck = (p: IconProps) => (
+  <Svg {...p}>
+    <path d="M5 12.5l4.5 4.5L19 7.5" />
+  </Svg>
+);
+export const IconAlert = (p: IconProps) => (
+  <Svg {...p}>
+    <circle cx="12" cy="12" r="9" />
+    <path d="M12 7.5v5.5M12 16.2h.01" />
+  </Svg>
+);
+
+/** Shows what a tap gives: a sun in the dark, a moon in the light (as in Holly Tracks). */
+export function ThemeButton() {
+  const t = useT();
+  const theme = useTheme();
+  return (
+    <button
+      type="button"
+      className="icon-btn quiet"
+      aria-label={t(theme === "dark" ? "theme.toLight" : "theme.toDark")}
+      onClick={toggleTheme}
+    >
+      {theme === "dark" ? <IconSun /> : <IconMoon />}
+    </button>
+  );
+}
 
 export function Logo({ size = 28 }: { size?: number }) {
   return (
@@ -135,6 +175,7 @@ export function Header({ title, status, serverName, role, right }: HeaderProps) 
         <span className="head-sub">{parts.join(" · ")}</span>
       </div>
       {right ?? <Clock />}
+      <ThemeButton />
     </header>
   );
 }

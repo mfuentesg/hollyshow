@@ -1,14 +1,20 @@
 # Diseño de HollyShow
 
-## Vigente: «Console», la línea de Holly Tracks y Holly Mixer
+## Vigente: la línea de Holly Tracks y Holly Mixer, en oscuro y claro
 
 El canvas y su mapa de pantallas están en `docs/DESIGN_SYNC.md`. El código manda: `packages/ui/src/tokens.css` y `components.css`. Los valores salen de Holly Tracks (`Theme.console`, `Metrics`, `Typography`)
 y del tema de Holly Mixer. Los mockups de abajo muestran la estructura de las pantallas, pero sus colores y fuentes son los anteriores.
 
-- **Superficies** de grafito: fondo #0E1013, barra y panel lateral #16191E, superficie #1F2226, tarjeta #2A2D31, control #3F434C.
+- **Temas**: oscuro («Console») y claro («Daylight», tinta sobre papel), los dos de Holly Tracks. Se eligen en Ajustes > Apariencia e idioma: Sistema, Claro u Oscuro. Por defecto, oscuro: el culto se opera en salas oscuras y ni una actualización ni el modo del sistema deben encender la cabina sin que alguien lo pida. Se guarda en `ui.theme`; `lib/appearance.ts` pone `data-theme` en la ventana del operador antes del primer cuadro. El celular tiene el suyo, con un botón de sol o luna, también oscuro por defecto. **El proyector y el escenario no tienen tema**: el escenario se lee a metros, de cara al público, y una pantalla blanca ahí deslumbra e ilumina la plataforma.
+- **Colores solo por token** (`--hs-*`), nunca escritos en un componente: es lo que hace que un tema nuevo funcione. `tokens.test.ts` comprueba el contraste AA de los dos temas. El claro oscurece un punto tres valores de Daylight para cumplirlo: texto secundario #5F584E, borde de campo #7A7367 y enlace #0E6A60. En claro, Negro es una tecla blanca con borde de tinta, porque en negro sería gemela de Siguiente.
+- **Superficies** de grafito (oscuro): fondo #0E1013, barra y panel lateral #16191E, superficie #1F2226, tarjeta #2A2D31, control #3F434C.
 - **Acento** violeta #8C7BFF: selección y acción principal. **Ámbar** #F5B544: algo espera o pide atención. **Cian** #4DC7EB: hay un equipo conectado.
 - **En vivo** sigue en rojo (#D93636) y **preview** en azul (#2563D9): son estados que el operador ya conoce.
 - **Controles** sin borde, con relleno. **Densidad de escritorio**, porque el operador trabaja con ratón y teclado: 30 px botones, campos y pestañas; 26 px iconos, chips y botones secundarios; 32 px Negro, Limpiar y Logo; 38 px Anterior y Siguiente; texto de 13 px. Las alturas son los tokens `--hs-control*` al inicio de `components.css`: no se escriben en otra parte. Con pantalla táctil (`pointer: coarse`) vuelven a 44, 48 y 56 px. El celular no carga ese archivo y conserva sus objetivos de 44 px o más.
+- **Aire**: los controles son bajos y lo que hay entre ellos no. Tokens en `components.css`: `--hs-gap-tight` 8 (partes de un control), `--hs-gap` 12 (controles vecinos), `--hs-gap-group` 20 (filas de un grupo), `--hs-gap-section` 28 (grupos), `--hs-pad-panel` 20 y `--hs-pad-card` 22 × 24. Botones con 17 px a los lados; campos y buscadores, 14.
+- **Iconos**: un solo juego, `packages/ui/src/icons.tsx` (24 px de base, trazo de 2). Acompañan al texto; un botón de solo icono lleva `aria-label`. Negro, Limpiar y Logo van sin icono: se reconocen por su palabra.
+- **Avisos**: `Notice` donde ocurrió el problema; toast (sonner, `useToasts`) para lo que no tiene sitio propio. Los dos dicen qué pasó y qué hacer; el texto técnico va al final y en pequeño (`lib/errors.ts`). Éxito 4 s, información 5 s, advertencia y error 12 s, siempre con botón de cerrar. Salen abajo de la columna central: nunca tapan el orden, En vivo ni sus teclas, y no toman el foco. Lo que borra datos pregunta con `ConfirmDialog`, con el foco en Cancelar.
+- **Movimiento**, como en Holly Tracks: explica de dónde viene algo y nunca retrasa una acción. Pulsar 0,1 s (escala 0,98); selección 0,15 s; diálogos, panel y avisos 0,24 s. Lo que está en vivo cambia en el mismo cuadro; un anillo de 0,35 s solo acompaña. Nada se repite salvo el indicador de trabajo en curso. Con movimiento reducido solo quedan fundidos de 0,12 s.
 - **Radios** en el escritorio: 7 control, 10 tarjeta, 12 sección, 14 diálogo. Interruptor cuadrado de 34 × 20.
 - **Tipografía**: Barlow para el texto y Barlow Condensed, con cifras de ancho fijo, para horas, claves y PIN. Geist Mono queda solo donde las letras deben alinearse (letra con acordes, huella).
 - **Secciones** con los tonos de Holly Tracks: verso violeta, precoro lila, coro rosa, puente cian, resto gris.
@@ -17,6 +23,7 @@ y del tema de Holly Mixer. Los mockups de abajo muestran la estructura de las pa
 - **Diapositivas**: cada una tiene un pie con la clave de la sección en su color, su nombre y su número. En vivo y preview pintan el pie entero y lo dicen con texto, no solo con color. El celular usa el mismo criterio en su lista.
 - **Orden del culto**: arriba, el nombre del culto y si está guardado; cada fila lleva hora, icono del tipo y título; abajo, inicio, total y término.
 - **Páginas** (Canciones, Temas, Ajustes): tarjetas con un título cada una, acciones en una barra fija y vista previa siempre a la vista. Ajustes usa una columna de 660 px.
+- **Proyectar** es la acción principal del editor de canciones: guarda lo pendiente, deja la canción en preview y pasa a Culto. Ver una letra no exige armar un culto; sin culto abierto, lo primero que se ofrece es «Proyectar una canción».
 - **Pantalla vacía**: un monitor sin contenido no se pinta de rojo ni de azul.
 - La salida al proyector y los temas no cambian. `Stage.tsx` fija sus propios valores, que son los de «Console»; el tamaño de la letra y los acordes no cambia.
 

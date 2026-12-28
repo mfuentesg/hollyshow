@@ -115,7 +115,7 @@ export function BibleView({ role }: { role: "pastor" | "operator" }) {
         setHits(null);
         setSel(pick ?? null);
       } catch {
-        if (id === reqId.current) toast(t("err.offline"));
+        if (id === reqId.current) toast(t("err.offline"), true);
       } finally {
         if (id === reqId.current) setBusy(false);
       }
@@ -145,7 +145,7 @@ export function BibleView({ role }: { role: "pastor" | "operator" }) {
         client
           .query({ kind: "searchBible", text, version: primary, limit: 30 })
           .then((r) => id === reqId.current && setHits(r.items))
-          .catch(() => id === reqId.current && toast(t("err.offline")))
+          .catch(() => id === reqId.current && toast(t("err.offline"), true))
           .finally(() => id === reqId.current && setBusy(false));
       },
       ref ? 150 : 350,

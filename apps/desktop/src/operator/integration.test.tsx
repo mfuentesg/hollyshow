@@ -49,7 +49,7 @@ describe("host integration in the operator window", () => {
       dbRecovered: true,
     });
     expect(await screen.findByText(/se cerró de forma inesperada/)).toBeInTheDocument();
-    expect(await screen.findByText(/restauró desde una copia de seguridad/)).toBeInTheDocument();
+    expect(await screen.findByText(/recuperó desde una copia de seguridad/)).toBeInTheDocument();
   });
 
   it("stays quiet on a normal start", async () => {

@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { getLang, setLang, useLang, useT, type MessageKey } from "../lib/i18n";
 import { PairError } from "../net/pairing";
-import { Logo } from "./common";
+import { Logo, ThemeButton } from "./common";
 
 export interface PairScreenProps {
   /** Error carried over from a failed automatic pairing (QR) or a rejected session. */
@@ -60,9 +60,12 @@ export function PairScreen({
     <main className="pair">
       <div className="pair-top">
         <Logo size={44} />
-        <button className="chip" onClick={() => setLang(getLang() === "es" ? "en" : "es")}>
-          {t("lang.switch")}
-        </button>
+        <div className="pair-tools">
+          <button className="chip" onClick={() => setLang(getLang() === "es" ? "en" : "es")}>
+            {t("lang.switch")}
+          </button>
+          <ThemeButton />
+        </div>
       </div>
       <h1>{t("pair.title")}</h1>
       <p className="muted">{t("pair.hint")}</p>

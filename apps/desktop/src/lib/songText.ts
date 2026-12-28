@@ -1,3 +1,4 @@
+import i18n from "i18next";
 import type { Arrangement, Section, SectionKind, Song } from "@hollyshow/protocol";
 import { uid } from "./text";
 
@@ -131,21 +132,36 @@ function kindOfLabel(word: string): SectionKind {
   return "interlude";
 }
 
-const KIND_LABEL: Record<SectionKind, string> = {
-  verse: "Verso",
-  chorus: "Coro",
-  preChorus: "Pre-coro",
-  bridge: "Puente",
-  intro: "Intro",
-  outro: "Final",
-  tag: "Tag",
-  interlude: "Interludio",
-  other: "Sección",
+const KIND_LABEL: Record<"es" | "en", Record<SectionKind, string>> = {
+  es: {
+    verse: "Verso",
+    chorus: "Coro",
+    preChorus: "Pre-coro",
+    bridge: "Puente",
+    intro: "Intro",
+    outro: "Final",
+    tag: "Tag",
+    interlude: "Interludio",
+    other: "Sección",
+  },
+  en: {
+    verse: "Verse",
+    chorus: "Chorus",
+    preChorus: "Pre-chorus",
+    bridge: "Bridge",
+    intro: "Intro",
+    outro: "Outro",
+    tag: "Tag",
+    interlude: "Interlude",
+    other: "Section",
+  },
 };
 
+/** Name of a new section, in the language of the interface. */
 export function defaultLabel(kind: SectionKind, existing: Section[]): string {
+  const names = KIND_LABEL[i18n.language?.startsWith("en") ? "en" : "es"];
   const same = existing.filter((s) => s.kind === kind).length;
-  return kind === "verse" || same > 0 ? `${KIND_LABEL[kind]} ${same + 1}` : KIND_LABEL[kind];
+  return kind === "verse" || same > 0 ? `${names[kind]} ${same + 1}` : names[kind];
 }
 
 /**

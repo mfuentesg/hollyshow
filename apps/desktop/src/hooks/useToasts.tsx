@@ -1,87 +1,105 @@
-import {
-  createContext,
-  useCallback,
-  useContext,
-  useMemo,
-  useRef,
-  useState,
-  type ReactNode,
-} from "react";
+import { IconButton, IconCheck, IconClose, IconError, IconInfo, IconWarning } from "@hollyshow/ui";
+import { createContext, useContext, useMemo, type ReactNode } from "react";
+import { useTranslation } from "react-i18next";
+import { Toaster, toast } from "sonner";
+import { describeError } from "../lib/errors";
 
-export interface Toast {
-  id: number;
-  kind: "info" | "error" | "success";
-  text: string;
-  /** Extra interactive content below the text (buttons, menus); gets a way to dismiss the toast. */
+export type ToastKind = "info" | "success" | "warning" | "error";
+
+export interface ToastOptions {
+  /** What it means and what to do, under the title. */
+  detail?: string;
+  /** Raw text of the host, for support. */
+  code?: string;
+  /** Buttons or menus; gets a way to dismiss the toast. */
   content?: (dismiss: () => void) => ReactNode;
+  ttlMs?: number;
 }
 
 interface ToastApi {
-  push: (text: string, kind?: Toast["kind"]) => void;
-  error: (e: unknown, fallback?: string) => void;
-  /** A toast with actions; stays `ttlMs` (default 15 s) so the operator has time to act. */
-  action: (
-    text: string,
-    content: (dismiss: () => void) => ReactNode,
-    kind?: Toast["kind"],
-    ttlMs?: number,
-  ) => void;
+  push: (title: string, kind?: ToastKind, options?: ToastOptions) => void;
+  /** Says an error in the user's words. `title` names what was being done. */
+  error: (e: unknown, title?: string) => void;
 }
+
+const ICON = {
+  info: IconInfo,
+  success: IconCheck,
+  warning: IconWarning,
+  error: IconError,
+} as const;
+
+/** What went wrong has to be read; what went well, only noticed. */
+const TTL_MS: Record<ToastKind, number> = {
+  info: 5000,
+  success: 4000,
+  warning: 12000,
+  error: 12000,
+};
 
 const ToastContext = createContext<ToastApi | null>(null);
 
-export function errorText(e: unknown): string {
-  if (typeof e === "string") return e;
-  if (
-    e &&
-    typeof e === "object" &&
-    "message" in e &&
-    typeof (e as { message: unknown }).message === "string"
-  ) {
-    return (e as { message: string }).message;
-  }
-  return "Error";
-}
-
 export function ToastProvider({ children }: { children: ReactNode }) {
-  const [toasts, setToasts] = useState<Toast[]>([]);
-  const next = useRef(1);
-
-  const show = useCallback((toast: Omit<Toast, "id">, ttlMs: number) => {
-    const id = next.current++;
-    setToasts((t) => [...t.slice(-3), { ...toast, id }]);
-    setTimeout(() => setToasts((t) => t.filter((x) => x.id !== id)), ttlMs);
-  }, []);
-  const push = useCallback(
-    (text: string, kind: Toast["kind"] = "info") =>
-      show({ kind, text }, kind === "error" ? 7000 : 3500),
-    [show],
-  );
-  const action = useCallback<ToastApi["action"]>(
-    (text, content, kind = "info", ttlMs = 15000) => show({ kind, text, content }, ttlMs),
-    [show],
-  );
-  const error = useCallback(
-    (e: unknown, fallback?: string) => push(fallback ?? errorText(e), "error"),
-    [push],
-  );
-  const api = useMemo(() => ({ push, error, action }), [push, error, action]);
+  const { t } = useTranslation();
+  const api = useMemo<ToastApi>(() => {
+    const push: ToastApi["push"] = (title, kind = "info", options = {}) => {
+      const Icon = ICON[kind];
+      toast.custom(
+        (id) => {
+          const dismiss = () => toast.dismiss(id);
+          return (
+            <div
+              className={`toast toast--${kind}`}
+              role={kind === "error" || kind === "warning" ? "alert" : undefined}
+            >
+              <span className="toast__icon" aria-hidden="true">
+                <Icon />
+              </span>
+              <div className="toast__text">
+                <span className="toast__title">{title}</span>
+                {options.detail && <span className="toast__detail">{options.detail}</span>}
+                {options.code && <span className="toast__code">{options.code}</span>}
+                {options.content?.(dismiss)}
+              </div>
+              <IconButton
+                className="toast__close"
+                aria-label={t("alerts.dismiss")}
+                onClick={dismiss}
+              >
+                <IconClose />
+              </IconButton>
+            </div>
+          );
+        },
+        // The same message twice is one toast, not a pile.
+        { id: `${kind}:${title}`, duration: options.ttlMs ?? TTL_MS[kind] },
+      );
+    };
+    return {
+      push,
+      error: (e, title) => {
+        const n = describeError(e, t);
+        // With a title of its own, the generic one adds nothing; a known cause does.
+        const known = !n.code && n.title !== t("alerts.generic.title");
+        push(title ?? n.title, "error", {
+          detail: title && known ? `${n.title}. ${n.detail}` : n.detail,
+          code: n.code,
+        });
+      },
+    };
+  }, [t]);
 
   return (
     <ToastContext.Provider value={api}>
       {children}
-      <div className="toasts" role="status" aria-live="polite">
-        {toasts.map((t) => (
-          <div
-            key={t.id}
-            className={`toast toast--${t.kind}`}
-            role={t.kind === "error" ? "alert" : undefined}
-          >
-            {t.text}
-            {t.content?.(() => setToasts((all) => all.filter((x) => x.id !== t.id)))}
-          </div>
-        ))}
-      </div>
+      <Toaster
+        className="toaster"
+        position="bottom-center"
+        offset={{ bottom: 50 }}
+        gap={10}
+        visibleToasts={3}
+        containerAriaLabel={t("alerts.region")}
+      />
     </ToastContext.Provider>
   );
 }

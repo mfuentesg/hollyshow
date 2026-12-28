@@ -1,6 +1,8 @@
 /* Design tokens: «Console», shared with Holly Tracks (Theme.console, Metrics) and Holly Mixer (Theme):
    graphite surfaces, violet accent, controls told apart by their fill and not by an outline. See
-   docs/design/README.md. The stage display pins its own values (windows/stage/Stage.tsx). */
+   docs/design/README.md. Two themes: Console (dark, the default) and Daylight (light), picked with
+   `data-theme` on <html>. Only the operator window and the phone set it: the projector and the stage
+   display are always as they were. */
 @import "@fontsource/barlow/500.css";
 @import "@fontsource/barlow/600.css";
 @import "@fontsource/barlow/700.css";
@@ -22,7 +24,9 @@
 @import "@fontsource/archivo/600.css";
 @import "@fontsource/archivo/800.css";
 
-:root {
+/* Also on an element: the theme picker draws each theme with its own tokens. */
+:root,
+[data-theme="dark"] {
   /* Surfaces, from the back to the front. */
   --hs-well: #07080a;
   --hs-bg: #0e1013;
@@ -36,6 +40,16 @@
   --hs-border-strong: rgb(255 255 255 / 18%);
   /* Edge of a field: 3:1 against the surfaces it sits on. */
   --hs-edge: #7a8296;
+  /* Wash of what is under the pointer. */
+  --hs-hover: rgb(255 255 255 / 6%);
+  --hs-hover-strong: rgb(255 255 255 / 12%);
+  --hs-shadow: rgb(0 0 0 / 50%);
+  --hs-scrim: rgb(5 6 9 / 66%);
+  /* What a slide sits on, and text over the live and preview colours: the same in both themes. */
+  --hs-screen: #000;
+  --hs-on-screen: #fff;
+  --hs-on-state: #fff;
+  --hs-on-state-wash: rgb(0 0 0 / 28%);
 
   --hs-text: #f3f4f6;
   --hs-text-secondary: #afb4be;
@@ -52,12 +66,15 @@
   --hs-on-amber: #1a1405;
   --hs-amber-tint: #3d3220;
   --hs-amber-text: #ffd27a;
+  /* Amber as a line or a dot. */
+  --hs-amber-line: #f5b544;
 
   --hs-live: #d93636;
   --hs-live-border: #ff6b66;
   --hs-live-tint: #391e21;
   --hs-live-text: #ff9c98;
   --hs-preview: #2563d9;
+  --hs-preview-hover: #3a74e2;
   --hs-preview-border: #528ffa;
   --hs-preview-tint: #1b2a45;
   --hs-preview-deep: #0b1a2e;
@@ -72,6 +89,11 @@
   --hs-text-bible-alt: #cfd4de;
   --hs-danger-text: #ff9c98;
   --hs-danger-tint: #45272a;
+  --hs-danger-hover: #5a2f32;
+  /* The key that blacks the projector. */
+  --hs-black: #000;
+  --hs-on-black: #f3f4f6;
+  --hs-black-edge: rgb(255 255 255 / 18%);
 
   /* Kinds of section, as Holly Tracks colours them. */
   --hs-sec-verse: #8c7bff;
@@ -79,6 +101,11 @@
   --hs-sec-chorus: #ff7eb6;
   --hs-sec-bridge: #4dc7eb;
   --hs-sec-other: #8a8f99;
+  /* What a section colour is mixed with to be read as text. */
+  --hs-sec-ink: #fff;
+  --hs-caret: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' fill='none' stroke='%23afb4be' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' viewBox='0 0 24 24'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+
+  color-scheme: dark;
 
   --hs-font-ui: "Barlow", system-ui, sans-serif;
   /* Times, counts, codes: condensed with figures of one width. */
@@ -91,8 +118,73 @@
   --hs-radius-control: 11px;
   --hs-radius-md: 14px;
   --hs-radius-pill: 999px;
+}
 
-  color-scheme: dark;
+/* Daylight: ink on paper (Holly Tracks, Theme.daylight). Three values are a step darker than there
+   to keep AA on every surface of this app: secondary text, field edge and "connected". */
+[data-theme="light"] {
+  --hs-well: #ded9d0;
+  --hs-bg: #e8e5df;
+  --hs-chrome: #f3f2ee;
+  --hs-surface: #ffffff;
+  --hs-card: #efece8;
+  --hs-elevated: #ded9d0;
+  --hs-control-hover: #d2ccc1;
+  --hs-selected: #ffffff;
+  --hs-border: rgb(26 23 20 / 12%);
+  --hs-border-strong: rgb(26 23 20 / 24%);
+  --hs-edge: #7a7367;
+  --hs-hover: rgb(26 23 20 / 6%);
+  --hs-hover-strong: rgb(26 23 20 / 12%);
+  --hs-shadow: rgb(26 23 20 / 18%);
+  --hs-scrim: rgb(26 23 20 / 42%);
+
+  --hs-text: #1a1714;
+  --hs-text-secondary: #5f584e;
+
+  --hs-accent: #1a1714;
+  --hs-accent-hover: #3b352e;
+  --hs-on-accent: #ffffff;
+  --hs-accent-tint: #e4dfd5;
+  --hs-accent-text: #1a1714;
+
+  --hs-amber-tint: #fbebc8;
+  --hs-amber-text: #7a5200;
+  --hs-amber-line: #9c7100;
+
+  --hs-live-border: #d93636;
+  --hs-live-tint: #f8dedc;
+  --hs-live-text: #b3261e;
+  --hs-preview: #3368c4;
+  --hs-preview-hover: #2f5fb3;
+  --hs-preview-border: #4a7fd6;
+  --hs-preview-tint: #dee8f8;
+  --hs-preview-deep: #dee8f8;
+  --hs-preview-text: #2f5fb3;
+  --hs-ok: #0e7a4b;
+  --hs-on-ok: #ffffff;
+  --hs-link: #0e6a60;
+  --hs-link-tint: #d5ece8;
+  --hs-chip-blue: #e4dfd5;
+  --hs-chip-blue-text: #1a1714;
+  --hs-text-bible-alt: #3b352e;
+  --hs-danger-text: #b3261e;
+  --hs-danger-tint: #f8dedc;
+  --hs-danger-hover: #f1c9c6;
+  /* Not a black key: on paper it would be the twin of "Next", which is ink. */
+  --hs-black: #ffffff;
+  --hs-on-black: #1a1714;
+  --hs-black-edge: #1a1714;
+
+  --hs-sec-verse: #9f84ed;
+  --hs-sec-prechorus: #dd729b;
+  --hs-sec-chorus: #e8742a;
+  --hs-sec-bridge: #9b8bc4;
+  --hs-sec-other: #8a8276;
+  --hs-sec-ink: #1a1714;
+  --hs-caret: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' fill='none' stroke='%235f584e' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' viewBox='0 0 24 24'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+
+  color-scheme: light;
 }
 
 html,

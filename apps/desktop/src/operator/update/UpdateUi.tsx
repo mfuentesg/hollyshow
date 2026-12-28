@@ -1,4 +1,13 @@
-import { Button, Field, Modal, Select, SwitchRow } from "@hollyshow/ui";
+import {
+  Button,
+  Field,
+  IconDownload,
+  IconSync,
+  Modal,
+  Notice,
+  Select,
+  SwitchRow,
+} from "@hollyshow/ui";
 import { useTranslation } from "react-i18next";
 import { ExternalLink } from "../ExternalLink";
 import { Markdown } from "./markdown";
@@ -143,19 +152,20 @@ export function UpdateSettings() {
           <strong className="grow">
             {currentVersion ? t("currentVersion", { version: currentVersion }) : "HollyShow"}
           </strong>
-          <Button disabled={checking} onClick={() => void checkNow()}>
+          <Button icon={<IconSync />} busy={checking} onClick={() => void checkNow()}>
             {t("checkNow")}
           </Button>
           {state.state === "available" && (
-            <Button variant="primary" onClick={() => void downloadNow()}>
+            <Button icon={<IconDownload />} variant="primary" onClick={() => void downloadNow()}>
               {t("downloadNow")} {state.version}
             </Button>
           )}
         </div>
         {state.state === "error" && (
-          <p role="alert" className="upd-error">
-            {t("checkFailed", { message: state.message })}
-          </p>
+          <Notice tone="error" title={t("checkFailed")}>
+            <p>{t("checkFailedHint")}</p>
+            <p className="small">{state.message}</p>
+          </Notice>
         )}
       </section>
       <section className="card">

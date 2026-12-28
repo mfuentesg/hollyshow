@@ -1,6 +1,6 @@
-import { screen, waitFor } from "@testing-library/react";
+import { fireEvent, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import i18n from "../i18n";
 import { renderApp } from "../test-utils";
 
@@ -145,11 +145,46 @@ describe("settings", () => {
     renderApp("/operator/settings/language");
     const select = await screen.findByLabelText("Idioma de la interfaz");
     await user.selectOptions(select, "en");
-    expect(await screen.findByRole("heading", { name: "Language" })).toBeInTheDocument();
+    expect(
+      await screen.findByRole("heading", { name: "Appearance and language" }),
+    ).toBeInTheDocument();
+    expect(document.documentElement.lang).toBe("en");
+  });
+
+  it("changes the theme of the window and keeps it", async () => {
+    const user = userEvent.setup();
+    const { backend } = renderApp("/operator/settings/language");
+    expect(await screen.findByRole("radio", { name: "Oscuro" })).toBeChecked();
+    await user.click(screen.getByRole("radio", { name: "Claro" }));
+    expect(document.documentElement.dataset.theme).toBe("light");
+    await expect(backend.host.getSetting("ui.theme")).resolves.toBe("light");
+    await user.click(screen.getByRole("radio", { name: "Oscuro" }));
+    expect(document.documentElement.dataset.theme).toBe("dark");
   });
 });
 
 describe("library settings", () => {
+  it("asks before an import that erases the library", async () => {
+    const user = userEvent.setup();
+    const { backend, container } = renderApp("/operator/settings/library");
+    const imported = vi.spyOn(backend.host, "importLibrary");
+    await user.click(await screen.findByRole("checkbox", { name: /Reemplazar/ }));
+    // jsdom has no Blob.text().
+    const file = Object.assign(new File([], "biblioteca.json"), { text: async () => "{}" });
+    const pick = () =>
+      fireEvent.change(container.querySelector('input[type="file"]')!, {
+        target: { files: [file] },
+      });
+    pick();
+    expect(await screen.findByRole("button", { name: "Cancelar" })).toHaveFocus();
+    await user.keyboard("{Enter}");
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(imported).not.toHaveBeenCalled();
+    pick();
+    await user.click(await screen.findByRole("button", { name: "Reemplazar" }));
+    await waitFor(() => expect(imported).toHaveBeenCalledWith("{}", true));
+  });
+
   it("builds the usage report and escapes the CSV", async () => {
     const { usageCsv } = await import("./settings/LibrarySettings");
     const csv = usageCsv(
@@ -179,6 +214,21 @@ describe("library settings", () => {
 });
 
 describe("projecting a song from the library", () => {
+  it("saves what was being edited before projecting it", async () => {
+    const user = userEvent.setup();
+    const { backend } = renderApp("/operator/songs/song-santo");
+    const saved = vi.spyOn(backend.host, "saveSong");
+    await user.type(await screen.findByDisplayValue("Santo, santo, santo"), " 2");
+    await user.click(screen.getByRole("button", { name: "Proyectar" }));
+    expect(
+      await screen.findByRole("heading", { name: "Santo, santo, santo 2" }),
+    ).toBeInTheDocument();
+    expect(saved).toHaveBeenCalledOnce();
+    await waitFor(() =>
+      expect(screen.getByRole("link", { name: "Culto" })).toHaveAttribute("aria-current", "page"),
+    );
+  });
+
   it("jumps to the service screen with the song selected, without building a service first", async () => {
     const user = userEvent.setup();
     const { backend } = renderApp("/operator/songs/song-santo");

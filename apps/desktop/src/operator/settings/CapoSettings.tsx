@@ -1,8 +1,9 @@
-import { Button, Field, TextInput } from "@hollyshow/ui";
+import { Button, Field, IconCloud, IconExit, IconSync, Notice, TextInput } from "@hollyshow/ui";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useHost } from "../../api/context";
 import type { CapoConfig, CapoSyncReport } from "../../api/host";
+import { errorCode } from "../../lib/errors";
 
 const ERROR_KEYS: Record<string, string> = {
   capo_unauthorized: "settings.capo.errors.unauthorized",
@@ -10,13 +11,8 @@ const ERROR_KEYS: Record<string, string> = {
   capo_protocol: "settings.capo.errors.protocol",
   capo_url: "settings.capo.errors.url",
   capo_not_connected: "settings.capo.errors.notConnected",
-  locked: "errors.locked",
+  locked: "alerts.locked.detail",
 };
-
-function errorCode(e: unknown): string | null {
-  if (e && typeof e === "object" && "code" in e && typeof e.code === "string") return e.code;
-  return null;
-}
 
 function formatWhen(iso: string, lang: string): string {
   const d = new Date(iso);
@@ -102,7 +98,13 @@ export function CapoSettings() {
             )}
           </Field>
           <div className="settings-actions">
-            <Button type="submit" variant="primary" disabled={busy || !url.trim() || !token.trim()}>
+            <Button
+              icon={<IconCloud />}
+              type="submit"
+              variant="primary"
+              busy={busy}
+              disabled={!url.trim() || !token.trim()}
+            >
               {busy ? t("settings.capo.syncing") : t("settings.capo.connect")}
             </Button>
           </div>
@@ -122,13 +124,15 @@ export function CapoSettings() {
           </span>
           <div className="settings-actions">
             <Button
+              icon={<IconSync />}
               variant="primary"
-              disabled={busy}
+              busy={busy}
               onClick={() => void run(() => host.capoSync())}
             >
               {busy ? t("settings.capo.syncing") : t("settings.capo.syncNow")}
             </Button>
             <Button
+              icon={<IconExit />}
               variant="danger"
               disabled={busy}
               onClick={() =>
@@ -144,20 +148,24 @@ export function CapoSettings() {
       )}
 
       {error && (
-        <p role="alert" className="muted">
+        <Notice
+          tone="error"
+          title={t(connected ? "alerts.capo.syncFailed" : "alerts.capo.connectFailed")}
+        >
           {error}
-        </p>
+        </Notice>
       )}
 
       {report && (
         <section className="card" aria-label={t("settings.capo.resultTitle")}>
-          <p role="status">
-            {t("settings.capo.summary", {
+          <Notice
+            tone="success"
+            title={t("settings.capo.summary", {
               added: report.added,
               updated: report.updated,
               skipped: report.skipped,
             })}
-          </p>
+          />
           {report.failed.length > 0 && (
             <>
               <h2 className="card__title">

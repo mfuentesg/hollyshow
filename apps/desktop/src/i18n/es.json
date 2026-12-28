@@ -14,10 +14,6 @@
     "save": "Guardar",
     "undo": "Deshacer"
   },
-  "errors": {
-    "locked": "Modo culto activo: esta acción está bloqueada.",
-    "notFound": "No se encontró el elemento."
-  },
   "nav": {
     "sections": "Secciones",
     "service": "Culto",
@@ -29,7 +25,8 @@
   "topbar": {
     "searchPlaceholder": "Buscar canción, versículo (Jn 3:16) o acción…",
     "status": "Estado de salidas y remotos",
-    "serviceModeHint": "Modo culto: bloquea ediciones y comandos destructivos mientras se proyecta"
+    "serviceModeHint": "Modo culto: bloquea ediciones y comandos destructivos mientras se proyecta",
+    "searchShort": "Buscar…"
   },
   "outputs": {
     "on": "activa",
@@ -104,7 +101,7 @@
     "panic": "Controles de pantalla",
     "takePreview": "Preview → En vivo",
     "stageMessage": "Mensaje al escenario",
-    "stageMessagePlaceholder": "Ej.: Cierren con una oración",
+    "stageMessagePlaceholder": "Ej.: Un minuto más",
     "send": "Enviar",
     "mock": "Modo demostración (sin Tauri)"
   },
@@ -165,7 +162,7 @@
   },
   "service": {
     "title": "Orden del culto",
-    "noService": "Sin culto abierto",
+    "noService": "Sin culto abierto. No lo necesitas para proyectar una canción.",
     "openOrCreate": "Abrir o crear culto",
     "templateTag": "Plantilla",
     "notEdited": "sin cambios",
@@ -217,7 +214,8 @@
       "countdown": "Cuenta regresiva",
       "header": "Sección"
     },
-    "quickName": "Proyección rápida"
+    "quickName": "Proyección rápida",
+    "pickSong": "Proyectar una canción"
   },
   "slides": {
     "title": "Diapositivas",
@@ -290,7 +288,8 @@
     "noText": "Sin texto instalado para esta versión.",
     "missingVerse": "(falta)",
     "import": "Administrar versiones",
-    "versificationNote": "Las versiones con numeración distinta se alinean por equivalencia de versículos."
+    "versificationNote": "Las versiones con numeración distinta se alinean por equivalencia de versículos.",
+    "added": "{{ref}} agregado al culto"
   },
   "songs": {
     "library": "Biblioteca de canciones",
@@ -375,6 +374,7 @@
       "interlude": "Interludio",
       "other": "Otro"
     },
+    "titleRequiredHint": "Escribe el título arriba y vuelve a guardar.",
     "project": "Proyectar",
     "projectHint": "Muestra sus diapositivas; no sale en pantalla hasta que la envíes."
   },
@@ -544,8 +544,6 @@
       "advancedHint": "HTTPS, validez de los códigos y dirección de red"
     },
     "language": {
-      "title": "Idioma",
-      "intro": "Idioma de la interfaz del operador.",
       "label": "Idioma de la interfaz"
     },
     "updates": {
@@ -582,7 +580,9 @@
       "confirmReplace": "Esto borra tus canciones, temas y servicios actuales antes de importar. ¿Continuar?",
       "imported": "Importado: {{songs}} canciones, {{themes}} temas, {{playlists}} servicios.",
       "invalid": "El archivo no es una biblioteca de HollyShow.",
-      "reportTable": "Informe de uso"
+      "reportTable": "Informe de uso",
+      "confirmTitle": "¿Reemplazar la biblioteca?",
+      "confirmAction": "Reemplazar"
     },
     "follow": {
       "title": "Holly Tracks",
@@ -643,20 +643,76 @@
         "notConnected": "Capo no está conectado.",
         "generic": "Algo salió mal al comunicarse con Capo."
       }
+    },
+    "appearance": {
+      "title": "Apariencia e idioma",
+      "intro": "Cómo se ve la ventana del operador y en qué idioma está.",
+      "theme": "Tema",
+      "system": "Sistema",
+      "light": "Claro",
+      "dark": "Oscuro",
+      "hint": "Solo cambia esta ventana. El proyector y el escenario se ven siempre igual."
     }
   },
   "startup": {
     "resumed": "Retomamos donde estabas: {{playlist}}.",
     "resumedLive": "Retomamos donde estabas: {{playlist}}, con una diapositiva en pantalla.",
     "noService": "sin servicio abierto",
-    "crashed": "HollyShow se cerró de forma inesperada la última vez. Se restauró tu sesión.",
-    "dbRecovered": "La biblioteca estaba dañada y se restauró desde una copia de seguridad.",
-    "outputPaused": "Salida en pausa: monitor no encontrado. Se deja en negro; reasígnala en Salidas o reconecta el monitor.",
+    "crashed": "HollyShow se cerró de forma inesperada la última vez.",
+    "dbRecovered": "Estaba dañada y se recuperó desde una copia de seguridad. Revisa que no falten cambios recientes.",
+    "outputPaused": "No se encuentra su pantalla y quedó en negro. Reconéctala o reasigna la salida.",
     "reassign": "Reasignar",
     "reassignMenu": "Elegir pantalla para la salida",
     "thisScreen": "Esta pantalla",
     "reassigned": "Salida movida a la pantalla {{n}}.",
-    "closeBlocked": "Modo culto activo: desactívalo para cerrar HollyShow.",
-    "monitorsChanged": "Cambió la configuración de pantallas. Revisa las salidas: las que perdieron su pantalla quedaron en negro."
+    "closeBlocked": "Desactívalo en la barra superior para cerrar HollyShow.",
+    "monitorsChanged": "Revisa las salidas: las que perdieron su pantalla quedaron en negro.",
+    "crashedTitle": "Se restauró tu sesión",
+    "dbRecoveredTitle": "Biblioteca restaurada",
+    "outputPausedTitle": "Salida en pausa",
+    "closeBlockedTitle": "Modo culto activo",
+    "monitorsChangedTitle": "Cambiaron las pantallas"
+  },
+  "alerts": {
+    "region": "Avisos",
+    "dismiss": "Cerrar aviso",
+    "generic": {
+      "title": "No se pudo completar la acción",
+      "detail": "Inténtalo de nuevo. Si se repite, cierra y vuelve a abrir HollyShow."
+    },
+    "locked": {
+      "title": "Modo culto activo",
+      "detail": "Esta acción está bloqueada. Desactiva el modo culto en la barra superior para hacerla."
+    },
+    "notFound": {
+      "title": "Ese elemento ya no existe",
+      "detail": "Puede que se haya borrado o cambiado desde otro equipo. Elige otro de la lista."
+    },
+    "busy": {
+      "title": "HollyShow está ocupado",
+      "detail": "Hay otra operación en curso. Espera unos segundos y vuelve a intentarlo."
+    },
+    "notReady": {
+      "title": "Todavía no está listo",
+      "detail": "HollyShow está terminando de iniciar. Espera unos segundos y vuelve a intentarlo."
+    },
+    "forbidden": {
+      "title": "Sin permiso para hacerlo",
+      "detail": "Este equipo no puede realizar esta acción."
+    },
+    "invalid": {
+      "title": "Los datos no son válidos",
+      "detail": "Revisa lo que escribiste o el archivo elegido y vuelve a intentarlo."
+    },
+    "window": {
+      "title": "No se pudo abrir la salida",
+      "detail": "Revisa que la pantalla esté conectada y elígela en Ajustes > Salidas y monitores."
+    },
+    "importFailed_one": "Un archivo no se pudo importar",
+    "importFailed_other": "{{count}} archivos no se pudieron importar",
+    "capo": {
+      "connectFailed": "No se pudo conectar con Capo",
+      "syncFailed": "No se pudo sincronizar con Capo"
+    }
   }
 }

@@ -27,7 +27,7 @@ import { cmd } from "../lib/cmd";
 import { useHistory } from "../lib/history";
 import { instantiate, toTemplate, withSong } from "../lib/playlistOps";
 import { parseClock } from "../lib/schedule";
-import { errorText, useToasts } from "../hooks/useToasts";
+import { useToasts } from "../hooks/useToasts";
 
 export interface OperatorCtx {
   p: Presentation;
@@ -195,20 +195,15 @@ export function OperatorProvider({ children }: { children: ReactNode }) {
       try {
         const ack = await api.dispatch(cmd);
         if (!ack.ok && ack.error && !isStaleCommandCode(ack.error.code)) {
-          toasts.push(
-            ack.error.code === "locked"
-              ? t("errors.locked")
-              : `${ack.error.code}: ${ack.error.message}`,
-            "error",
-          );
+          toasts.error(ack.error);
         }
         return ack;
       } catch (e) {
-        toasts.push(errorText(e), "error");
+        toasts.error(e);
         return null;
       }
     },
-    [api, toasts, t],
+    [api, toasts],
   );
 
   const persist = useCallback(
@@ -264,14 +259,14 @@ export function OperatorProvider({ children }: { children: ReactNode }) {
     async (templateId: string, name: string, date: string | null) => {
       const r = await api.query({ kind: "getPlaylist", id: templateId });
       if (!r.playlist) {
-        toasts.push(t("errors.notFound"), "error");
+        toasts.error({ code: "not_found" });
         return;
       }
       const svc = instantiate(r.playlist, name, date);
       await host.savePlaylist(svc);
       await openPlaylist(svc.id);
     },
-    [api, host, openPlaylist, toasts, t],
+    [api, host, openPlaylist, toasts],
   );
 
   const projectSong = useCallback(
@@ -283,7 +278,7 @@ export function OperatorProvider({ children }: { children: ReactNode }) {
           await openPlaylist(r.playlist.id);
         }
       } catch (e) {
-        toasts.push(errorText(e), "error");
+        toasts.error(e);
         return false;
       }
       setSelected(r.itemId);

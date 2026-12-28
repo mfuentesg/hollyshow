@@ -1,4 +1,16 @@
-import { IconLock, IconSearch, IconUnlock, Kbd, Logo, StatusDot } from "@hollyshow/ui";
+import {
+  IconBook,
+  IconList,
+  IconLock,
+  IconMusic,
+  IconPalette,
+  IconSearch,
+  IconSettings,
+  IconUnlock,
+  Kbd,
+  Logo,
+  StatusDot,
+} from "@hollyshow/ui";
 import { useTranslation } from "react-i18next";
 import { NavLink, useNavigate } from "react-router-dom";
 import { cmd } from "../lib/cmd";
@@ -8,11 +20,11 @@ import { RemoteButton } from "./remote/RemoteButton";
 const isMac = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform);
 
 const NAV = [
-  { to: "/operator", key: "nav.service", end: true },
-  { to: "/operator/songs", key: "nav.songs", end: false },
-  { to: "/operator/bible", key: "nav.bible", end: false },
-  { to: "/operator/themes", key: "nav.themes", end: false },
-  { to: "/operator/settings", key: "nav.settings", end: false },
+  { to: "/operator", key: "nav.service", end: true, Icon: IconList },
+  { to: "/operator/songs", key: "nav.songs", end: false, Icon: IconMusic },
+  { to: "/operator/bible", key: "nav.bible", end: false, Icon: IconBook },
+  { to: "/operator/themes", key: "nav.themes", end: false, Icon: IconPalette },
+  { to: "/operator/settings", key: "nav.settings", end: false, Icon: IconSettings },
 ] as const;
 
 export function TopBar() {
@@ -31,7 +43,16 @@ export function TopBar() {
 
       <nav aria-label={t("nav.sections")} className="hs-tabs">
         {NAV.map((n) => (
-          <NavLink key={n.to} to={n.to} end={n.end} className="hs-tab">
+          <NavLink
+            key={n.to}
+            to={n.to}
+            end={n.end}
+            className="hs-tab"
+            title={
+              n.to.endsWith("settings") ? `${t(n.key)} (${isMac ? "⌘," : "Ctrl ,"})` : undefined
+            }
+          >
+            <n.Icon size={15} />
             {t(n.key)}
           </NavLink>
         ))}
@@ -45,7 +66,9 @@ export function TopBar() {
         onClick={() => op.setPaletteOpen(true)}
       >
         <IconSearch />
-        <span className="searchbox__ph">{t("topbar.searchPlaceholder")}</span>
+        <span className="searchbox__ph" data-short={t("topbar.searchShort")}>
+          <span>{t("topbar.searchPlaceholder")}</span>
+        </span>
         <Kbd>{isMac ? "⌘K" : "Ctrl K"}</Kbd>
       </button>
 

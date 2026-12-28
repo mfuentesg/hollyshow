@@ -3,9 +3,12 @@ import { SlideView, defaultTheme } from "@hollyshow/slide-renderer";
 import {
   Button,
   Field,
+  IconButton,
+  IconCheck,
+  IconImage,
   IconPlus,
   IconRedo,
-  IconButton,
+  IconTrash,
   IconUndo,
   Modal,
   Select,
@@ -233,6 +236,7 @@ export function ThemesPage() {
             <IconRedo />
           </IconButton>
           <Button
+            icon={<IconTrash />}
             size="sm"
             variant="danger"
             disabled={
@@ -244,7 +248,12 @@ export function ThemesPage() {
           >
             {t("common.delete")}
           </Button>
-          <Button variant="primary" disabled={!dirty} onClick={() => void save()}>
+          <Button
+            icon={<IconCheck />}
+            variant="primary"
+            disabled={!dirty}
+            onClick={() => void save()}
+          >
             {t("common.save")}
           </Button>
         </div>
@@ -362,7 +371,7 @@ export function ThemesPage() {
                       onChange={(v) => edit({ background: { ...bg, kenBurns: v } })}
                     />
                     <div className="row gap-8">
-                      <Button size="sm" onClick={() => setPicking(true)}>
+                      <Button icon={<IconImage />} size="sm" onClick={() => setPicking(true)}>
                         {t("themes.pickImage")}
                       </Button>
                       <span className="muted small mono">{bg.mediaId}</span>

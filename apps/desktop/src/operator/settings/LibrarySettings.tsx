@@ -1,9 +1,19 @@
-import { Button, Field, SwitchRow, TextInput } from "@hollyshow/ui";
+import {
+  Button,
+  Field,
+  IconCopy,
+  IconDownload,
+  IconReport,
+  IconUpload,
+  SwitchRow,
+  TextInput,
+} from "@hollyshow/ui";
 import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useHost } from "../../api/context";
 import type { UsageRow } from "../../api/host";
 import { useToasts } from "../../hooks/useToasts";
+import { ConfirmDialog } from "../ConfirmDialog";
 
 const DAY_MS = 86_400_000;
 
@@ -55,6 +65,8 @@ export function LibrarySettings() {
   const [includeUsage, setIncludeUsage] = useState(true);
   const [replace, setReplace] = useState(false);
   const [busy, setBusy] = useState(false);
+  // The file waiting for a yes: importing it erases what is here.
+  const [pending, setPending] = useState<File | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
 
   const guard = async (fn: () => Promise<void>) => {
@@ -110,7 +122,11 @@ export function LibrarySettings() {
 
   const importFile = (file: File | undefined) => {
     if (!file) return;
-    if (replace && !window.confirm(t("settings.library.confirmReplace"))) return;
+    if (replace) setPending(file);
+    else runImport(file);
+  };
+
+  const runImport = (file: File) => {
     void guard(async () => {
       const text = await file.text();
       try {
@@ -131,6 +147,15 @@ export function LibrarySettings() {
 
   return (
     <div className="settings-page">
+      {pending && (
+        <ConfirmDialog
+          title={t("settings.library.confirmTitle")}
+          detail={t("settings.library.confirmReplace")}
+          confirm={t("settings.library.confirmAction")}
+          onConfirm={() => runImport(pending)}
+          onClose={() => setPending(null)}
+        />
+      )}
       <header>
         <h1>{t("settings.library.title")}</h1>
         <p>{t("settings.library.intro")}</p>
@@ -159,13 +184,28 @@ export function LibrarySettings() {
           </Field>
         </div>
         <div className="settings-actions">
-          <Button variant="primary" disabled={busy || !from || !to} onClick={() => void generate()}>
+          <Button
+            icon={<IconReport />}
+            variant="primary"
+            disabled={busy || !from || !to}
+            onClick={() => void generate()}
+          >
             {t("settings.library.generate")}
           </Button>
-          <Button variant="ghost" disabled={busy || !rows?.length} onClick={() => void copyCsv()}>
+          <Button
+            icon={<IconCopy />}
+            variant="ghost"
+            disabled={busy || !rows?.length}
+            onClick={() => void copyCsv()}
+          >
             {t("settings.library.copyCsv")}
           </Button>
-          <Button variant="ghost" disabled={busy || !rows?.length} onClick={downloadCsv}>
+          <Button
+            icon={<IconDownload />}
+            variant="ghost"
+            disabled={busy || !rows?.length}
+            onClick={downloadCsv}
+          >
             {t("settings.library.downloadCsv")}
           </Button>
         </div>
@@ -218,7 +258,7 @@ export function LibrarySettings() {
           />
         </div>
         <div>
-          <Button disabled={busy} onClick={() => void exportAll()}>
+          <Button icon={<IconUpload />} disabled={busy} onClick={() => void exportAll()}>
             {t("settings.library.export")}
           </Button>
         </div>
@@ -241,7 +281,11 @@ export function LibrarySettings() {
               e.target.value = "";
             }}
           />
-          <Button disabled={busy} onClick={() => fileInput.current?.click()}>
+          <Button
+            icon={<IconDownload />}
+            disabled={busy}
+            onClick={() => fileInput.current?.click()}
+          >
             {t("settings.library.import")}
           </Button>
         </div>

@@ -14,6 +14,7 @@ import {
 import { useT } from "../lib/i18n";
 import { buzz } from "../net/device";
 import { TransportError, type RemoteClient } from "../net/RemoteClient";
+import { IconAlert, IconCheck } from "../ui/common";
 import type { SessionState } from "./session";
 
 interface RemoteCtx {
@@ -22,7 +23,7 @@ interface RemoteCtx {
   status: ConnectionStatus;
   /** Sends a command with haptics and error toasts. Resolves null when it could not be delivered. */
   send(cmd: Command): Promise<Ack | null>;
-  toast(message: string): void;
+  toast(message: string, failed?: boolean): void;
 }
 
 const Ctx = createContext<RemoteCtx | null>(null);
@@ -49,13 +50,13 @@ export function RemoteProvider({
     (l) => client.onState(l),
     () => client.getStatus(),
   );
-  const [message, setMessage] = useState<string | null>(null);
+  const [message, setMessage] = useState<{ text: string; failed: boolean } | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const toast = useCallback((m: string) => {
-    setMessage(m);
+  const toast = useCallback((text: string, failed = false) => {
+    setMessage({ text, failed });
     if (timer.current) clearTimeout(timer.current);
-    timer.current = setTimeout(() => setMessage(null), 3500);
+    timer.current = setTimeout(() => setMessage(null), failed ? 6000 : 3500);
   }, []);
   useEffect(
     () => () => {
@@ -80,7 +81,8 @@ export function RemoteProvider({
                 ? t("err.forbidden")
                 : code === "locked"
                   ? t("err.locked")
-                  : ack.error?.message || t("err.generic"),
+                  : t("err.generic"),
+              true,
             );
           }
         }
@@ -91,6 +93,7 @@ export function RemoteProvider({
           e instanceof TransportError && e.code === "disconnected"
             ? t("err.offline")
             : t("err.generic"),
+          true,
         );
         return null;
       }
@@ -107,8 +110,16 @@ export function RemoteProvider({
     <Ctx.Provider value={value}>
       {children}
       {message && (
-        <div className="toast" role="status">
-          {message}
+        <div
+          className={`toast${message.failed ? " bad" : ""}`}
+          role={message.failed ? "alert" : "status"}
+        >
+          {message.failed ? (
+            <IconAlert className="toast-icon" />
+          ) : (
+            <IconCheck className="toast-icon" />
+          )}
+          {message.text}
         </div>
       )}
     </Ctx.Provider>

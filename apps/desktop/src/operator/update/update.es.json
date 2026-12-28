@@ -5,7 +5,7 @@
   "checkNow": "Buscar actualizaciones…",
   "checking": "Buscando actualizaciones…",
   "upToDate": "HollyShow está al día ({{version}})",
-  "checkFailed": "No se pudo buscar actualizaciones: {{message}}",
+  "checkFailed": "No se pudo buscar actualizaciones",
   "available": "Hay una versión nueva: {{version}}",
   "downloadNow": "Descargar",
   "downloading": "Descargando {{version}}…",
@@ -17,7 +17,7 @@
   "later": "Más tarde",
   "installOnExit": "Se instalará al salir",
   "installOnExitHint": "Hay un culto en curso: la actualización se aplicará al cerrar la aplicación.",
-  "installFailed": "No se pudo instalar la actualización: {{message}}",
+  "installFailed": "No se pudo instalar la actualización",
   "banner": "Aviso de actualización",
   "notesTitle": "Novedades de HollyShow {{version}}",
   "notesDate": "Publicada el {{date}}",
@@ -32,5 +32,7 @@
     "beta": "Beta (versiones de prueba)",
     "betaHint": "El canal beta recibe versiones antes que el estable y puede tener errores. No lo uses en un culto importante.",
     "saveFailed": "No se pudieron guardar los ajustes de actualización"
-  }
+  },
+  "checkFailedHint": "Revisa la conexión a internet y vuelve a intentarlo.",
+  "installFailedHint": "Sigues con la versión actual. Vuelve a intentarlo desde Ajustes > Actualizaciones."
 }

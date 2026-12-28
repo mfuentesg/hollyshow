@@ -7,6 +7,9 @@ import { createRoot } from "react-dom/client";
 import { HashRouter } from "react-router-dom";
 import { ApiProvider } from "./api/context";
 import { App } from "./App";
+import { startAppearance } from "./lib/appearance";
+
+startAppearance(window.location.hash);
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>

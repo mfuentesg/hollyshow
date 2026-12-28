@@ -1,6 +1,15 @@
 import type { Slide } from "@hollyshow/protocol";
 import { SlideView } from "@hollyshow/slide-renderer";
-import { Button, IconEdit, Kbd, Select } from "@hollyshow/ui";
+import {
+  Button,
+  EmptyState,
+  IconEdit,
+  IconList,
+  IconPlay,
+  IconText,
+  Kbd,
+  Select,
+} from "@hollyshow/ui";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
@@ -44,7 +53,7 @@ export function SlideGrid() {
   if (!entry) {
     return (
       <main className="center" aria-label={t("slides.title")}>
-        <p className="empty-state">{t("slides.empty")}</p>
+        <EmptyState icon={<IconList size={20} />}>{t("slides.empty")}</EmptyState>
       </main>
     );
   }
@@ -74,9 +83,10 @@ export function SlideGrid() {
             </Button>
           )}
           <Button
+            icon={<IconText />}
             size="sm"
             disabled={view.serviceMode || !editSlide}
-            title={view.serviceMode ? t("errors.locked") : t("slides.liveEditHint")}
+            title={view.serviceMode ? t("alerts.locked.detail") : t("slides.liveEditHint")}
             onClick={() => setEditing(true)}
           >
             {t("slides.liveEdit")}
@@ -140,14 +150,18 @@ export function SlideGrid() {
             {t("slides.browsing", { name: entry.title })} ·{" "}
             <strong>{t("slides.actingOn", { name: actingEntry.title })}</strong>
           </span>
-          <Button size="sm" onClick={() => void send(cmd.goTo(entry.itemId, 0, "preview"))}>
+          <Button
+            icon={<IconPlay />}
+            size="sm"
+            onClick={() => void send(cmd.goTo(entry.itemId, 0, "preview"))}
+          >
             {t("slides.loadPreview")}
           </Button>
         </div>
       )}
 
       {entry.slides.length === 0 ? (
-        <p className="empty-state">{t("slides.noSlides")}</p>
+        <EmptyState icon={<IconText size={20} />}>{t("slides.noSlides")}</EmptyState>
       ) : (
         <ul className="grid" aria-label={t("slides.title")}>
           {entry.slides.map((s, i) => {

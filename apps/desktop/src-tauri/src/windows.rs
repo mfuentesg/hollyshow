@@ -377,10 +377,14 @@ fn open_window(app: &AppHandle, label: &str, monitor: Option<&Monitor>) -> Resul
         w.show().map_err(|e| err("window", e))?;
         return Ok(());
     }
-    let title = if label == "stage" {
-        "HollyShow - Escenario"
-    } else {
-        "HollyShow - Salida"
+    // Not drawn (no decorations), but read out in window lists and screen sharing.
+    let settings = app.state::<AppState>().app.repos().settings.clone();
+    let english = settings.get("ui.language").ok().flatten().as_deref() == Some("en");
+    let title = match (label == "stage", english) {
+        (true, false) => "HollyShow - Escenario",
+        (true, true) => "HollyShow - Stage",
+        (false, false) => "HollyShow - Salida",
+        (false, true) => "HollyShow - Output",
     };
     let mut b = WebviewWindowBuilder::new(
         app,

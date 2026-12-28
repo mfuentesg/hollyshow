@@ -45,4 +45,5 @@ export const KEYS = {
   prayerOutbox: "hs.remote.prayerOutbox",
   bibleVersions: "hs.remote.bibleVersions",
   tab: "hs.remote.tab",
+  theme: "hs.remote.theme",
 } as const;

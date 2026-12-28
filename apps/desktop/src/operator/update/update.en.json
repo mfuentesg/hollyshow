@@ -5,7 +5,7 @@
   "checkNow": "Check for updates…",
   "checking": "Checking for updates…",
   "upToDate": "HollyShow is up to date ({{version}})",
-  "checkFailed": "Could not check for updates: {{message}}",
+  "checkFailed": "Could not check for updates",
   "available": "A new version is available: {{version}}",
   "downloadNow": "Download",
   "downloading": "Downloading {{version}}…",
@@ -17,7 +17,7 @@
   "later": "Later",
   "installOnExit": "Will install on exit",
   "installOnExitHint": "A service is in progress: the update will be applied when you close the app.",
-  "installFailed": "Could not install the update: {{message}}",
+  "installFailed": "Could not install the update",
   "banner": "Update notice",
   "notesTitle": "What's new in HollyShow {{version}}",
   "notesDate": "Released on {{date}}",
@@ -32,5 +32,7 @@
     "beta": "Beta (test versions)",
     "betaHint": "The beta channel gets versions before stable and may have bugs. Do not use it for an important service.",
     "saveFailed": "Could not save the update settings"
-  }
+  },
+  "checkFailedHint": "Check your internet connection and try again.",
+  "installFailedHint": "You are still on the current version. Try again from Settings > Updates."
 }

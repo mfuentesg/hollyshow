@@ -4,6 +4,7 @@ import { Outlet } from "react-router-dom";
 import { inTauri, useHost } from "../api/context";
 import { useHostEvents } from "../hooks/useHostEvents";
 import { ToastProvider, useToasts } from "../hooks/useToasts";
+import { THEME_KEY, isAppearance, setAppearance } from "../lib/appearance";
 import { CommandPalette } from "./CommandPalette";
 import { Footer } from "./Footer";
 import { ReassignOutput } from "./ReassignOutput";
@@ -45,8 +46,15 @@ function useHostNotices() {
       .startupInfo()
       .then((info) => {
         if (!alive) return;
-        if (info.dbRecovered) toasts.push(t("startup.dbRecovered"), "error");
-        if (info.crashed) toasts.push(t("startup.crashed"), "info");
+        if (info.dbRecovered)
+          toasts.push(t("startup.dbRecoveredTitle"), "warning", {
+            detail: t("startup.dbRecovered"),
+          });
+        if (info.crashed)
+          toasts.push(t("startup.crashedTitle"), "info", {
+            detail: t("startup.crashed"),
+            ttlMs: 8000,
+          });
         if (info.resumed) {
           const where = info.playlist ?? t("startup.noService");
           toasts.push(
@@ -64,12 +72,17 @@ function useHostNotices() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [host]);
   useHostEvents({
-    closeBlocked: () => toasts.push(t("startup.closeBlocked"), "info"),
-    monitors: () => toasts.push(t("startup.monitorsChanged"), "info"),
+    closeBlocked: () =>
+      toasts.push(t("startup.closeBlockedTitle"), "warning", { detail: t("startup.closeBlocked") }),
+    monitors: () =>
+      toasts.push(t("startup.monitorsChangedTitle"), "warning", {
+        detail: t("startup.monitorsChanged"),
+      }),
     outputPaused: (ids) =>
-      toasts.action(
-        t("startup.outputPaused"),
-        (dismiss) => (
+      toasts.push(t("startup.outputPausedTitle"), "error", {
+        detail: t("startup.outputPaused"),
+        ttlMs: 30000,
+        content: (dismiss) => (
           <ReassignOutput
             outputs={
               Array.isArray(ids) ? ids.filter((i): i is string => typeof i === "string") : []
@@ -77,9 +90,7 @@ function useHostNotices() {
             onDone={dismiss}
           />
         ),
-        "error",
-        30000,
-      ),
+      }),
   });
 }
 
@@ -91,6 +102,10 @@ function Shell() {
     void host
       .getSetting("ui.language")
       .then((l) => (l === "es" || l === "en") && void i18n.changeLanguage(l))
+      .catch(() => {});
+    void host
+      .getSetting(THEME_KEY)
+      .then((v) => isAppearance(v) && setAppearance(v))
       .catch(() => {});
   }, [host, i18n]);
   useHostNotices();

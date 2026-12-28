@@ -9,10 +9,11 @@ import {
 } from "../lib/crowd";
 import { getLang, setLang, useLang, useT } from "../lib/i18n";
 import { KEYS, safeStorage } from "../lib/safeStorage";
+import { paintTheme, savedTheme } from "../lib/theme";
 import { MAX_PRAYER_CHARS, flushPrayers, submitPrayer } from "../net/prayer";
 import { serverOrigin } from "../net/pairing";
 import { useRemote } from "../state/RemoteContext";
-import { Logo, OfflineBanner, StatusDot } from "./common";
+import { IconMoon, IconSun, Logo, OfflineBanner, StatusDot } from "./common";
 import type { Slide } from "@hollyshow/protocol";
 
 function prefersDark(): boolean {
@@ -62,12 +63,18 @@ export function Congregation() {
   const versions = block?.versions ?? [];
   const hidden = view ? view.blackout || view.clear : false;
 
+  // This view keeps its own choice; leaving it gives the phone its theme back.
+  useEffect(() => {
+    paintTheme(s.dark ? "dark" : "light");
+    return () => paintTheme(savedTheme());
+  }, [s.dark]);
+
   useEffect(() => {
     void flushPrayers(serverOrigin().http);
   }, []);
 
   return (
-    <div className={`crowd ${s.dark ? "dark" : "light"}`}>
+    <div className="crowd">
       <header className="crowd-head">
         <Logo />
         <div className="head-text">
@@ -160,7 +167,7 @@ export function Congregation() {
             aria-pressed={s.dark}
             onClick={() => update((c) => ({ ...c, dark: !c.dark }))}
           >
-            {s.dark ? "☀" : "☾"}
+            {s.dark ? <IconSun /> : <IconMoon />}
           </button>
           <button className="crowd-btn" onClick={() => setLang(getLang() === "es" ? "en" : "es")}>
             {uiLang === "es" ? "EN" : "ES"}

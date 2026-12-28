@@ -9,7 +9,8 @@ import {
   type ReactNode,
 } from "react";
 import { useTranslation } from "react-i18next";
-import { errorText, useToasts } from "../../hooks/useToasts";
+import { useToasts } from "../../hooks/useToasts";
+import { errorText } from "../../lib/errors";
 import { UPDATE_NS } from "./i18n";
 import { applyEvent } from "./state";
 import {
@@ -113,7 +114,10 @@ export function UpdateProvider({ api, busy = false, children }: UpdateProviderPr
         toasts.push(tRef.current("upToDate", { version: r.currentVersion }), "success");
       }
     } catch (e) {
-      toasts.push(tRef.current("checkFailed", { message: errorText(e) }), "error");
+      toasts.push(tRef.current("checkFailed"), "error", {
+        detail: tRef.current("checkFailedHint"),
+        code: errorText(e),
+      });
     } finally {
       manual.current = false;
     }
@@ -123,7 +127,10 @@ export function UpdateProvider({ api, busy = false, children }: UpdateProviderPr
     try {
       await api.download();
     } catch (e) {
-      toasts.push(tRef.current("checkFailed", { message: errorText(e) }), "error");
+      toasts.push(tRef.current("checkFailed"), "error", {
+        detail: tRef.current("checkFailedHint"),
+        code: errorText(e),
+      });
     }
   }, [api, toasts]);
 
@@ -135,7 +142,10 @@ export function UpdateProvider({ api, busy = false, children }: UpdateProviderPr
         setBackendBusy(true);
         toasts.push(tRef.current("installOnExitHint"), "info");
       } else {
-        toasts.push(tRef.current("installFailed", { message: errorText(e) }), "error");
+        toasts.push(tRef.current("installFailed"), "error", {
+          detail: tRef.current("installFailedHint"),
+          code: errorText(e),
+        });
       }
     }
   }, [api, toasts]);

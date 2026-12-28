@@ -4,8 +4,10 @@ import {
   Field,
   IconButton,
   IconDown,
+  IconDownload,
   IconTrash,
   IconUp,
+  IconUpload,
   Select,
   SwitchRow,
   TextInput,
@@ -212,6 +214,7 @@ export function BibleSettings() {
                 </div>
               </div>
               <Button
+                icon={<IconDownload />}
                 size="sm"
                 disabled={busy}
                 onClick={() => void run(() => host.installBible(c.code))}
@@ -300,7 +303,7 @@ export function BibleSettings() {
           onChange={(e) => void doImport(e.target.files?.[0])}
         />
         <div className="settings-actions">
-          <Button disabled={busy} onClick={() => file.current?.click()}>
+          <Button icon={<IconUpload />} disabled={busy} onClick={() => file.current?.click()}>
             {t("settings.bible.chooseFile")}
           </Button>
         </div>

@@ -10,6 +10,8 @@ export {
   Kbd,
   LiveBadge,
   Logo,
+  EmptyState,
+  Notice,
   Pill,
   PreviewBadge,
   Select,
@@ -24,6 +26,7 @@ export type {
   ChipProps,
   FieldProps,
   IconButtonProps,
+  NoticeTone,
 } from "./components";
 export { Modal } from "./Modal";
 export type { ModalProps } from "./Modal";

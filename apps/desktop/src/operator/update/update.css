@@ -25,15 +25,15 @@
 .upd-banner {
   position: fixed;
   left: 50%;
-  bottom: 36px;
+  bottom: 46px;
   transform: translateX(-50%);
   z-index: 90;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px 12px;
+  gap: 10px 14px;
   max-width: min(720px, calc(100vw - 32px));
-  padding: 7px 10px 7px 12px;
+  padding: 10px 12px 10px 16px;
   border-radius: var(--hs-radius-md);
   background: var(--hs-card);
   border: 1px solid var(--hs-accent);
@@ -41,9 +41,6 @@
 }
 .upd-banner__text {
   flex: 1 1 240px;
-}
-.upd-error {
-  color: var(--hs-danger-text);
 }
 .upd-notes {
   max-height: 55vh;

@@ -7,6 +7,8 @@ export type Lang = "es" | "en";
 const es = {
   appName: "HollyShow Remoto",
   // pairing
+  "theme.toLight": "Usar tema claro",
+  "theme.toDark": "Usar tema oscuro",
   "pair.title": "Conecta tu celular",
   "pair.hint":
     "Escribe el PIN de 6 dígitos que aparece en la pantalla del operador, o escanea su código QR.",
@@ -149,6 +151,8 @@ export type MessageKey = keyof typeof es;
 
 const en: Record<MessageKey, string> = {
   appName: "HollyShow Remote",
+  "theme.toLight": "Use the light theme",
+  "theme.toDark": "Use the dark theme",
   "pair.title": "Connect your phone",
   "pair.hint": "Type the 6-digit PIN shown on the operator screen, or scan its QR code.",
   "pair.pin": "PIN",

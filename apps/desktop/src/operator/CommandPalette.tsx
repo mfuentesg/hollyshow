@@ -113,7 +113,7 @@ export function CommandPalette({ onClose, onOpenTemplates, onOpenHelp }: Palette
         id: `song:${s.id}`,
         group: "songs",
         label: s.title,
-        hint: [s.author, s.key, s.snippet ? `«…${s.snippet}…»` : null].filter(Boolean).join(" · "),
+        hint: [s.author, s.key, s.snippet ? `…${s.snippet}…` : null].filter(Boolean).join(" · "),
         modes: t("palette.songModes"),
         run: (mode) => {
           if (mode === "alt") return nav(`/operator/songs/${encodeURIComponent(s.id)}`);

@@ -1,10 +1,12 @@
 import type { ServiceItem } from "@hollyshow/protocol";
 import {
   Button,
+  EmptyState,
+  IconBook,
   IconButton,
+  IconCalendar,
   IconCopy,
   IconDown,
-  IconBook,
   IconEdit,
   IconGrip,
   IconHeading,
@@ -20,6 +22,7 @@ import {
 } from "@hollyshow/ui";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { useNavigate } from "react-router-dom";
 import { useNow } from "../hooks/useNow";
 import { duplicateItem, moveItem, removeItem } from "../lib/playlistOps";
 import { formatClock, formatDuration, schedule, totalDuration } from "../lib/schedule";
@@ -39,10 +42,15 @@ const KIND_ICON: Record<ServiceItem["content"]["kind"], typeof IconMusic> = {
   header: IconHeading,
 };
 
+const isMac = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform);
+const MOD = isMac ? "⌘" : "Ctrl+";
+const SHIFT_MOD = isMac ? "⇧⌘" : "Ctrl+Shift+";
+
 /** «Orden del culto»: times, drag and drop reorder, templates, per-item actions. */
 export function ServiceOrderPanel() {
   const { t } = useTranslation();
   const op = useOperator();
+  const nav = useNavigate();
   const { playlist, p, songs, editPlaylist, selectedItemId, selectItem, send } = op;
   const [dialog, setDialog] = useState<null | "add" | "template" | { edit: string }>(null);
   const [drag, setDrag] = useState<{ from: number; over: number | null } | null>(null);
@@ -77,7 +85,7 @@ export function ServiceOrderPanel() {
         </div>
         <IconButton
           aria-label={t("common.undo")}
-          title={`${t("common.undo")} (Ctrl+Z)`}
+          title={`${t("common.undo")} (${MOD}Z)`}
           disabled={!op.canUndo}
           onClick={op.undo}
         >
@@ -85,7 +93,7 @@ export function ServiceOrderPanel() {
         </IconButton>
         <IconButton
           aria-label={t("common.redo")}
-          title={`${t("common.redo")} (Ctrl+Shift+Z)`}
+          title={`${t("common.redo")} (${SHIFT_MOD}Z)`}
           disabled={!op.canRedo}
           onClick={op.redo}
         >
@@ -94,7 +102,7 @@ export function ServiceOrderPanel() {
       </div>
 
       <div className="service-tools">
-        <Button size="sm" onClick={() => setDialog("template")}>
+        <Button icon={<IconCalendar />} size="sm" onClick={() => setDialog("template")}>
           {t("service.templates")}
         </Button>
         <Button
@@ -109,12 +117,21 @@ export function ServiceOrderPanel() {
       </div>
 
       {!playlist && (
-        <div className="empty">
-          <p>{t("service.noService")}</p>
-          <Button variant="primary" onClick={() => setDialog("template")}>
-            {t("service.openOrCreate")}
-          </Button>
-        </div>
+        <EmptyState
+          icon={<IconCalendar size={20} />}
+          action={
+            <>
+              <Button icon={<IconMusic />} variant="primary" onClick={() => nav("/operator/songs")}>
+                {t("service.pickSong")}
+              </Button>
+              <Button icon={<IconCalendar />} onClick={() => setDialog("template")}>
+                {t("service.openOrCreate")}
+              </Button>
+            </>
+          }
+        >
+          {t("service.noService")}
+        </EmptyState>
       )}
 
       <ul className="order" aria-label={t("service.title")}>

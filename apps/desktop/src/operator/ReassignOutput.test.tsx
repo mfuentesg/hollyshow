@@ -16,9 +16,9 @@ function PausedToast({ outputs }: { outputs: string[] }) {
   return (
     <button
       onClick={() =>
-        toasts.action("Salida en pausa", (dismiss) => (
-          <ReassignOutput outputs={outputs} onDone={dismiss} />
-        ))
+        toasts.push("Salida en pausa", "error", {
+          content: (dismiss) => <ReassignOutput outputs={outputs} onDone={dismiss} />,
+        })
       }
     >
       lanzar
@@ -58,7 +58,9 @@ describe("ReassignOutput", () => {
     expect(await backend.host.outputMonitors()).toEqual({ main: 1 });
     // The paused toast is replaced by a confirmation.
     expect(await screen.findByText("Salida movida a la pantalla 2.")).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Reasignar" })).not.toBeInTheDocument();
+    await waitFor(() =>
+      expect(screen.queryByRole("button", { name: "Reasignar" })).not.toBeInTheDocument(),
+    );
   });
 
   it("'Esta pantalla' targets the operator's own monitor", async () => {

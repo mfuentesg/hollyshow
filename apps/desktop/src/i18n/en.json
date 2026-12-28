@@ -14,10 +14,6 @@
     "save": "Save",
     "undo": "Undo"
   },
-  "errors": {
-    "locked": "Service mode is on: this action is locked.",
-    "notFound": "Item not found."
-  },
   "nav": {
     "sections": "Sections",
     "service": "Service",
@@ -29,7 +25,8 @@
   "topbar": {
     "searchPlaceholder": "Search a song, verse (John 3:16) or action…",
     "status": "Output and remote status",
-    "serviceModeHint": "Service mode: locks edits and destructive commands while projecting"
+    "serviceModeHint": "Service mode: locks edits and destructive commands while projecting",
+    "searchShort": "Search…"
   },
   "outputs": {
     "on": "on",
@@ -104,7 +101,7 @@
     "panic": "Screen controls",
     "takePreview": "Preview → Live",
     "stageMessage": "Stage message",
-    "stageMessagePlaceholder": "E.g. Please close in prayer",
+    "stageMessagePlaceholder": "E.g. One more minute",
     "send": "Send",
     "mock": "Demo mode (no Tauri)"
   },
@@ -165,7 +162,7 @@
   },
   "service": {
     "title": "Service order",
-    "noService": "No service open",
+    "noService": "No service open. You do not need one to project a song.",
     "openOrCreate": "Open or create a service",
     "templateTag": "Template",
     "notEdited": "no changes",
@@ -217,7 +214,8 @@
       "countdown": "Countdown",
       "header": "Heading"
     },
-    "quickName": "Quick projection"
+    "quickName": "Quick projection",
+    "pickSong": "Project a song"
   },
   "slides": {
     "title": "Slides",
@@ -290,7 +288,8 @@
     "noText": "No text installed for this version.",
     "missingVerse": "(missing)",
     "import": "Manage versions",
-    "versificationNote": "Versions with different numbering are aligned by verse equivalence."
+    "versificationNote": "Versions with different numbering are aligned by verse equivalence.",
+    "added": "{{ref}} added to the service"
   },
   "songs": {
     "library": "Song library",
@@ -375,6 +374,7 @@
       "interlude": "Interlude",
       "other": "Other"
     },
+    "titleRequiredHint": "Type the title above and save again.",
     "project": "Project",
     "projectHint": "Shows its slides; nothing goes on screen until you send it."
   },
@@ -544,8 +544,6 @@
       "advancedHint": "HTTPS, validity of the codes and network address"
     },
     "language": {
-      "title": "Language",
-      "intro": "Language of the operator interface.",
       "label": "Interface language"
     },
     "updates": {
@@ -582,7 +580,9 @@
       "confirmReplace": "This deletes your current songs, themes and services before importing. Continue?",
       "imported": "Imported: {{songs}} songs, {{themes}} themes, {{playlists}} services.",
       "invalid": "The file is not a HollyShow library.",
-      "reportTable": "Usage report table"
+      "reportTable": "Usage report table",
+      "confirmTitle": "Replace the library?",
+      "confirmAction": "Replace"
     },
     "follow": {
       "title": "Holly Tracks",
@@ -643,20 +643,76 @@
         "notConnected": "Capo is not connected.",
         "generic": "Something went wrong while talking to Capo."
       }
+    },
+    "appearance": {
+      "title": "Appearance and language",
+      "intro": "How the operator window looks and the language it uses.",
+      "theme": "Theme",
+      "system": "System",
+      "light": "Light",
+      "dark": "Dark",
+      "hint": "Only this window changes. The projector and the stage display always look the same."
     }
   },
   "startup": {
     "resumed": "Resumed where you left off: {{playlist}}.",
     "resumedLive": "Resumed where you left off: {{playlist}}, with a slide on screen.",
     "noService": "no service open",
-    "crashed": "HollyShow closed unexpectedly last time. Your session was restored.",
-    "dbRecovered": "The library was damaged and was restored from a backup.",
-    "outputPaused": "Output paused: monitor not found. It is blacked out; reassign it under Outputs or reconnect the monitor.",
+    "crashed": "HollyShow closed unexpectedly last time.",
+    "dbRecovered": "It was damaged and was recovered from a backup. Check that no recent changes are missing.",
+    "outputPaused": "Its screen was not found, so it is blacked out. Reconnect the screen or reassign the output.",
     "reassign": "Reassign",
     "reassignMenu": "Choose a screen for the output",
     "thisScreen": "This screen",
     "reassigned": "Output moved to screen {{n}}.",
-    "closeBlocked": "Service mode is on: turn it off to close HollyShow.",
-    "monitorsChanged": "The display setup changed. Check your outputs: any that lost their screen were blacked out."
+    "closeBlocked": "Turn it off in the top bar to close HollyShow.",
+    "monitorsChanged": "Check your outputs: any that lost their screen were blacked out.",
+    "crashedTitle": "Your session was restored",
+    "dbRecoveredTitle": "Library restored",
+    "outputPausedTitle": "Output paused",
+    "closeBlockedTitle": "Service mode is on",
+    "monitorsChangedTitle": "The screens changed"
+  },
+  "alerts": {
+    "region": "Notifications",
+    "dismiss": "Dismiss",
+    "generic": {
+      "title": "That did not work",
+      "detail": "Try again. If it keeps happening, close HollyShow and open it again."
+    },
+    "locked": {
+      "title": "Service mode is on",
+      "detail": "This action is locked. Turn service mode off in the top bar to do it."
+    },
+    "notFound": {
+      "title": "That item no longer exists",
+      "detail": "It may have been deleted or changed from another device. Choose another one from the list."
+    },
+    "busy": {
+      "title": "HollyShow is busy",
+      "detail": "Another operation is running. Wait a few seconds and try again."
+    },
+    "notReady": {
+      "title": "Not ready yet",
+      "detail": "HollyShow is still starting. Wait a few seconds and try again."
+    },
+    "forbidden": {
+      "title": "Not allowed",
+      "detail": "This device cannot do that."
+    },
+    "invalid": {
+      "title": "That is not valid",
+      "detail": "Check what you typed or the file you chose, and try again."
+    },
+    "window": {
+      "title": "Could not open the output",
+      "detail": "Check that the screen is connected and choose it in Settings > Outputs and monitors."
+    },
+    "importFailed_one": "One file could not be imported",
+    "importFailed_other": "{{count}} files could not be imported",
+    "capo": {
+      "connectFailed": "Could not connect to Capo",
+      "syncFailed": "Could not sync with Capo"
+    }
   }
 }

@@ -11,7 +11,7 @@ HollyShow proyecta letras, versículos y medios durante el culto, y se controla 
 ## 2. Primer inicio
 
 1. Abre HollyShow: se muestra la ventana del operador.
-2. Elige el idioma (Español por defecto) en Ajustes.
+2. Elige el tema (Sistema, Claro u Oscuro; oscuro por defecto) y el idioma (español o inglés) en Ajustes > Apariencia e idioma.
 3. Crea o importa canciones y elige las versiones de la Biblia (se incluyen textos de dominio público; las traducciones con derechos de autor debes importarlas con tu licencia).
 4. Arma el orden del culto, o parte de una plantilla de servicio.
 

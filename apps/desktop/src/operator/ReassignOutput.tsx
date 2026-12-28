@@ -1,5 +1,5 @@
 import type { MonitorInfo } from "@hollyshow/protocol";
-import { Button } from "@hollyshow/ui";
+import { Button, IconMonitor } from "@hollyshow/ui";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useHost } from "../api/context";
@@ -49,7 +49,13 @@ export function ReassignOutput({ outputs, onDone }: { outputs: string[]; onDone:
 
   return (
     <div className="toast__actions">
-      <Button size="sm" aria-haspopup="menu" aria-expanded={open} onClick={() => void toggle()}>
+      <Button
+        icon={<IconMonitor />}
+        size="sm"
+        aria-haspopup="menu"
+        aria-expanded={open}
+        onClick={() => void toggle()}
+      >
         {t("startup.reassign")}
       </Button>
       {open && (

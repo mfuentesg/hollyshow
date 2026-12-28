@@ -12,6 +12,13 @@
   --hs-radius-control: 7px;
   --hs-radius-md: 10px;
   --hs-radius-lg: 12px;
+  /* Air. Controls stay low; what is between them does not. */
+  --hs-gap-tight: 8px; /* parts of one control */
+  --hs-gap: 12px; /* neighbouring controls */
+  --hs-gap-group: 20px; /* rows of a group */
+  --hs-gap-section: 28px; /* groups */
+  --hs-pad-panel: 20px;
+  --hs-pad-card: 22px 24px;
 }
 @media (pointer: coarse) {
   :root {
@@ -54,9 +61,9 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
+  gap: 8px;
   min-height: var(--hs-control);
-  padding: 0 12px;
+  padding: 0 17px;
   border-radius: var(--hs-radius-control);
   border: 1px solid transparent;
   background: var(--hs-elevated);
@@ -90,7 +97,7 @@
   color: var(--hs-text-secondary);
 }
 .hs-btn--ghost:hover:not(:disabled) {
-  background: rgb(255 255 255 / 6%);
+  background: var(--hs-hover);
   color: var(--hs-text);
 }
 .hs-btn--danger:not(:disabled) {
@@ -98,11 +105,11 @@
   color: var(--hs-danger-text);
 }
 .hs-btn--danger:hover:not(:disabled) {
-  background: #5a2f32;
+  background: var(--hs-danger-hover);
 }
 .hs-btn--sm {
   min-height: var(--hs-control-sm);
-  padding: 0 10px;
+  padding: 0 14px;
   font-size: 13px;
 }
 .hs-btn--panic {
@@ -118,12 +125,14 @@
   color: var(--hs-text);
 }
 .hs-btn--panic.hs-btn--black {
-  background: #000;
+  background: var(--hs-black);
+  color: var(--hs-on-black);
+  border-color: var(--hs-black-edge);
 }
 .hs-btn--panic.hs-btn--black[aria-pressed="true"] {
   background: var(--hs-live);
   border-color: var(--hs-live-border);
-  color: #fff;
+  color: var(--hs-on-state);
 }
 
 .hs-iconbtn {
@@ -160,9 +169,9 @@
   position: relative;
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   height: var(--hs-control-sm);
-  padding: 0 10px;
+  padding: 0 14px;
   border-radius: var(--hs-radius-control);
   border: 1px solid transparent;
   background: var(--hs-elevated);
@@ -199,7 +208,7 @@
 .hs-field {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 8px;
   min-width: 0;
 }
 .hs-field > .hs-label {
@@ -211,9 +220,9 @@
 .hs-textarea {
   min-width: 0;
   min-height: var(--hs-control);
-  padding: 0 10px;
+  padding: 0 14px;
   border-radius: var(--hs-radius-control);
-  border: 1px solid var(--hs-border-strong);
+  border: 1px solid var(--hs-edge);
   background: var(--hs-chrome);
   color: var(--hs-text);
   font: 500 13px var(--hs-font-ui);
@@ -221,16 +230,14 @@
 .hs-select {
   appearance: none;
   padding-right: 30px;
-  background: var(--hs-chrome)
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' fill='none' stroke='%23afb4be' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' viewBox='0 0 24 24'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E")
-    no-repeat right 9px center;
+  background: var(--hs-chrome) var(--hs-caret) no-repeat right 12px center;
   text-overflow: ellipsis;
 }
 /* Compact select for headers: filled, without an outline. */
 .hs-select--sm {
   max-width: 240px;
   min-height: var(--hs-control-sm);
-  padding-right: 28px;
+  padding-right: 30px;
   border-color: transparent;
   background-color: var(--hs-card);
   background-position: right 8px center;
@@ -245,7 +252,7 @@
   background-color: var(--hs-bg);
 }
 .hs-textarea {
-  padding: 8px 10px;
+  padding: 12px 14px;
   line-height: 1.55;
   resize: vertical;
 }
@@ -288,7 +295,7 @@
   height: 10px;
   border-radius: 2px;
   background: #fff;
-  box-shadow: 0 1px 2px rgb(0 0 0 / 35%);
+  box-shadow: 0 1px 2px var(--hs-shadow);
   transition: transform 0.15s ease-out;
 }
 .hs-switch input:checked {
@@ -322,13 +329,14 @@
 .hs-tabs {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px;
+  gap: 6px;
 }
 .hs-tab {
   display: inline-flex;
   align-items: center;
+  gap: 7px;
   height: var(--hs-control);
-  padding: 0 11px;
+  padding: 0 15px;
   border-radius: var(--hs-radius-control);
   color: var(--hs-text-secondary);
   text-decoration: none;
@@ -342,7 +350,7 @@
 }
 .hs-tab[aria-current="page"],
 .hs-tab[aria-selected="true"] {
-  background: var(--hs-card);
+  background: var(--hs-elevated);
   color: var(--hs-text);
 }
 
@@ -350,9 +358,9 @@
 .hs-pill {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   height: var(--hs-control-sm);
-  padding: 0 10px;
+  padding: 0 14px;
   border-radius: var(--hs-radius-control);
   background: var(--hs-card);
   color: var(--hs-text);
@@ -377,7 +385,7 @@
   box-shadow: inset 0 0 0 1.5px var(--hs-edge);
 }
 .hs-dot--warn {
-  background: var(--hs-amber);
+  background: var(--hs-amber-line);
 }
 
 .hs-badge {
@@ -386,7 +394,7 @@
   gap: 5px;
   padding: 2px 7px;
   border-radius: 5px;
-  color: #fff;
+  color: var(--hs-on-state);
   font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.04em;
@@ -398,6 +406,52 @@
   background: var(--hs-preview);
 }
 
+/* Notice: an error, a warning or a result, where it happened. What it is, then what to do. */
+.hs-notice {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 4px 12px;
+  padding: 14px 16px;
+  border-radius: var(--hs-radius-md);
+  background: var(--hs-card);
+  color: var(--hs-text);
+  font-size: 13px;
+  line-height: 1.45;
+}
+.hs-notice > svg {
+  margin-top: 1px;
+  color: var(--hs-text-secondary);
+}
+.hs-notice__title {
+  font-weight: 600;
+}
+.hs-notice__body {
+  grid-column: 2;
+  color: var(--hs-text-secondary);
+  overflow-wrap: anywhere;
+}
+.hs-notice__body > :is(p, ul) {
+  margin: 0;
+}
+.hs-notice--error {
+  background: var(--hs-danger-tint);
+}
+.hs-notice--error > svg {
+  color: var(--hs-danger-text);
+}
+.hs-notice--warn {
+  background: var(--hs-amber-tint);
+}
+.hs-notice--warn > svg {
+  color: var(--hs-amber-text);
+}
+.hs-notice--success > svg {
+  color: var(--hs-ok);
+}
+:is(.hs-notice--error, .hs-notice--warn) .hs-notice__body {
+  color: var(--hs-text);
+}
+
 /* Modal */
 .hs-modal-backdrop {
   position: fixed;
@@ -407,7 +461,7 @@
   align-items: flex-start;
   justify-content: center;
   padding: 10vh 16px 16px;
-  background: rgba(5, 6, 9, 0.66);
+  background: var(--hs-scrim);
 }
 .hs-modal {
   width: min(100%, var(--hs-modal-width, 560px));
@@ -417,7 +471,7 @@
   border-radius: 14px;
   border: 1px solid var(--hs-border-strong);
   background: var(--hs-surface);
-  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.6);
+  box-shadow: 0 24px 64px var(--hs-shadow);
   overflow: hidden;
 }
 .hs-modal__head {
@@ -425,7 +479,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 12px 14px 8px 16px;
+  padding: 20px 20px 12px 26px;
 }
 .hs-modal__head h2 {
   margin: 0;
@@ -433,18 +487,112 @@
   font-weight: 600;
 }
 .hs-modal__body {
-  padding: 6px 16px 16px;
+  padding: 10px 26px 26px;
   overflow: auto;
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 22px;
 }
 .hs-modal__foot {
   display: flex;
   justify-content: flex-end;
-  gap: 8px;
-  padding: 10px 16px;
+  gap: 12px;
+  padding: 16px 26px;
   border-top: 1px solid var(--hs-border);
+}
+
+/* Empty state */
+.hs-empty {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 16px;
+  flex: 1;
+  padding: 24px;
+  color: var(--hs-text-secondary);
+  text-align: center;
+  text-wrap: balance;
+}
+.hs-empty > p {
+  margin: 0;
+}
+.hs-empty__icon {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: var(--hs-radius-lg);
+  background: var(--hs-surface);
+}
+
+/* Only while something is under way; it goes with the work. */
+.hs-spinner {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  border: 2px solid color-mix(in srgb, currentColor 30%, transparent);
+  border-top-color: currentColor;
+  border-radius: 50%;
+  animation: hs-spin 0.8s linear infinite;
+}
+@keyframes hs-spin {
+  to {
+    transform: rotate(1turn);
+  }
+}
+
+/* Motion (docs/design/README.md), as in Holly Tracks: it says where something came from and never
+   holds an action back. What is on air changes at once. */
+:root {
+  --hs-press: 0.1s ease-out;
+  --hs-quick: 0.15s ease-out;
+  --hs-enter: 0.24s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.hs-btn,
+.hs-iconbtn,
+.hs-chip,
+.hs-tab {
+  transition:
+    background var(--hs-quick),
+    border-color var(--hs-quick),
+    color var(--hs-quick),
+    transform var(--hs-press);
+}
+/* Live keys answer in the same frame. */
+.hs-btn--panic {
+  transition: transform var(--hs-press);
+}
+.hs-btn:active:not(:disabled),
+.hs-iconbtn:active:not(:disabled),
+.hs-chip:active:not(:disabled),
+.hs-tab:active {
+  transform: scale(0.98);
+}
+.hs-modal-backdrop {
+  animation: hs-fade var(--hs-enter);
+}
+.hs-modal {
+  animation: hs-grow var(--hs-enter);
+}
+.hs-notice {
+  animation: hs-rise var(--hs-enter);
+}
+@keyframes hs-fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes hs-grow {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+}
+@keyframes hs-rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -452,36 +600,16 @@
     transition: none !important;
     animation: none !important;
   }
-}
-
-/* Tactile press and spring easing. Transform/opacity only. */
-:root {
-  --hs-ease-spring: cubic-bezier(0.16, 1, 0.3, 1);
-}
-.hs-btn,
-.hs-iconbtn,
-.hs-chip,
-.hs-tab {
-  transition:
-    background 0.18s var(--hs-ease-spring),
-    border-color 0.18s var(--hs-ease-spring),
-    transform 0.18s var(--hs-ease-spring);
-}
-.hs-btn:active:not(:disabled),
-.hs-iconbtn:active:not(:disabled),
-.hs-chip:active:not(:disabled) {
-  transform: translateY(1px) scale(0.98);
-}
-@media (prefers-reduced-motion: reduce) {
-  .hs-btn,
-  .hs-iconbtn,
-  .hs-chip,
-  .hs-tab {
-    transition: none;
-  }
   .hs-btn:active:not(:disabled),
   .hs-iconbtn:active:not(:disabled),
-  .hs-chip:active:not(:disabled) {
+  .hs-chip:active:not(:disabled),
+  .hs-tab:active {
     transform: none;
+  }
+  /* Nothing moves: what opens only fades. */
+  .hs-modal-backdrop,
+  .hs-modal,
+  .hs-notice {
+    animation: hs-fade 0.12s linear !important;
   }
 }

@@ -7,6 +7,7 @@ import {
   type SelectHTMLAttributes,
   type TextareaHTMLAttributes,
 } from "react";
+import { IconCheck, IconError, IconInfo, IconWarning } from "./icons";
 
 export type ButtonVariant = "primary" | "secondary" | "ghost" | "danger";
 
@@ -15,12 +16,27 @@ const cx = (...parts: (string | false | null | undefined)[]) => parts.filter(Boo
 export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: ButtonVariant;
   size?: "md" | "sm";
+  /** Work in progress: a spinner takes the place of the icon and the button waits. */
+  busy?: boolean;
+  /** Drawn before the label. */
+  icon?: ReactNode;
   /** Large "panic" button (NEGRO / LIMPIAR / LOGO). */
   panic?: boolean;
 }
 
 export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button(
-  { variant = "secondary", size = "md", panic, className, type = "button", ...rest },
+  {
+    variant = "secondary",
+    size = "md",
+    panic,
+    busy,
+    icon,
+    className,
+    type = "button",
+    disabled,
+    children,
+    ...rest
+  },
   ref,
 ) {
   return (
@@ -34,8 +50,13 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
         panic && "hs-btn--panic",
         className,
       )}
+      disabled={disabled || busy}
+      aria-busy={busy || undefined}
       {...rest}
-    />
+    >
+      {busy ? <span className="hs-spinner" aria-hidden="true" /> : icon}
+      {children}
+    </button>
   );
 });
 
@@ -142,6 +163,57 @@ export function SwitchRow({ label, checked, onChange, ...rest }: SwitchRowProps)
         {...rest}
       />
     </label>
+  );
+}
+
+/** Nothing here yet: what goes in this place and, when there is one, the way to get it. */
+export function EmptyState({
+  icon,
+  children,
+  action,
+}: {
+  icon: ReactNode;
+  children: ReactNode;
+  action?: ReactNode;
+}) {
+  return (
+    <div className="hs-empty">
+      <span className="hs-empty__icon" aria-hidden="true">
+        {icon}
+      </span>
+      <p>{children}</p>
+      {action}
+    </div>
+  );
+}
+
+export type NoticeTone = "info" | "success" | "warn" | "error";
+
+const NOTICE_ICON = {
+  info: IconInfo,
+  success: IconCheck,
+  warn: IconWarning,
+  error: IconError,
+} as const;
+
+/** A message where it happened: icon, what it is, and below what to do about it. */
+export function Notice({
+  tone = "info",
+  title,
+  children,
+}: {
+  tone?: NoticeTone;
+  title: ReactNode;
+  children?: ReactNode;
+}) {
+  const Icon = NOTICE_ICON[tone];
+  const urgent = tone === "error" || tone === "warn";
+  return (
+    <div className={`hs-notice hs-notice--${tone}`} role={urgent ? "alert" : "status"}>
+      <Icon />
+      <div className="hs-notice__title">{title}</div>
+      {children && <div className="hs-notice__body">{children}</div>}
+    </div>
   );
 }
 

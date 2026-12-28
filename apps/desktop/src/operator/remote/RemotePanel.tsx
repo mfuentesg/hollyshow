@@ -48,7 +48,7 @@ export function RemotePanel({ onClose }: { onClose: () => void }) {
     }
     const fresh = devices.find((d) => d.connected && !pairedBefore.current?.has(d.id));
     if (!fresh) return;
-    toasts.push(t("remote.paired", { name: fresh.name }), "info");
+    toasts.push(t("remote.paired", { name: fresh.name }), "success");
     onClose();
   }, [devices, pairingNow, onClose, toasts, t]);
   // The usual refresh is slow; while a device is being paired the answer should be immediate.

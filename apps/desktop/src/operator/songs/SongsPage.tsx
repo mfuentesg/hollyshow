@@ -1,5 +1,5 @@
 import type { Song, SongSummary } from "@hollyshow/protocol";
-import { Button, IconMusic, IconPlus, IconSearch } from "@hollyshow/ui";
+import { Button, EmptyState, IconDownload, IconMusic, IconPlus, IconSearch } from "@hollyshow/ui";
 import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { NavLink, useNavigate, useParams } from "react-router-dom";
@@ -63,7 +63,7 @@ export function SongsPage() {
             <IconPlus />
             {t("songs.newSong")}
           </Button>
-          <Button size="sm" onClick={() => setImporting(true)}>
+          <Button icon={<IconDownload />} size="sm" onClick={() => setImporting(true)}>
             {t("songs.import")}
           </Button>
         </div>
@@ -87,7 +87,7 @@ export function SongsPage() {
                 <span className="song-row__text">
                   <span className="song-row__title">{s.title}</span>
                   <span className="song-row__sub">
-                    {[s.author, s.snippet ? `«…${s.snippet}…»` : null].filter(Boolean).join(" · ")}
+                    {[s.author, s.snippet ? `…${s.snippet}…` : null].filter(Boolean).join(" · ")}
                   </span>
                 </span>
                 {s.key && <span className="song-row__key">{s.key}</span>}
@@ -98,30 +98,25 @@ export function SongsPage() {
       </aside>
       <main className="center" aria-label={t("songs.editor")}>
         {song ? (
-          <>
-            {!isNew && (
-              <div className="list-actions songs-project">
-                <Button
-                  variant="primary"
-                  size="sm"
-                  onClick={() => void op.projectSong(song).then((ok) => ok && nav("/operator"))}
-                >
-                  {t("songs.project")}
-                </Button>
-                <span className="muted small">{t("songs.projectHint")}</span>
-              </div>
-            )}
-            <SongEditor key={isNew ? "new" : song.id} initial={song} isNew={isNew} />
-          </>
+          <SongEditor key={isNew ? "new" : song.id} initial={song} isNew={isNew} />
         ) : (
-          <div className="empty-state">
-            {!id && (
-              <span className="empty-state__icon" aria-hidden="true">
-                <IconMusic size={20} />
-              </span>
-            )}
-            <p>{id ? t("common.loading") : t("songs.pickOne")}</p>
-          </div>
+          <EmptyState
+            icon={id ? <span className="hs-spinner" /> : <IconMusic size={20} />}
+            action={
+              !id && (
+                <div className="settings-actions">
+                  <Button icon={<IconPlus />} onClick={() => nav("/operator/songs/new")}>
+                    {t("songs.newSong")}
+                  </Button>
+                  <Button icon={<IconDownload />} onClick={() => setImporting(true)}>
+                    {t("songs.import")}
+                  </Button>
+                </div>
+              )
+            }
+          >
+            {id ? t("common.loading") : t("songs.pickOne")}
+          </EmptyState>
         )}
       </main>
       {importing && (

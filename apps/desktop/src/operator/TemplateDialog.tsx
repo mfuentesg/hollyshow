@@ -1,4 +1,4 @@
-import { Button, Field, Modal, TextInput } from "@hollyshow/ui";
+import { Button, Field, IconCheck, Modal, TextInput } from "@hollyshow/ui";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useToasts } from "../hooks/useToasts";
@@ -117,6 +117,7 @@ export function TemplateDialog({ onClose }: { onClose: () => void }) {
               )}
             </Field>
             <Button
+              icon={<IconCheck />}
               style={{ alignSelf: "flex-end" }}
               disabled={!tplName.trim()}
               onClick={() => void run(() => op.saveAsTemplate(tplName.trim()))}

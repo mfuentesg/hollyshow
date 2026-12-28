@@ -5,7 +5,18 @@ import type {
   Song,
   SongSummary,
 } from "@hollyshow/protocol";
-import { Button, Field, IconWave, Select } from "@hollyshow/ui";
+import {
+  Button,
+  Field,
+  IconCheck,
+  IconClose,
+  IconPause,
+  IconPlay,
+  IconQrCode,
+  IconWave,
+  Notice,
+  Select,
+} from "@hollyshow/ui";
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useApi } from "../../api/context";
@@ -134,26 +145,32 @@ export function FollowSettings() {
         {status.connected && playback?.songId && playback.phase !== "playing" && (
           <p className="muted">{t(`settings.follow.phases.${playback.phase}`)}</p>
         )}
-        {status.problem && <p role="alert">{t(`settings.follow.problems.${status.problem}`)}</p>}
+        {status.problem && (
+          <Notice tone="warn" title={t(`settings.follow.problems.${status.problem}`)} />
+        )}
         {error && (
-          <p role="alert" className="muted">
-            {t("settings.follow.error")}
-          </p>
+          <Notice tone="error" title={t("settings.follow.error")}>
+            {t("alerts.generic.detail")}
+          </Notice>
         )}
         <div className="settings-actions">
           {!status.connected && (
-            <Button onClick={() => openPanel("tracks")}>{t("connectTracks.title")}</Button>
+            <Button icon={<IconQrCode />} onClick={() => openPanel("tracks")}>
+              {t("connectTracks.title")}
+            </Button>
           )}
           {status.state !== "following" && (
-            <Button variant="primary" onClick={() => setState("following")}>
+            <Button icon={<IconPlay />} variant="primary" onClick={() => setState("following")}>
               {t(status.state === "held" ? "settings.follow.resume" : "settings.follow.follow")}
             </Button>
           )}
           {status.state === "following" && (
-            <Button onClick={() => setState("held")}>{t("settings.follow.hold")}</Button>
+            <Button icon={<IconPause />} onClick={() => setState("held")}>
+              {t("settings.follow.hold")}
+            </Button>
           )}
           {status.state !== "off" && (
-            <Button variant="danger" onClick={() => setState("off")}>
+            <Button icon={<IconClose />} variant="danger" onClick={() => setState("off")}>
               {t("settings.follow.off")}
             </Button>
           )}
@@ -217,7 +234,7 @@ export function FollowSettings() {
               </Field>
             ))}
           <div className="settings-actions">
-            <Button type="submit" variant="primary" disabled={!song}>
+            <Button icon={<IconCheck />} type="submit" variant="primary" disabled={!song}>
               {t("settings.follow.save")}
             </Button>
           </div>

@@ -1,5 +1,14 @@
 import type { MonitorInfo, OutputId, OutputLook } from "@hollyshow/protocol";
-import { Button, Field, IconMonitor, IconPlus, Select, StatusDot, SwitchRow } from "@hollyshow/ui";
+import {
+  Button,
+  Field,
+  IconClose,
+  IconMonitor,
+  IconPlus,
+  Select,
+  StatusDot,
+  SwitchRow,
+} from "@hollyshow/ui";
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useHost } from "../../api/context";
@@ -132,11 +141,12 @@ export function OutputsSettings() {
               />
             </div>
             <div className="settings-actions">
-              <Button size="sm" onClick={() => void open(id, win ?? null)}>
+              <Button icon={<IconMonitor />} size="sm" onClick={() => void open(id, win ?? null)}>
                 {isOpen ? t("settings.outputs.reopen") : t("settings.outputs.open")}
               </Button>
               {isOpen && (
                 <Button
+                  icon={<IconClose />}
                   size="sm"
                   variant="ghost"
                   onClick={() => {

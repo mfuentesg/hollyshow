@@ -2,7 +2,7 @@ import {
   IconBook,
   IconCloud,
   IconDownload,
-  IconGlobe,
+  IconPalette,
   IconLibrary,
   IconMonitor,
   IconQrCode,
@@ -18,7 +18,7 @@ const TABS = [
   { to: "tracks", key: "settings.follow.title", icon: IconWave },
   { to: "library", key: "settings.library.title", icon: IconLibrary },
   { to: "capo", key: "settings.capo.title", icon: IconCloud },
-  { to: "language", key: "settings.language.title", icon: IconGlobe },
+  { to: "language", key: "settings.appearance.title", icon: IconPalette },
   { to: "updates", key: "settings.updates.title", icon: IconDownload },
 ];
 

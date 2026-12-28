@@ -108,7 +108,10 @@ describe("CapoSettings", () => {
   it.each([
     ["capo_unauthorized", "El token no es válido o fue revocado."],
     ["capo_not_connected", "Capo no está conectado."],
-    ["locked", "Modo culto activo: esta acción está bloqueada."],
+    [
+      "locked",
+      "Esta acción está bloqueada. Desactiva el modo culto en la barra superior para hacerla.",
+    ],
     ["capo_network", "No se pudo contactar con Capo. Revisa la URL y tu conexión."],
   ])("localizes the %s error", async (code, text) => {
     const user = userEvent.setup();
@@ -117,6 +120,7 @@ describe("CapoSettings", () => {
     await fill(user);
     await user.click(screen.getByRole("button", { name: "Conectar" }));
     expect(await screen.findByText(text)).toBeInTheDocument();
+    expect(screen.getByRole("alert")).toHaveTextContent("No se pudo conectar con Capo");
     expect(screen.queryByText("raw backend message")).not.toBeInTheDocument();
     // A failed attempt keeps the token (hidden, in memory only) to retry without pasting it again.
     expect(screen.getByLabelText("Token de acceso")).toHaveValue("secret-token");

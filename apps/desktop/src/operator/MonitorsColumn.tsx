@@ -1,6 +1,6 @@
 import type { Cue } from "@hollyshow/protocol";
 import { SlideView } from "@hollyshow/slide-renderer";
-import { Button, IconLeft, IconRight, Logo, TextInput } from "@hollyshow/ui";
+import { Button, IconLeft, IconRight, IconSend, Logo, TextInput } from "@hollyshow/ui";
 import { useEffect, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { cmd } from "../lib/cmd";
@@ -85,7 +85,7 @@ export function MonitorsColumn() {
             className="hs-btn--black"
             aria-pressed={view.blackout}
             onClick={() => void send(cmd.blackout(!view.blackout))}
-            title="B"
+            title={`${t("operator.blackout")} (B)`}
           >
             {t("operator.blackout")}
           </Button>
@@ -93,7 +93,7 @@ export function MonitorsColumn() {
             panic
             aria-pressed={view.clear}
             onClick={() => void send(cmd.clear(!view.clear))}
-            title="X"
+            title={`${t("operator.clear")} (X)`}
           >
             {t("operator.clear")}
           </Button>
@@ -101,7 +101,7 @@ export function MonitorsColumn() {
             panic
             aria-pressed={view.logo}
             onClick={() => void send(cmd.logo(!view.logo))}
-            title="L"
+            title={`${t("operator.logo")} (L)`}
           >
             {t("operator.logo")}
           </Button>
@@ -109,11 +109,15 @@ export function MonitorsColumn() {
       </Monitor>
 
       <div className="transport">
-        <Button onClick={() => void send(cmd.prev(view))} title="←">
+        <Button onClick={() => void send(cmd.prev(view))} title={`${t("operator.prev")} (←)`}>
           <IconLeft size={16} />
           {t("operator.prev")}
         </Button>
-        <Button variant="primary" onClick={() => void send(cmd.next(view))} title="→ / Space">
+        <Button
+          variant="primary"
+          onClick={() => void send(cmd.next(view))}
+          title={`${t("operator.next")} (→ / Space)`}
+        >
           {t("operator.next")}
           <IconRight size={16} />
         </Button>
@@ -124,7 +128,7 @@ export function MonitorsColumn() {
           className="monitor__take"
           disabled={!view.preview}
           onClick={() => void send(cmd.takePreview())}
-          title="Enter"
+          title={`${t("operator.takePreview")} (Enter)`}
         >
           {t("operator.takePreview")}
         </Button>
@@ -162,7 +166,9 @@ export function MonitorsColumn() {
             onChange={(e) => setMsg(e.target.value)}
             placeholder={t("operator.stageMessagePlaceholder")}
           />
-          <Button type="submit">{t("operator.send")}</Button>
+          <Button icon={<IconSend />} type="submit">
+            {t("operator.send")}
+          </Button>
         </div>
       </form>
 

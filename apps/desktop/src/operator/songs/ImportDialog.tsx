@@ -1,5 +1,14 @@
 import type { Song } from "@hollyshow/protocol";
-import { Button, Field, Modal, Select, TextArea } from "@hollyshow/ui";
+import {
+  Button,
+  Field,
+  IconDownload,
+  IconUpload,
+  Modal,
+  Notice,
+  Select,
+  TextArea,
+} from "@hollyshow/ui";
 import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useHost } from "../../api/context";
@@ -68,6 +77,7 @@ export function ImportDialog({
             {t("common.cancel")}
           </Button>
           <Button
+            icon={<IconDownload />}
             variant="primary"
             disabled={busy || all().length === 0}
             onClick={() => void run()}
@@ -104,7 +114,9 @@ export function ImportDialog({
             aria-label={t("songs.chooseFiles")}
             onChange={(e) => void pick(e.target.files)}
           />
-          <Button onClick={() => input.current?.click()}>{t("songs.chooseFiles")}</Button>
+          <Button icon={<IconUpload />} onClick={() => input.current?.click()}>
+            {t("songs.chooseFiles")}
+          </Button>
           <span className="muted small">{t("songs.filesChosen", { count: files.length })}</span>
         </div>
         {files.length > 0 && (
@@ -135,13 +147,15 @@ export function ImportDialog({
           )}
         </Field>
         {failed.length > 0 && (
-          <ul className="errors" role="alert">
-            {failed.map(([name, why]) => (
-              <li key={name}>
-                {name}: {why}
-              </li>
-            ))}
-          </ul>
+          <Notice tone="error" title={t("alerts.importFailed", { count: failed.length })}>
+            <ul className="errors">
+              {failed.map(([name, why]) => (
+                <li key={name}>
+                  {name}: {why}
+                </li>
+              ))}
+            </ul>
+          </Notice>
         )}
       </div>
     </Modal>

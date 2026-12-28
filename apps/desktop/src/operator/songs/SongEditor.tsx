@@ -5,13 +5,16 @@ import {
   Chip,
   Field,
   IconButton,
-  IconCopy,
+  IconCheck,
   IconClose,
+  IconCopy,
   IconDown,
   IconLeft,
   IconPlus,
+  IconPlay,
   IconRedo,
   IconRight,
+  IconSplit,
   IconTrash,
   IconUndo,
   IconUp,
@@ -115,10 +118,11 @@ export function SongEditor({ initial, isNew }: { initial: Song; isNew: boolean }
 
   const edit = (next: Song, key?: string) => h.set(next, key);
 
-  const save = async () => {
+  /** The saved song, or null when it could not be saved. */
+  const save = async (): Promise<Song | null> => {
     if (!song.title.trim()) {
-      toasts.push(t("songs.titleRequired"), "error");
-      return;
+      toasts.push(t("songs.titleRequired"), "error", { detail: t("songs.titleRequiredHint") });
+      return null;
     }
     setSaving(true);
     try {
@@ -128,11 +132,19 @@ export function SongEditor({ initial, isNew }: { initial: Song; isNew: boolean }
       await op.reloadLibrary();
       toasts.push(t("songs.savedToast", { title: out.title }), "success");
       if (isNew) nav(`/operator/songs/${encodeURIComponent(out.id)}`, { replace: true });
+      return out;
     } catch (e) {
       toasts.error(e);
+      return null;
     } finally {
       setSaving(false);
     }
+  };
+
+  /** To the service screen with the song on preview; edits are saved first, so none is lost. */
+  const project = async () => {
+    const out = dirty ? await save() : song;
+    if (out && (await op.projectSong(out))) nav("/operator");
   };
 
   const remove = async () => {
@@ -180,17 +192,38 @@ export function SongEditor({ initial, isNew }: { initial: Song; isNew: boolean }
         <IconButton aria-label={t("common.redo")} disabled={!h.canRedo} onClick={() => h.redo()}>
           <IconRedo />
         </IconButton>
-        <Button size="sm" onClick={() => setDialog("split")}>
+        <Button icon={<IconSplit />} size="sm" onClick={() => setDialog("split")}>
           {t("songs.splitText")}
         </Button>
         {!isNew && (
-          <Button size="sm" variant="danger" onClick={() => setDialog("delete")}>
+          <Button
+            icon={<IconTrash />}
+            size="sm"
+            variant="danger"
+            onClick={() => setDialog("delete")}
+          >
             {t("common.delete")}
           </Button>
         )}
-        <Button variant="primary" disabled={!dirty || saving} onClick={() => void save()}>
+        <Button
+          icon={<IconCheck />}
+          variant={isNew ? "primary" : "secondary"}
+          disabled={!dirty || saving}
+          onClick={() => void save()}
+        >
           {dirty ? t("common.save") : t("songs.upToDate")}
         </Button>
+        {!isNew && (
+          <Button
+            icon={<IconPlay />}
+            variant="primary"
+            disabled={saving}
+            title={t("songs.projectHint")}
+            onClick={() => void project()}
+          >
+            {t("songs.project")}
+          </Button>
+        )}
       </div>
 
       <div className="song-split">

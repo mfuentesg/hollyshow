@@ -5,13 +5,14 @@ import type {
   MediaSearchResponse,
   MediaSourceFilter,
 } from "@hollyshow/protocol";
-import { Button, Chip, IconSearch, Select, TextInput } from "@hollyshow/ui";
+import { Button, Chip, IconSearch, Select, TextInput, Notice } from "@hollyshow/ui";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useApi } from "../../api/context";
 import { ImagePreviewModal } from "./ImagePreviewModal";
 import { LicenseBadge } from "./LicenseBadge";
 import { fileSrc, saveTextFile } from "./files";
 import { useMediaT } from "./strings";
+import { errorText } from "../../lib/errors";
 import "./media.css";
 
 export interface ImageSearchPanelProps {
@@ -41,6 +42,7 @@ export function ImageSearchPanel({ onUseAsBackground }: ImageSearchPanelProps) {
   const [selected, setSelected] = useState<MediaResult | null>(null);
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState<string | null>(null);
+  const [failure, setFailure] = useState<{ title: string; raw: string } | null>(null);
   const seq = useRef(0);
   const lastQuery = useRef("");
 
@@ -68,7 +70,7 @@ export function ImageSearchPanel({ onUseAsBackground }: ImageSearchPanelProps) {
         setResp(r);
         setResults((prev) => (page > 1 ? [...prev, ...r.results] : r.results));
       } catch (e) {
-        if (mine === seq.current) setError(e instanceof Error ? e.message : String(e));
+        if (mine === seq.current) setError(errorText(e));
       } finally {
         if (mine === seq.current) setLoading(false);
       }
@@ -80,8 +82,9 @@ export function ImageSearchPanel({ onUseAsBackground }: ImageSearchPanelProps) {
 
   const pickCategory = (c: MediaCategory) => {
     setCategory(c.id);
-    setText(c.queryEs);
-    submit(c.queryEs);
+    const query = lang === "en" ? c.queryEn : c.queryEs;
+    setText(query);
+    submit(query);
   };
 
   const libraryFor = (r: MediaResult) =>
@@ -91,13 +94,14 @@ export function ImageSearchPanel({ onUseAsBackground }: ImageSearchPanelProps) {
     if (!api.mediaDownload) return null;
     setBusy(true);
     setStatus(null);
+    setFailure(null);
     try {
       const item = await api.mediaDownload(r, nc);
       setLibrary((l) => [item, ...l.filter((x) => x.id !== item.id)]);
       setStatus(t("downloadedToast"));
       return item;
     } catch (e) {
-      setStatus(t("downloadFailed", { message: e instanceof Error ? e.message : String(e) }));
+      setFailure({ title: t("downloadFailed"), raw: errorText(e) });
       return null;
     } finally {
       setBusy(false);
@@ -118,7 +122,7 @@ export function ImageSearchPanel({ onUseAsBackground }: ImageSearchPanelProps) {
       await api.mediaRemove(item.id);
       setLibrary((l) => l.filter((x) => x.id !== item.id));
     } catch (e) {
-      setStatus(e instanceof Error ? e.message : String(e));
+      setFailure({ title: t("removeFailed"), raw: errorText(e) });
     }
   };
 
@@ -128,7 +132,7 @@ export function ImageSearchPanel({ onUseAsBackground }: ImageSearchPanelProps) {
       const md = await api.mediaCredits();
       if (saveTextFile("creditos-imagenes.md", md)) setStatus(t("creditsExported"));
     } catch (e) {
-      setStatus(e instanceof Error ? e.message : String(e));
+      setFailure({ title: t("exportFailed"), raw: errorText(e) });
     }
   };
 
@@ -158,6 +162,12 @@ export function ImageSearchPanel({ onUseAsBackground }: ImageSearchPanelProps) {
         <p className="media-panel__sub">{t("subtitle")}</p>
       </header>
 
+      {failure && (
+        <Notice tone="error" title={failure.title}>
+          <p>{t("retryHint")}</p>
+          <p className="small">{failure.raw}</p>
+        </Notice>
+      )}
       {status && (
         <p className="media-note" role="status">
           {status}
@@ -231,22 +241,27 @@ export function ImageSearchPanel({ onUseAsBackground }: ImageSearchPanelProps) {
             <p className="media-note">{t("translated", { q: resp.translatedQuery })}</p>
           )}
           {error && (
-            <p className="media-banner" role="alert">
-              {error}
-            </p>
+            <Notice tone="error" title={t("searchFailed")}>
+              <p>{t("retryHint")}</p>
+              <p className="small">{error}</p>
+            </Notice>
           )}
           {resp?.failures.map((f) => (
-            <p className="media-banner" role="alert" key={f.source}>
-              {f.retryAfterSecs != null
-                ? t("rateLimited", {
-                    source: f.source === "openverse" ? "Openverse" : "Wikimedia Commons",
-                    s: f.retryAfterSecs,
-                  })
-                : t("failure", {
-                    source: f.source === "openverse" ? "Openverse" : "Wikimedia Commons",
-                    message: f.message,
-                  })}
-            </p>
+            <Notice
+              key={f.source}
+              tone="warn"
+              title={
+                f.retryAfterSecs != null
+                  ? t("rateLimited", {
+                      source: f.source === "openverse" ? "Openverse" : "Wikimedia Commons",
+                      s: f.retryAfterSecs,
+                    })
+                  : t("failure", {
+                      source: f.source === "openverse" ? "Openverse" : "Wikimedia Commons",
+                      message: f.message,
+                    })
+              }
+            />
           ))}
 
           {loading && results.length === 0 && (

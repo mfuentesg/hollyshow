@@ -1,4 +1,4 @@
-import { Button, Field, IconPhone, IconQrCode, Select } from "@hollyshow/ui";
+import { Button, Field, IconPhone, IconQrCode, IconSync, Notice, Select } from "@hollyshow/ui";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useApi, useHost } from "../../api/context";
@@ -122,13 +122,14 @@ function PinCode() {
         )}
       </Field>
       {role === "operator" && (
-        <p className="remote-warning" role="alert">
-          {t("settings.remote.operatorWarning", { min: pairing.ttlMin ?? 2 })}
-        </p>
+        <Notice
+          tone="warn"
+          title={t("settings.remote.operatorWarning", { min: pairing.ttlMin ?? 2 })}
+        />
       )}
       <div className="remote-pin__code">
         {pairing.networkAvailable === false ? (
-          <p role="alert">{t("settings.remote.noNetwork")}</p>
+          <Notice tone="warn" title={t("settings.remote.noNetwork")} />
         ) : (
           <QrCode
             value={pairing.qrUrl ?? pairing.url}
@@ -150,7 +151,12 @@ function PinCode() {
                   })}
             </span>
           )}
-          <Button size="sm" disabled={busy} onClick={() => void guard(() => host.regeneratePin())}>
+          <Button
+            icon={<IconSync />}
+            size="sm"
+            disabled={busy}
+            onClick={() => void guard(() => host.regeneratePin())}
+          >
             {t("settings.remote.regenerate")}
           </Button>
         </div>
@@ -201,12 +207,12 @@ function Code({ target }: { target: "phone" | "tracks" }) {
     };
   }, [api, host, target]);
 
-  if (error) return <p role="alert">{t("connectTracks.error")}</p>;
-  if (connected) return <p role="status">{t("connectTracks.connected")}</p>;
+  if (error) return <Notice tone="error" title={t("connectTracks.error")} />;
+  if (connected) return <Notice tone="success" title={t("connectTracks.connected")} />;
   if (!pairing?.enabled) return null;
-  if (pairing.https) return <p role="alert">{t(`${ns}.https`)}</p>;
+  if (pairing.https) return <Notice tone="warn" title={t(`${ns}.https`)} />;
   if (pairing.networkAvailable === false || !pairing.qrUrl) {
-    return <p role="alert">{t("settings.remote.noNetwork")}</p>;
+    return <Notice tone="warn" title={t("settings.remote.noNetwork")} />;
   }
   return (
     <div className="remote-code">

@@ -41,20 +41,26 @@ pub fn open_with_recovery(
     }
 }
 
-/// Text of the failure dialog (Spanish, the app's default language).
+/// Text of the failure dialog, in both languages: the chosen one is in the database that failed.
 pub fn failure_text(err: &OpenError, paths: &Paths) -> String {
     let mut t = format!(
-        "HollyShow no pudo iniciar.\n\n{err}\n\nCarpeta de datos:\n{}",
+        "HollyShow no pudo iniciar.\nHollyShow could not start.\n\n{err}\n\nCarpeta de datos / Data folder:\n{}",
         paths.data_dir.display()
     );
     if matches!(err, OpenError::Database(_)) {
         t.push_str(
             "\n\nPuedes empezar desde la copia de seguridad más reciente (o con una biblioteca \
-             vacía si no hay copias). La base actual no se borra: queda junto a la nueva.",
+             vacía si no hay copias). La base actual no se borra: queda junto a la nueva.\n\nYou can \
+             start from the latest backup (or with an empty library if there is none). The \
+             current database is not deleted: it stays next to the new one.",
         );
     }
     t
 }
+
+const USE_BACKUP: &str = "Usar copia / Use backup";
+const OPEN_FOLDER: &str = "Abrir carpeta / Open folder";
+const QUIT: &str = "Salir / Quit";
 
 /// Native dialog; works without a webview or a console.
 pub fn ask_user(err: &OpenError, paths: &Paths) -> Choice {
@@ -62,13 +68,9 @@ pub fn ask_user(err: &OpenError, paths: &Paths) -> Choice {
     let text = failure_text(err, paths);
     let can_recover = matches!(err, OpenError::Database(_));
     let buttons = if can_recover {
-        MessageButtons::YesNoCancelCustom(
-            "Usar copia de seguridad".into(),
-            "Abrir carpeta de datos".into(),
-            "Salir".into(),
-        )
+        MessageButtons::YesNoCancelCustom(USE_BACKUP.into(), OPEN_FOLDER.into(), QUIT.into())
     } else {
-        MessageButtons::OkCancelCustom("Abrir carpeta de datos".into(), "Salir".into())
+        MessageButtons::OkCancelCustom(OPEN_FOLDER.into(), QUIT.into())
     };
     let res = MessageDialog::new()
         .set_level(MessageLevel::Error)
@@ -79,8 +81,8 @@ pub fn ask_user(err: &OpenError, paths: &Paths) -> Choice {
     match res {
         MessageDialogResult::Yes => Choice::StartFromBackup,
         MessageDialogResult::No => Choice::OpenFolder,
-        MessageDialogResult::Custom(c) if c == "Usar copia de seguridad" => Choice::StartFromBackup,
-        MessageDialogResult::Custom(c) if c == "Abrir carpeta de datos" => Choice::OpenFolder,
+        MessageDialogResult::Custom(c) if c == USE_BACKUP => Choice::StartFromBackup,
+        MessageDialogResult::Custom(c) if c == OPEN_FOLDER => Choice::OpenFolder,
         _ => Choice::Quit,
     }
 }
@@ -91,7 +93,9 @@ pub fn show_fatal(message: &str) {
     let _ = MessageDialog::new()
         .set_level(MessageLevel::Error)
         .set_title("HollyShow")
-        .set_description(format!("HollyShow no pudo iniciar.\n\n{message}"))
+        .set_description(format!(
+            "HollyShow no pudo iniciar.\nHollyShow could not start.\n\n{message}"
+        ))
         .set_buttons(MessageButtons::Ok)
         .show();
 }
@@ -171,7 +175,7 @@ mod tests {
         let p = paths(dir.path());
         let t = failure_text(&OpenError::Database("version 9999".into()), &p);
         assert!(t.contains("version 9999") && t.contains(&dir.path().display().to_string()));
-        assert!(t.contains("copia de seguridad"));
+        assert!(t.contains("copia de seguridad") && t.contains("latest backup"));
         assert!(!failure_text(&OpenError::Other("x".into()), &p).contains("copia de seguridad"));
     }
 }
