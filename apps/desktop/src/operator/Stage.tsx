@@ -134,17 +134,19 @@ function NextUp({ looking }: { looking: string | null }) {
       <div className="next-up__slide" aria-hidden="true">
         <SlideView slide={slide} theme={theme} />
       </div>
-      <p className="next-up__name">
-        <span>{t("operator.upNext")}</span>
-        <strong>{[entry.title, slide.label].filter(Boolean).join(" · ")}</strong>
-      </p>
-      <Button
-        size="sm"
-        icon={<IconEye />}
-        onClick={() => void send(cmd.goTo(next.itemId, next.slideIndex, "preview"))}
-      >
-        {t("operator.prepare")}
-      </Button>
+      <div className="next-up__bar">
+        <p className="next-up__name">
+          <span>{t("operator.upNext")}</span>
+          <strong>{[entry.title, slide.label].filter(Boolean).join(" · ")}</strong>
+        </p>
+        <Button
+          size="sm"
+          icon={<IconEye />}
+          onClick={() => void send(cmd.goTo(next.itemId, next.slideIndex, "preview"))}
+        >
+          {t("operator.prepare")}
+        </Button>
+      </div>
     </>
   );
 }

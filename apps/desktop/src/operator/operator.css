@@ -782,7 +782,7 @@ button.picklist__row:focus-visible {
   gap: 14px;
   min-width: 0;
   min-height: 0;
-  padding: 14px 24px 16px 28px;
+  padding: 14px 20px 16px 28px;
 }
 .stage__head {
   display: flex;
@@ -857,8 +857,9 @@ button.picklist__row:focus-visible {
 .duo {
   flex: 1;
   display: grid;
-  /* What a tall window has to spare goes to the live screen. */
-  grid-template-columns: minmax(0, 2.1fr) minmax(300px, 1fr);
+  /* The live picture is 248 px wider than the prepared one, so what is under the prepared one (its
+     keys, the message and the timer) ends level with the live picture. */
+  grid-template-columns: minmax(0, 1fr) clamp(300px, calc(50% - 136px), 540px);
   gap: 24px;
   min-height: 0;
   container-type: size;
@@ -923,7 +924,7 @@ button.picklist__row:focus-visible {
 }
 .monitor--preview .monitor__screen {
   /* The rest of the column: its head, three controls and what is between them. */
-  width: min(100%, calc((100cqh - 174px) * 16 / 9));
+  width: min(100%, calc((100cqh - 178px) * 16 / 9));
   min-width: 190px;
   border-radius: 8px;
   outline: 2px solid var(--hs-preview-border);
@@ -962,21 +963,38 @@ button.picklist__row:focus-visible {
   margin: 0;
   text-wrap: balance;
 }
-.next-up__slide {
-  position: relative;
-  flex: 0 1 auto;
-  width: 60%;
-  min-height: 0;
-  aspect-ratio: 16 / 9;
+/* What comes next, as large as it will be once prepared; a bar over its foot says it is not yet. */
+.monitor__empty:has(.next-up__bar) {
+  display: block;
+  padding: 0;
   overflow: hidden;
-  border-radius: 6px;
+  border: 1px solid var(--hs-border-strong);
+  border-radius: inherit;
+}
+.next-up__slide {
+  position: absolute;
+  inset: 0;
   background: var(--hs-screen);
-  box-shadow: 0 0 0 1px var(--hs-border-strong);
+}
+.next-up__slide > * {
+  opacity: 0.65;
+}
+.next-up__bar {
+  position: absolute;
+  inset: auto 0 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 6px 6px 6px 12px;
+  border-top: 1px solid var(--hs-border-strong);
+  background: var(--hs-surface);
 }
 .monitor__empty .next-up__name {
+  flex: 1;
   display: flex;
   gap: 8px;
-  max-width: 100%;
+  min-width: 0;
+  max-width: none;
   white-space: nowrap;
 }
 .next-up__name strong {
@@ -1078,6 +1096,11 @@ button.picklist__row:focus-visible {
   display: flex;
   align-items: center;
   gap: 10px;
+}
+/* Nothing running: as wide as the keys above it. */
+.timers__head.is-idle > .hs-btn {
+  flex: 1;
+  min-height: 38px;
 }
 .timers__title {
   flex: 1;
@@ -3039,6 +3062,14 @@ button.picklist__row:focus-visible {
 
 /* ---------- Narrow and short windows (it goes down to 1024 x 640) ---------- */
 @media (max-width: 1360px) {
+  /* Its place says it; the name needs the room. */
+  .next-up__name > span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
   .timer-form > :nth-child(2) {
     grid-column: 1 / -1;
   }
@@ -3189,12 +3220,6 @@ button.picklist__row:focus-visible {
     top: 48px;
     z-index: 4;
     max-width: 420px;
-  }
-}
-/* Too small to be read: its name is enough. */
-@media (max-height: 700px) {
-  .next-up__slide {
-    display: none;
   }
 }
 @media (max-height: 800px) {
