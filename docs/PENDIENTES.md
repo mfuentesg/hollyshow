@@ -29,9 +29,7 @@ Actualizado el 28 de diciembre de 2026.
 - [ ] **Temas**: vista previa grande arriba, temas como cinta de miniaturas y los controles en tres grupos: fondo, letra y márgenes.
 - [ ] **Ajustes**: columna alineada a la izquierda y el estado de cada sección en el menú («2 equipos», «Capo al día»).
 
-**Avisos emergentes:** salen arriba al centro, sin tapar la cinta ni las teclas, pero cubren unos segundos el título y el borde superior de En vivo en la ventana del operador (nunca en el proyector).
-
-- [ ] ¿Se quedan ahí, o pasan a la esquina inferior izquierda, sobre el orden del culto?
+- [x] **Avisos emergentes:** se quedan arriba al centro, más anchos y bajos para terminar antes de la imagen en vivo. Abajo a la izquierda taparían el orden del culto y la cinta, que se pulsan; arriba solo tapan un título.
 
 **Nombres y comportamiento**, propuestas de la revisión de experiencia sin aplicar:
 

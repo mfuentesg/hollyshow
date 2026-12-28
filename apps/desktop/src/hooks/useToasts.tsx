@@ -95,7 +95,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       <Toaster
         className="toaster"
         position="top-center"
-        offset={{ top: 64 }}
+        offset={{ top: 60 }}
         gap={10}
         visibleToasts={3}
         containerAriaLabel={t("alerts.region")}

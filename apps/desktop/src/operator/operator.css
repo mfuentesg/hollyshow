@@ -2691,8 +2691,8 @@ button.picklist__row:focus-visible {
 /* Toasts (sonner), under the top bar: over a title, never over the slides, the keys of the live
    screen or a pairing request, which takes the right corner. */
 .toaster {
-  --width: 400px;
-  font-family: var(--hs-font-ui);
+  /* Wide and low, so most of them end above the live picture. Sonner writes its own width inline. */
+  --width: 560px !important;
 }
 @media (max-width: 1240px) {
   .op-shell:has(.pairing-request--floating) ~ section .toaster {
@@ -2707,14 +2707,13 @@ button.picklist__row:focus-visible {
   gap: 4px 12px;
   width: var(--width);
   max-width: calc(100vw - 32px);
-  padding: 14px 12px 14px 16px;
+  padding: 8px 8px 8px 12px;
   border: 1px solid var(--hs-border-strong);
   border-radius: var(--hs-radius-lg);
   background: var(--hs-surface);
   box-shadow: 0 12px 36px var(--hs-shadow);
   color: var(--hs-text);
-  font-size: 13px;
-  line-height: 1.45;
+  font: 400 13px/1.45 var(--hs-font-ui);
 }
 .toast__icon {
   display: grid;
@@ -2739,9 +2738,9 @@ button.picklist__row:focus-visible {
 }
 .toast__text {
   display: grid;
-  gap: 4px;
+  gap: 0;
   min-width: 0;
-  padding-top: 4px;
+  padding: 4px 0;
   overflow-wrap: anywhere;
 }
 .toast__title {
