@@ -2,7 +2,17 @@ import { lyricSlide } from "@hollyshow/protocol";
 import { defaultTheme } from "./index";
 import type { BibleColumn, ShowEntry, Slide } from "@hollyshow/protocol";
 import { describe, expect, it } from "vitest";
-import { groupFontPx, modeOf, planText, siblingSlides, textArea } from "./layout";
+import { wrapCount } from "./fit";
+import {
+  BIBLE_HEADER_EM,
+  LABEL_GAP,
+  groupFontPx,
+  modeOf,
+  planText,
+  siblingSlides,
+  textArea,
+  versionLabelPx,
+} from "./layout";
 
 const measure = (t: string, px: number) => t.length * px * 0.5;
 const box = { w: 1920, h: 1080 };
@@ -63,6 +73,41 @@ describe("planText", () => {
       planText(base, defaultTheme, box, measure).px,
     );
   });
+});
+
+describe("Bible text leaves room for the version label over the credits", () => {
+  const words = (n: number) => "palabra ".repeat(n).trim();
+  const theme = { ...defaultTheme, showCopyright: true, showBibleVersionLabel: true };
+  const credited = (s: Slide): Slide => ({
+    ...s,
+    bible: s.bible.map((c) => ({ ...c, copyright: "Dominio público" })),
+  });
+  // Any length: the overlap showed only where the text filled the box.
+  const lengths = Array.from({ length: 40 }, (_, i) => 10 + i);
+
+  for (const size of [box, { w: 320, h: 180 }]) {
+    it(`one version, ${size.w} px wide`, () => {
+      for (const n of lengths) {
+        const s = credited(bible("columns", [words(n)]));
+        const { px } = planText(s, theme, size, measure);
+        const area = textArea(theme, size, true);
+        const text = wrapCount(words(n), area.w, px, measure) * px * theme.font.lineHeight;
+        const drawn =
+          (BIBLE_HEADER_EM + LABEL_GAP.single) * px + text + 1.2 * versionLabelPx(px, size.h);
+        expect(drawn).toBeLessThanOrEqual(area.h);
+      }
+    });
+    it(`columns, ${size.w} px wide`, () => {
+      for (const n of lengths) {
+        const s = credited(bible("columns", [words(n), words(n)]));
+        const { px, columnWidth } = planText(s, theme, size, measure);
+        const text = wrapCount(words(n), columnWidth, px, measure) * px * theme.font.lineHeight;
+        const drawn =
+          (BIBLE_HEADER_EM + LABEL_GAP.columns) * px + text + 1.2 * versionLabelPx(px, size.h);
+        expect(drawn).toBeLessThanOrEqual(textArea(theme, size, true).h);
+      }
+    });
+  }
 });
 
 describe("size groups", () => {

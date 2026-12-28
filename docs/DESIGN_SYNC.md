@@ -32,7 +32,7 @@ Sin tablero: diálogos de medios, importación, vínculo con Holly Tracks y ayud
 ## Reglas
 
 1. Los tableros usan solo los datos de ejemplo del backend de demostración: ningún PIN, código, dirección ni nombre de equipo real.
-2. Un token cambia a la vez en `tokens.css` y en `System`.
+2. Un token cambia a la vez en `tokens.css` (o en `components.css`, si es de densidad: `--hs-control*`) y en `System`. Como la densidad se ve en todas las pantallas, obliga a actualizar todos los tableros de escritorio.
 3. El servidor de red sigue apagado hasta que el usuario lo enciende; que el botón esté a la vista no lo cambia.
 4. La solicitud de conexión no toma el foco ni es modal.
 5. La salida al proyector no depende de este lenguaje visual: un cambio de diseño no debe alterarla.

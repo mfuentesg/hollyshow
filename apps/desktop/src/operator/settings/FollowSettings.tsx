@@ -122,7 +122,7 @@ export function FollowSettings() {
       <section className="card" aria-label={t("settings.follow.status")}>
         <div className="follow-state">
           <span className={`remote-tile${status.connected ? " is-linked" : ""}`} aria-hidden="true">
-            <IconWave size={18} />
+            <IconWave size={15} />
           </span>
           <p role="status">
             <strong>

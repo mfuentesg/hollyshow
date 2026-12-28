@@ -210,7 +210,7 @@ function Code({ target }: { target: "phone" | "tracks" }) {
   }
   return (
     <div className="remote-code">
-      <QrCode value={pairing.qrUrl} label={t(`${ns}.qrLabel`)} size={208} />
+      <QrCode value={pairing.qrUrl} label={t(`${ns}.qrLabel`)} size={184} />
       <p className="small">{t(`${ns}.scan`)}</p>
     </div>
   );

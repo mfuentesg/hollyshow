@@ -103,7 +103,7 @@ export function SongsPage() {
           <div className="empty-state">
             {!id && (
               <span className="empty-state__icon" aria-hidden="true">
-                <IconMusic size={28} />
+                <IconMusic size={20} />
               </span>
             )}
             <p>{id ? t("common.loading") : t("songs.pickOne")}</p>

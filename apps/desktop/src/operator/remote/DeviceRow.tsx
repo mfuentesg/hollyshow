@@ -16,7 +16,7 @@ export function DeviceRow({
   return (
     <li className={`remote-device${device.connected ? " is-connected" : ""}`}>
       <span className="remote-tile" aria-hidden="true">
-        {device.role === "source" ? <IconQrCode size={18} /> : <IconPhone size={18} />}
+        {device.role === "source" ? <IconQrCode size={15} /> : <IconPhone size={15} />}
       </span>
       <span className="grow">
         <strong>{device.name}</strong>

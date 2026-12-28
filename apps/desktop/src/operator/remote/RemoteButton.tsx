@@ -49,7 +49,7 @@ export function RemoteButton() {
         title={`${t("remote.title")}: ${status}`}
         onClick={() => (open ? closePanel() : openPanel())}
       >
-        <IconQrCode size={16} />
+        <IconQrCode size={14} />
         <span>{t("remote.short")}</span>
         {request ? (
           <span className="remote__count">1</span>

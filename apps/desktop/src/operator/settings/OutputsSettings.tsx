@@ -72,7 +72,7 @@ export function OutputsSettings() {
           <section key={id} className="card" aria-labelledby={`out-${id}`}>
             <div className="card__head">
               <span className="remote-tile" aria-hidden="true">
-                <IconMonitor size={18} />
+                <IconMonitor size={15} />
               </span>
               <h2 id={`out-${id}`} className="card__title grow">
                 {t(`outputs.kind.${look.kind}`, { defaultValue: id })}

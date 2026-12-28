@@ -85,7 +85,7 @@ export function RemotePanel({ onClose }: { onClose: () => void }) {
     >
       <header className="remote-panel__head">
         <span className="remote-tile remote-tile--accent" aria-hidden="true">
-          <IconQrCode size={24} />
+          <IconQrCode size={18} />
         </span>
         <div className="grow">
           <h2 id={titleId}>{t("remote.title")}</h2>

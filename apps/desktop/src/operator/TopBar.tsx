@@ -25,7 +25,7 @@ export function TopBar() {
   return (
     <header className={`topbar${view.serviceMode ? " is-locked" : ""}`}>
       <div className="brand">
-        <Logo size={28} />
+        <Logo size={22} />
         <span className="brand__name">{t("app.name")}</span>
       </div>
 
@@ -77,7 +77,7 @@ export function TopBar() {
         title={t("topbar.serviceModeHint")}
         onClick={() => void op.send(cmd.serviceMode(!view.serviceMode))}
       >
-        {view.serviceMode ? <IconLock size={16} /> : <IconUnlock size={16} />}
+        {view.serviceMode ? <IconLock size={14} /> : <IconUnlock size={14} />}
         {t("operator.serviceMode")}
       </button>
     </header>

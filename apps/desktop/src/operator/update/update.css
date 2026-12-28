@@ -25,7 +25,7 @@
 .upd-banner {
   position: fixed;
   left: 50%;
-  bottom: 48px;
+  bottom: 36px;
   transform: translateX(-50%);
   z-index: 90;
   display: flex;
@@ -33,11 +33,11 @@
   align-items: center;
   gap: 8px 12px;
   max-width: min(720px, calc(100vw - 32px));
-  padding: 10px 14px;
+  padding: 7px 10px 7px 12px;
   border-radius: var(--hs-radius-md);
   background: var(--hs-card);
   border: 1px solid var(--hs-accent);
-  font-size: 14px;
+  font-size: 13px;
 }
 .upd-banner__text {
   flex: 1 1 240px;

@@ -103,7 +103,7 @@ export function ServiceOrderPanel() {
           onClick={() => setDialog("add")}
           disabled={!playlist}
         >
-          <IconPlus size={16} />
+          <IconPlus size={14} />
           {t("service.add")}
         </Button>
       </div>
@@ -186,7 +186,7 @@ export function ServiceOrderPanel() {
                   <span className="order-item__time num">{formatClock(row.startSecs)}</span>
                 )}
                 <span className="order-item__icon">
-                  <KindIcon size={16} />
+                  <KindIcon size={14} />
                 </span>
                 <span className="order-item__text">
                   <span className="order-item__title">{it.title}</span>

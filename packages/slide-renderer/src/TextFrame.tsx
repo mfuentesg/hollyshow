@@ -1,7 +1,15 @@
 import type { BibleColumn, Slide, Theme } from "@hollyshow/protocol";
 import { forwardRef, type CSSProperties, type ReactNode } from "react";
 import { textWeight } from "./fitCache";
-import { COLUMN_GAP, SCALE, textArea, versionLabelPx, type Box, type TextMode } from "./layout";
+import {
+  COLUMN_GAP,
+  LABEL_GAP,
+  SCALE,
+  textArea,
+  versionLabelPx,
+  type Box,
+  type TextMode,
+} from "./layout";
 
 export const ACCENT = "#F2B544";
 const MONO = "var(--hs-font-mono, 'JetBrains Mono', ui-monospace, monospace)";
@@ -167,7 +175,7 @@ export const TextFrame = forwardRef<
                     />
                   )}
                   {versionLine(c, theme, px, box.h)}
-                  <div style={{ height: px * 0.3 }} />
+                  <div style={{ height: px * LABEL_GAP.columns }} />
                   <Line style={{ color: i === 0 ? undefined : "#C9D6EA" }}>{c.text}</Line>
                 </div>
               ))}
@@ -224,7 +232,7 @@ export const TextFrame = forwardRef<
           <>
             <BibleHeader text={header} px={px} />
             {first && <Line>{first.text}</Line>}
-            <div style={{ height: px * 0.5 }} />
+            <div style={{ height: px * LABEL_GAP.single }} />
             {first && versionLine(first, theme, px, box.h)}
           </>
         );
@@ -248,7 +256,8 @@ export const TextFrame = forwardRef<
     ));
   }
 
-  const footerFont = Math.max(10, box.h * 0.0194);
+  // In proportion at any size: with a minimum, the credits of a small preview would cover the text.
+  const footerFont = box.h * 0.0194;
   return (
     <div ref={ref} style={layerBase} data-slide-frame={frame.id}>
       <div style={text}>{body}</div>

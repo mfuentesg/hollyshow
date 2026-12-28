@@ -31,7 +31,7 @@ export function SettingsLayout() {
         <nav className="song-list settings-nav" aria-label={t("nav.settings")}>
           {TABS.map((x) => (
             <NavLink key={x.to} to={`/operator/settings/${x.to}`} className="song-row">
-              <x.icon size={18} />
+              <x.icon size={15} />
               <span className="song-row__title">{t(x.key)}</span>
             </NavLink>
           ))}

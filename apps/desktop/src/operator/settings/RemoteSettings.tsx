@@ -93,7 +93,7 @@ export function RemoteSettings() {
         {sorted.length === 0 ? (
           <div className="remote-device">
             <span className="remote-tile" aria-hidden="true">
-              <IconPhone size={18} />
+              <IconPhone size={15} />
             </span>
             <span className="muted">{t("settings.remote.noDevices")}</span>
           </div>
@@ -125,7 +125,7 @@ export function RemoteSettings() {
               <strong>{t("settings.remote.advanced")}</strong>
               <span className="muted small">{t("settings.remote.advancedHint")}</span>
             </span>
-            <IconDown size={18} />
+            <IconDown size={15} />
           </summary>
           <div className="stack gap-16">
             <div className="stack gap-4">

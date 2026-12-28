@@ -17,6 +17,11 @@ export const SCALE = {
   footer: 0.3,
 } as const;
 
+/** Height of the Bible reference and the space under it, in em of the base size. */
+export const BIBLE_HEADER_EM = SCALE.bibleHeader * 1.2 + 0.6;
+/** Space between the version label and the text: under it in columns, over it in a single version. */
+export const LABEL_GAP = { columns: 0.3, single: 0.5 } as const;
+
 /** Version labels never drop below ~14px at 1080p equivalent. */
 export const MIN_VERSION_LABEL_PX = 14;
 
@@ -82,7 +87,16 @@ function fitInput(
     lineHeight: theme.font.lineHeight,
     measure,
   };
-  const labelPx = 1.2 * ((MIN_VERSION_LABEL_PX * box.h) / REFERENCE_HEIGHT);
+  // The label grows with the text above its minimum size: both count, or it runs into the credits.
+  const labelAt = theme.showBibleVersionLabel
+    ? (px: number) => 1.2 * versionLabelPx(px, box.h)
+    : undefined;
+  // Stacked layouts put the label after the last word. In letters of the text, its small type takes
+  // about half its length next to the first version, and all of it next to the smaller ones.
+  const withLabel = (c: Slide["bible"][number], i: number) =>
+    theme.showBibleVersionLabel
+      ? `${c.text} ${i === 0 ? c.version.slice(0, Math.ceil(c.version.length / 2)) : c.version}`
+      : c.text;
   switch (mode) {
     case "bible-columns": {
       const n = slide.bible.length;
@@ -93,12 +107,12 @@ function fitInput(
         lines: [c.text],
         width,
         height: area.h,
-        extraEm: SCALE.bibleHeader * theme.font.lineHeight + 0.6 + 0.3,
-        extraPx: theme.showBibleVersionLabel ? labelPx : 0,
+        extraEm: BIBLE_HEADER_EM + LABEL_GAP.columns,
+        extraAt: labelAt,
       }));
     }
     case "bible-stacked": {
-      const lines = slide.bible.map((c) => c.text);
+      const lines = slide.bible.map(withLabel);
       // The first version is the primary one; later ones are drawn smaller (design: 42px / 26px).
       const scales = lines.map((_, i) => (i === 0 ? 1 : 0.62));
       return [
@@ -108,13 +122,15 @@ function fitInput(
           scales,
           width: area.w,
           height: area.h,
-          gapEm: 0.7,
-          extraEm: SCALE.bibleHeader * theme.font.lineHeight + 0.6,
+          // Margin and padding around the rule between versions, and the rule itself.
+          gapEm: 0.7 + 0.5,
+          extraEm: BIBLE_HEADER_EM,
+          extraPx: 2 * (lines.length - 1),
         },
       ];
     }
     case "bible-subtitle": {
-      const lines = slide.bible.map((c) => c.text);
+      const lines = slide.bible.map(withLabel);
       const scales = lines.map((_, i) => (i === 0 ? 1 : SCALE.subtitleSecondary));
       return [
         {
@@ -124,7 +140,7 @@ function fitInput(
           width: area.w,
           height: area.h,
           gapEm: 0.35,
-          extraEm: SCALE.bibleHeader * theme.font.lineHeight + 0.4,
+          extraEm: BIBLE_HEADER_EM,
         },
       ];
     }
@@ -135,8 +151,8 @@ function fitInput(
           lines: slide.bible.map((c) => c.text),
           width: area.w,
           height: area.h,
-          extraEm: SCALE.bibleHeader * theme.font.lineHeight + 0.6,
-          extraPx: theme.showBibleVersionLabel ? labelPx : 0,
+          extraEm: BIBLE_HEADER_EM + LABEL_GAP.single,
+          extraAt: labelAt,
         },
       ];
     case "lyrics":

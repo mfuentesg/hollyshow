@@ -27,6 +27,8 @@ export interface FitInput {
   extraEm?: number;
   /** Fixed extra height in CSS px that does not scale with the font (min-size labels). */
   extraPx?: number;
+  /** Extra height in CSS px at a given base size, for labels with a minimum size. */
+  extraAt?: (px: number) => number;
 }
 
 /**
@@ -85,8 +87,18 @@ export function wrappedLineCount(
 
 /** Height in px the lines need at base size `px`. */
 export function textHeight(input: FitInput, px: number): number {
-  const { lines, width, lineHeight, measure, scales, gapEm = 0, extraEm = 0, extraPx = 0 } = input;
-  let h = extraEm * px + extraPx;
+  const {
+    lines,
+    width,
+    lineHeight,
+    measure,
+    scales,
+    gapEm = 0,
+    extraEm = 0,
+    extraPx = 0,
+    extraAt,
+  } = input;
+  let h = extraEm * px + extraPx + (extraAt?.(px) ?? 0);
   lines.forEach((line, i) => {
     const s = scales?.[i] ?? 1;
     const size = px * s;

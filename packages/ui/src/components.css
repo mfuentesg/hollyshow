@@ -1,5 +1,26 @@
-/* Base components for «Console». Every interactive control has a visible focus ring and a
-   hit area of at least 44 px (small controls extend it with a pseudo-element). */
+/* Base components for «Console», at desktop density: this window is used with a mouse and a
+   keyboard. The heights live here and nowhere else; a touch screen gets 44 px back. Every
+   interactive control has a visible focus ring. The phone does not load this file. */
+:root {
+  /* Buttons, fields, tabs. */
+  --hs-control: 30px;
+  /* Icon buttons, chips, secondary buttons. */
+  --hs-control-sm: 26px;
+  /* What acts on the projector: a bit taller, and told apart by colour and place. */
+  --hs-control-live: 32px;
+  --hs-control-next: 38px;
+  --hs-radius-control: 7px;
+  --hs-radius-md: 10px;
+  --hs-radius-lg: 12px;
+}
+@media (pointer: coarse) {
+  :root {
+    --hs-control: 44px;
+    --hs-control-sm: 44px;
+    --hs-control-live: 48px;
+    --hs-control-next: 56px;
+  }
+}
 
 :where(
   .hs-btn,
@@ -33,14 +54,14 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
-  min-height: 44px;
-  padding: 0 16px;
+  gap: 6px;
+  min-height: var(--hs-control);
+  padding: 0 12px;
   border-radius: var(--hs-radius-control);
   border: 1px solid transparent;
   background: var(--hs-elevated);
   color: var(--hs-text);
-  font: 600 15px var(--hs-font-ui);
+  font: 600 13px var(--hs-font-ui);
   cursor: pointer;
   user-select: none;
 }
@@ -80,21 +101,16 @@
   background: #5a2f32;
 }
 .hs-btn--sm {
-  min-height: 34px;
-  padding: 0 12px;
-  border-radius: 9px;
-  font-size: 14px;
-}
-.hs-btn--sm::after {
-  content: "";
-  position: absolute;
-  inset: -5px 0;
+  min-height: var(--hs-control-sm);
+  padding: 0 10px;
+  font-size: 13px;
 }
 .hs-btn--panic {
-  min-height: 52px;
+  min-height: var(--hs-control-live);
   font-weight: 700;
   letter-spacing: 0.04em;
   text-transform: uppercase;
+  font-size: 13px;
 }
 .hs-btn[aria-pressed="true"] {
   background: var(--hs-accent-tint);
@@ -116,18 +132,13 @@
   align-items: center;
   justify-content: center;
   flex: none;
-  width: 34px;
-  height: 34px;
-  border-radius: 9px;
+  width: var(--hs-control-sm);
+  height: var(--hs-control-sm);
+  border-radius: var(--hs-radius-control);
   border: 1px solid transparent;
   background: var(--hs-elevated);
   color: var(--hs-text);
   cursor: pointer;
-}
-.hs-iconbtn::after {
-  content: "";
-  position: absolute;
-  inset: -5px;
 }
 .hs-iconbtn:hover:not(:disabled) {
   background: var(--hs-control-hover);
@@ -137,26 +148,28 @@
   cursor: not-allowed;
 }
 
+.hs-btn > svg,
+.hs-iconbtn > svg {
+  flex: none;
+  max-width: 16px;
+  max-height: 16px;
+}
+
 /* Chips (toggle pills) */
 .hs-chip {
   position: relative;
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  height: 36px;
-  padding: 0 12px;
-  border-radius: 9px;
+  height: var(--hs-control-sm);
+  padding: 0 10px;
+  border-radius: var(--hs-radius-control);
   border: 1px solid transparent;
   background: var(--hs-elevated);
   color: var(--hs-text);
-  font: 600 14px var(--hs-font-ui);
+  font: 600 13px var(--hs-font-ui);
   font-variant-numeric: tabular-nums;
   cursor: pointer;
-}
-.hs-chip::after {
-  content: "";
-  position: absolute;
-  inset: -4px 0;
 }
 .hs-chip[aria-pressed="true"],
 .hs-chip--on {
@@ -165,7 +178,6 @@
   color: var(--hs-accent-text);
 }
 .hs-chip--blue {
-  border-radius: 8px;
   border-color: transparent;
   background: var(--hs-chip-blue);
   color: var(--hs-chip-blue-text);
@@ -187,44 +199,42 @@
 .hs-field {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 4px;
   min-width: 0;
 }
 .hs-field > .hs-label {
-  font-size: 13px;
+  font-size: 12px;
   color: var(--hs-text-secondary);
 }
 .hs-input,
 .hs-select,
 .hs-textarea {
   min-width: 0;
-  min-height: 44px;
-  padding: 0 12px;
+  min-height: var(--hs-control);
+  padding: 0 10px;
   border-radius: var(--hs-radius-control);
   border: 1px solid var(--hs-border-strong);
   background: var(--hs-chrome);
   color: var(--hs-text);
-  font: 500 15px var(--hs-font-ui);
+  font: 500 13px var(--hs-font-ui);
 }
 .hs-select {
   appearance: none;
-  padding-right: 36px;
+  padding-right: 30px;
   background: var(--hs-chrome)
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%23afb4be' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' viewBox='0 0 24 24'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E")
-    no-repeat right 12px center;
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' fill='none' stroke='%23afb4be' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' viewBox='0 0 24 24'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E")
+    no-repeat right 9px center;
   text-overflow: ellipsis;
 }
-/* Compact select for headers: a filled 36 px box inside a 44 px hit area. */
+/* Compact select for headers: filled, without an outline. */
 .hs-select--sm {
   max-width: 240px;
-  padding-left: 10px;
-  padding-right: 32px;
-  border: 4px solid transparent;
-  border-radius: 13px;
+  min-height: var(--hs-control-sm);
+  padding-right: 28px;
+  border-color: transparent;
   background-color: var(--hs-card);
-  background-clip: padding-box;
   background-position: right 8px center;
-  font: 600 14px var(--hs-font-ui);
+  font: 600 13px var(--hs-font-ui);
 }
 .hs-select--sm:hover:not(:disabled) {
   background-color: var(--hs-elevated);
@@ -235,12 +245,12 @@
   background-color: var(--hs-bg);
 }
 .hs-textarea {
-  padding: 10px;
-  line-height: 1.6;
+  padding: 8px 10px;
+  line-height: 1.55;
   resize: vertical;
 }
 .hs-input--mono {
-  font: 600 16px var(--hs-font-num);
+  font: 600 15px var(--hs-font-num);
   font-variant-numeric: tabular-nums;
 }
 .hs-input[aria-invalid="true"] {
@@ -253,16 +263,16 @@
   justify-content: space-between;
   align-items: center;
   gap: 16px;
-  min-height: 44px;
-  font-size: 15px;
+  min-height: var(--hs-control);
+  font-size: 13px;
   cursor: pointer;
 }
 .hs-switch input {
   appearance: none;
   position: relative;
   flex: none;
-  width: 40px;
-  height: 24px;
+  width: 34px;
+  height: 20px;
   margin: 0;
   border-radius: 6px;
   background: var(--hs-edge);
@@ -272,10 +282,10 @@
 .hs-switch input::after {
   content: "";
   position: absolute;
-  top: 6px;
-  left: 6px;
-  width: 12px;
-  height: 12px;
+  top: 5px;
+  left: 5px;
+  width: 10px;
+  height: 10px;
   border-radius: 2px;
   background: #fff;
   box-shadow: 0 1px 2px rgb(0 0 0 / 35%);
@@ -285,7 +295,7 @@
   background: var(--hs-accent);
 }
 .hs-switch input:checked::after {
-  transform: translateX(16px);
+  transform: translateX(14px);
 }
 .hs-switch input:disabled {
   opacity: 0.45;
@@ -299,12 +309,12 @@
 
 .hs-kbd {
   display: inline-block;
-  min-width: 22px;
-  border-radius: 6px;
-  padding: 2px 6px;
+  min-width: 20px;
+  border-radius: 5px;
+  padding: 1px 5px;
   background: var(--hs-card);
   text-align: center;
-  font: 500 12px var(--hs-font-ui);
+  font: 500 11px/1.4 var(--hs-font-ui);
   color: var(--hs-text-secondary);
 }
 
@@ -317,12 +327,12 @@
 .hs-tab {
   display: inline-flex;
   align-items: center;
-  height: 44px;
-  padding: 0 14px;
+  height: var(--hs-control);
+  padding: 0 11px;
   border-radius: var(--hs-radius-control);
   color: var(--hs-text-secondary);
   text-decoration: none;
-  font: 600 15px var(--hs-font-ui);
+  font: 600 13px var(--hs-font-ui);
   background: transparent;
   border: 0;
   cursor: pointer;
@@ -341,12 +351,12 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  height: 32px;
+  height: var(--hs-control-sm);
   padding: 0 10px;
-  border-radius: 10px;
+  border-radius: var(--hs-radius-control);
   background: var(--hs-card);
   color: var(--hs-text);
-  font-size: 14px;
+  font-size: 13px;
   border: 0;
   font-family: var(--hs-font-ui);
 }
@@ -356,8 +366,8 @@
   font-weight: 600;
 }
 .hs-dot {
-  width: 8px;
-  height: 8px;
+  width: 7px;
+  height: 7px;
   border-radius: 50%;
   background: var(--hs-ok);
   flex: none;
@@ -373,11 +383,11 @@
 .hs-badge {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 3px 9px;
-  border-radius: 6px;
+  gap: 5px;
+  padding: 2px 7px;
+  border-radius: 5px;
   color: #fff;
-  font-size: 12px;
+  font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.04em;
 }
@@ -404,7 +414,7 @@
   max-height: 80vh;
   display: flex;
   flex-direction: column;
-  border-radius: 22px;
+  border-radius: 14px;
   border: 1px solid var(--hs-border-strong);
   background: var(--hs-surface);
   box-shadow: 0 24px 64px rgba(0, 0, 0, 0.6);
@@ -415,15 +425,15 @@
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 18px 20px 12px;
+  padding: 12px 14px 8px 16px;
 }
 .hs-modal__head h2 {
   margin: 0;
-  font-size: 20px;
+  font-size: 16px;
   font-weight: 600;
 }
 .hs-modal__body {
-  padding: 8px 20px 20px;
+  padding: 6px 16px 16px;
   overflow: auto;
   display: flex;
   flex-direction: column;
@@ -433,7 +443,7 @@
   display: flex;
   justify-content: flex-end;
   gap: 8px;
-  padding: 14px 20px;
+  padding: 10px 16px;
   border-top: 1px solid var(--hs-border);
 }
 

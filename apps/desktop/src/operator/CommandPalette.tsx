@@ -332,7 +332,7 @@ export function CommandPalette({ onClose, onOpenTemplates, onOpenHelp }: Palette
     >
       <div className="palette">
         <label className="palette__input">
-          <IconSearch size={18} />
+          <IconSearch size={16} />
           <input
             data-autofocus
             role="combobox"

@@ -38,6 +38,7 @@ function themeSignature(theme: Theme, slide: Slide): string {
     m.left,
     theme.translationScale,
     theme.showCopyright,
+    theme.showBibleVersionLabel,
   ].join("|");
 }
 

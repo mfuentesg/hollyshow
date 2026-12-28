@@ -8,14 +8,15 @@ y del tema de Holly Mixer. Los mockups de abajo muestran la estructura de las pa
 - **Superficies** de grafito: fondo #0E1013, barra y panel lateral #16191E, superficie #1F2226, tarjeta #2A2D31, control #3F434C.
 - **Acento** violeta #8C7BFF: selección y acción principal. **Ámbar** #F5B544: algo espera o pide atención. **Cian** #4DC7EB: hay un equipo conectado.
 - **En vivo** sigue en rojo (#D93636) y **preview** en azul (#2563D9): son estados que el operador ya conoce.
-- **Controles** sin borde, con relleno y radio 11; tarjetas 14, paneles 18 a 22; objetivo táctil de 44 px; interruptor cuadrado de 40 × 24.
+- **Controles** sin borde, con relleno. **Densidad de escritorio**, porque el operador trabaja con ratón y teclado: 30 px botones, campos y pestañas; 26 px iconos, chips y botones secundarios; 32 px Negro, Limpiar y Logo; 38 px Anterior y Siguiente; texto de 13 px. Las alturas son los tokens `--hs-control*` al inicio de `components.css`: no se escriben en otra parte. Con pantalla táctil (`pointer: coarse`) vuelven a 44, 48 y 56 px. El celular no carga ese archivo y conserva sus objetivos de 44 px o más.
+- **Radios** en el escritorio: 7 control, 10 tarjeta, 12 sección, 14 diálogo. Interruptor cuadrado de 34 × 20.
 - **Tipografía**: Barlow para el texto y Barlow Condensed, con cifras de ancho fijo, para horas, claves y PIN. Geist Mono queda solo donde las letras deben alinearse (letra con acordes, huella).
 - **Secciones** con los tonos de Holly Tracks: verso violeta, precoro lila, coro rosa, puente cian, resto gris.
 - **Control remoto**: botón siempre visible en la barra superior, con estado, que abre un panel (`operator/remote`). Ajustes > Control remoto muestra lo esencial y pliega lo avanzado.
 - **Operador**: En vivo es lo primero del panel derecho y lleva pegados Negro, Limpiar y Logo; debajo, Anterior y Siguiente; después Preview, junto a su botón «Preview → En vivo». Mensaje y cronómetros van al final y ocupan lo mínimo mientras no se usan.
 - **Diapositivas**: cada una tiene un pie con la clave de la sección en su color, su nombre y su número. En vivo y preview pintan el pie entero y lo dicen con texto, no solo con color. El celular usa el mismo criterio en su lista.
 - **Orden del culto**: arriba, el nombre del culto y si está guardado; cada fila lleva hora, icono del tipo y título; abajo, inicio, total y término.
-- **Páginas** (Canciones, Temas, Ajustes): tarjetas con un título cada una, acciones en una barra fija y vista previa siempre a la vista. Ajustes usa una columna de 720 px.
+- **Páginas** (Canciones, Temas, Ajustes): tarjetas con un título cada una, acciones en una barra fija y vista previa siempre a la vista. Ajustes usa una columna de 660 px.
 - **Pantalla vacía**: un monitor sin contenido no se pinta de rojo ni de azul.
 - La salida al proyector y los temas no cambian. `Stage.tsx` fija sus propios valores, que son los de «Console»; el tamaño de la letra y los acordes no cambia.
 

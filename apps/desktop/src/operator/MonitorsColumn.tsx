@@ -110,12 +110,12 @@ export function MonitorsColumn() {
 
       <div className="transport">
         <Button onClick={() => void send(cmd.prev(view))} title="←">
-          <IconLeft size={20} />
+          <IconLeft size={16} />
           {t("operator.prev")}
         </Button>
         <Button variant="primary" onClick={() => void send(cmd.next(view))} title="→ / Space">
           {t("operator.next")}
-          <IconRight size={20} />
+          <IconRight size={16} />
         </Button>
       </div>
 
