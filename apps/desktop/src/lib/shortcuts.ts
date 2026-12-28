@@ -22,6 +22,7 @@ export type ShortcutAction =
   | { type: "redo" }
   | { type: "palette" }
   | { type: "help" }
+  | { type: "settings" }
   | { type: "jump"; section: string; to: "live" | "preview" };
 
 export interface ShortcutResult {
@@ -62,6 +63,8 @@ export function decideKey(e: KeyInput, buffer: KeyBuffer, now: number): Shortcut
   const lower = k.length === 1 ? k.toLowerCase() : k;
 
   if (mod && lower === "k") return { action: { type: "palette" }, buffer, consume: true };
+  // The Mac convention for preferences; like the palette, it works from text fields too.
+  if (mod && e.key === ",") return { action: { type: "settings" }, buffer, consume: true };
   // Dialogs and text fields own the keyboard (native undo included), except the palette chord.
   if (e.target === "dialog" || e.target === "text") return none();
 

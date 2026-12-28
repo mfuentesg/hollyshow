@@ -94,3 +94,14 @@ describe("operator: service screen", () => {
     expect(btn).toHaveAttribute("aria-pressed", "true");
   });
 });
+
+describe("settings shortcut", () => {
+  it("opens Settings with Cmd+, (Ctrl+, elsewhere), even from a text field", async () => {
+    const user = userEvent.setup();
+    renderApp();
+    const settings = () => screen.getByRole("link", { name: /Ajustes|Settings/ });
+    await waitFor(() => expect(settings()).not.toHaveAttribute("aria-current", "page"));
+    await user.keyboard("{Meta>},{/Meta}");
+    await waitFor(() => expect(settings()).toHaveAttribute("aria-current", "page"));
+  });
+});

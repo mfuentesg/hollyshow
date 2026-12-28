@@ -160,6 +160,7 @@
     "clear": "limpiar texto",
     "logo": "logo",
     "palette": "paleta de comandos",
+    "settings": "abrir ajustes",
     "reorder": "mover ítem del orden"
   },
   "service": {

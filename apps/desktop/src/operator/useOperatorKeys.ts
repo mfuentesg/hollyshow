@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { useLocation } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { cmd } from "../lib/cmd";
 import type { KeyBuffer } from "../lib/sections";
 import { findSectionSlide } from "../lib/sections";
@@ -7,7 +7,7 @@ import { decideKey, targetKind, type ShortcutAction } from "../lib/shortcuts";
 import type { OperatorCtx } from "./OperatorContext";
 import { selectedEntry } from "./selection";
 
-const ANYWHERE = new Set<ShortcutAction["type"]>(["palette", "blackout", "logo", "clear", "help"]);
+const ANYWHERE = new Set<ShortcutAction["type"]>(["palette", "settings", "blackout", "logo", "clear", "help"]);
 
 /**
  * Window-level keyboard map. Panic keys (B / L / X), the palette and help work on every screen;
@@ -16,6 +16,9 @@ const ANYWHERE = new Set<ShortcutAction["type"]>(["palette", "blackout", "logo",
  */
 export function useOperatorKeys(op: OperatorCtx, openHelp: () => void) {
   const loc = useLocation();
+  const navigate = useNavigate();
+  const navRef = useRef(navigate);
+  navRef.current = navigate;
   const opRef = useRef(op);
   opRef.current = op;
   const helpRef = useRef(openHelp);
@@ -72,6 +75,9 @@ export function useOperatorKeys(op: OperatorCtx, openHelp: () => void) {
           break;
         case "palette":
           o.setPaletteOpen(true);
+          break;
+        case "settings":
+          navRef.current("/operator/settings");
           break;
         case "help":
           helpRef.current();

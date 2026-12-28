@@ -10,6 +10,7 @@ const ROWS: [string, string][] = [
   ["X", "shortcuts.clear"],
   ["L", "shortcuts.logo"],
   ["Ctrl/⌘ + K", "shortcuts.palette"],
+  ["Ctrl/⌘ + ,", "shortcuts.settings"],
   ["Ctrl/⌘ + Z", "common.undo"],
   ["Ctrl/⌘ + Shift + Z", "common.redo"],
   ["Alt + ↑ ↓", "shortcuts.reorder"],
