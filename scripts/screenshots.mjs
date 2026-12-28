@@ -274,11 +274,7 @@ async function main() {
       url: `${DESKTOP}/#/operator/themes`,
       name: "buscar-fondos",
       setup: async (page) => {
-        await page
-          .locator("select")
-          .filter({ has: page.locator('option[value="image"]') })
-          .first()
-          .selectOption("image");
+        await page.getByRole("button", { name: /^Buscar fondos/ }).click();
         await page.getByPlaceholder(/cruz, amanecer/i).fill("cruz");
         await page.getByPlaceholder(/cruz, amanecer/i).press("Enter");
         await page.waitForTimeout(800);
