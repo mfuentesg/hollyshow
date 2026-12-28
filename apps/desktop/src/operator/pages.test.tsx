@@ -1,6 +1,7 @@
-import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { cmd } from "../lib/cmd";
 import i18n from "../i18n";
 import { renderApp } from "../test-utils";
 
@@ -405,7 +406,22 @@ describe("projecting a song from the library", () => {
         "page",
       ),
     );
-    await waitFor(() => expect(backend).toBeDefined());
     expect(await screen.findByRole("heading", { name: /Santo, santo, santo/ })).toBeInTheDocument();
+    expect(backend.state.live?.slide.lines.join(" ")).toContain("¡Santo!");
+  });
+
+  it("asks before replacing what people are reading, and can leave it only prepared", async () => {
+    const user = userEvent.setup();
+    const { backend } = renderApp("/operator/songs/song-grace");
+    const item = backend.state.show.find((e) => e.title === "Santo, santo, santo")!.itemId;
+    await act(async () => void (await backend.api.dispatch(cmd.goTo(item, 0, "live"))));
+    await user.click(await screen.findByRole("button", { name: "Proyectar" }));
+    const dialog = await screen.findByRole("dialog", { name: "¿Cambiar lo que está en pantalla?" });
+    expect(dialog).toHaveTextContent("«Santo, santo, santo»");
+    expect(within(dialog).getByRole("button", { name: "Cancelar" })).toHaveFocus();
+    expect(backend.state.live?.itemId).toBe(item);
+    await user.click(within(dialog).getByRole("button", { name: "Solo preparar" }));
+    await waitFor(() => expect(backend.state.preview?.itemId).not.toBe(item));
+    expect(backend.state.live?.itemId).toBe(item);
   });
 });

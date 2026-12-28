@@ -235,7 +235,7 @@
       "header": "Sección"
     },
     "quickName": "Proyección rápida",
-    "pickSong": "Proyectar una canción",
+    "pickSong": "Elegir una canción",
     "startsAtHint": "Hora de inicio: de aquí salen las horas de cada momento",
     "liveClock": "En vivo, {{time}} de {{planned}}",
     "liveOver": "En vivo, {{time}} de más"
@@ -401,7 +401,10 @@
     },
     "titleRequiredHint": "Escribe el título arriba y vuelve a guardar.",
     "project": "Proyectar",
-    "projectHint": "Muestra sus diapositivas; no sale en pantalla hasta que la envíes.",
+    "projectHint": "Muestra su primera diapositiva en pantalla. Si ya hay algo, pregunta antes.",
+    "projectTitle": "¿Cambiar lo que está en pantalla?",
+    "projectNow": "Ahora se ve «{{now}}». Pasará a verse la primera diapositiva de «{{title}}».",
+    "projectPrepare": "Solo preparar",
     "count_one": "{{count}} canción",
     "count_other": "{{count}} canciones",
     "sync": {

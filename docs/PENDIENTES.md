@@ -35,7 +35,7 @@ Actualizado el 28 de diciembre de 2026.
 
 **Nombres y comportamiento**, propuestas de la revisión de experiencia sin aplicar:
 
-- [ ] «Proyectar» solo prepara la canción: que muestre la primera diapositiva en pantalla.
+- [x] «Proyectar» muestra la primera diapositiva de la canción. Si la congregación ya está viendo algo, pregunta antes y ofrece «Solo preparar».
 - [x] «Modo culto» ahora es «Bloquear» (y «Bloqueado» mientras lo está): dice lo que hace.
 - [x] «Plantillas» ahora es «Cultos», y abre primero los guardados.
 - [x] «Editar en vivo» ahora es «Corregir diapositiva»: ya no se confunde con «Editar».

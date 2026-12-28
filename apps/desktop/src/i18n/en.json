@@ -235,7 +235,7 @@
       "header": "Heading"
     },
     "quickName": "Quick projection",
-    "pickSong": "Project a song",
+    "pickSong": "Choose a song",
     "startsAtHint": "Start time: the time of every item comes from here",
     "liveClock": "Live, {{time}} of {{planned}}",
     "liveOver": "Live, {{time}} over"
@@ -401,7 +401,10 @@
     },
     "titleRequiredHint": "Type the title above and save again.",
     "project": "Project",
-    "projectHint": "Shows its slides; nothing goes on screen until you send it.",
+    "projectHint": "Shows its first slide on screen. If something is already there, it asks first.",
+    "projectTitle": "Change what is on screen?",
+    "projectNow": "“{{now}}” is showing now. The first slide of “{{title}}” will take its place.",
+    "projectPrepare": "Only prepare it",
     "count_one": "{{count}} song",
     "count_other": "{{count}} songs",
     "sync": {

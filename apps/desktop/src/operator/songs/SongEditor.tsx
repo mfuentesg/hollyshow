@@ -89,7 +89,7 @@ export function SongEditor({
   const [saved, setSaved] = useState<Song>(isNew ? { ...initial, id: "" } : initial);
   const [arrId, setArrId] = useState<string | null>(initial.arrangements[0]?.id ?? null);
   const [open, setOpen] = useState<{ id: string | null; at: number }>({ id: null, at: 0 });
-  const [dialog, setDialog] = useState<null | "delete" | "split">(null);
+  const [dialog, setDialog] = useState<null | "delete" | "split" | "project">(null);
   const [saving, setSaving] = useState(false);
   const song = h.value;
   const dirty = isNew || JSON.stringify(song) !== JSON.stringify(saved);
@@ -166,10 +166,16 @@ export function SongEditor({
 
   const { settled } = useUnsaved(dirty && h.canUndo, async () => (await save()) !== null);
 
-  /** To the service screen with the song on preview; edits are saved first, so none is lost. */
-  const project = async () => {
+  const { live } = op.p.view;
+  const onScreen =
+    live && (op.p.show.find((e) => e.itemId === live.itemId)?.title ?? live.slide.label);
+
+  /** To the service screen, with the song on screen or only prepared; edits are saved first, so none
+      is lost. */
+  const project = async (target: "preview" | "live") => {
+    setDialog(null);
     const out = dirty ? await save() : song;
-    if (out && (await op.projectSong(out))) nav("/operator");
+    if (out && (await op.projectSong(out, target))) nav("/operator");
   };
 
   const remove = async () => {
@@ -273,9 +279,10 @@ export function SongEditor({
               className="editor__project"
               icon={<IconPlay />}
               variant="primary"
-              disabled={saving}
+              disabled={saving || total === 0}
               title={t("songs.projectHint")}
-              onClick={() => void project()}
+              // With people reading something else, one press is not enough.
+              onClick={() => (live ? setDialog("project") : void project("live"))}
             >
               {t("songs.project")}
             </Button>
@@ -539,6 +546,30 @@ export function SongEditor({
           }
         >
           <p>{t("songs.deleteBody", { title: song.title })}</p>
+        </Modal>
+      )}
+      {dialog === "project" && (
+        <Modal
+          title={t("songs.projectTitle")}
+          width={480}
+          align="center"
+          closeLabel={t("common.close")}
+          onClose={() => setDialog(null)}
+          footer={
+            <>
+              <Button data-autofocus onClick={() => setDialog(null)}>
+                {t("common.cancel")}
+              </Button>
+              <Button onClick={() => void project("preview")}>{t("songs.projectPrepare")}</Button>
+              <Button variant="primary" icon={<IconPlay />} onClick={() => void project("live")}>
+                {t("songs.project")}
+              </Button>
+            </>
+          }
+        >
+          <p className="confirm__text">
+            {t("songs.projectNow", { now: onScreen, title: song.title })}
+          </p>
         </Modal>
       )}
       {dialog === "split" && (

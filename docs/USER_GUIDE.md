@@ -26,6 +26,7 @@ HollyShow proyecta letras, versículos y medios durante el culto, y se controla 
 
 La misma cinta sirve para ordenar la canción. Elige una sección para escribir su letra debajo; a la derecha se ve cómo queda en pantalla.
 
+- **Proyectar:** guarda la canción, la agrega al culto y muestra su primera diapositiva. Si ya hay algo en pantalla, pregunta antes; «Solo preparar» la deja lista sin mostrarla.
 - **Cambiar el orden:** arrastra una sección, usa sus flechas o, con el teclado, Alt+← y Alt+→. Supr la quita del arreglo sin borrar su letra.
 - **Repetir o recuperar una sección:** pulsa «+» al final de la cinta. Las que quedaron sin usar aparecen en «Fuera de este arreglo».
 - **Arreglos:** son las pestañas sobre la cinta. El lápiz renombra el arreglo abierto y el basurero lo borra.

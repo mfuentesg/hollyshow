@@ -51,8 +51,12 @@ export interface OperatorCtx {
   canRedo: boolean;
   openPlaylist: (id: string) => Promise<void>;
   createFromTemplate: (templateId: string, name: string, date: string | null) => Promise<void>;
-  /** Puts a song on preview, creating a quick service if none is open. True when it is ready. */
-  projectSong: (song: { id: string; title: string }) => Promise<boolean>;
+  /** Prepares a song or shows its first slide, creating a quick service if none is open. True when
+      it is done. */
+  projectSong: (
+    song: { id: string; title: string },
+    target?: "preview" | "live",
+  ) => Promise<boolean>;
   /** Adds a song to the service (creating a quick one) without touching preview or live. */
   addToService: (song: { id: string; title: string }) => Promise<string | null>;
   saveAsTemplate: (name: string) => Promise<void>;
@@ -300,12 +304,11 @@ export function OperatorProvider({ children }: { children: ReactNode }) {
   );
 
   const projectSong = useCallback(
-    async (song: { id: string; title: string }) => {
+    async (song: { id: string; title: string }, target: "preview" | "live" = "preview") => {
       const itemId = await addToService(song);
       if (!itemId) return false;
       setSelected(itemId);
-      await send(cmd.showItem(itemId, "preview"));
-      return true;
+      return (await send(cmd.goTo(itemId, 0, target)))?.ok ?? false;
     },
     [addToService, send],
   );
