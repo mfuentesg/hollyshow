@@ -1077,16 +1077,20 @@ button.picklist__row:focus-visible {
   /* Not for the instant between the two clicks of a double one. */
   animation: hs-fade var(--hs-quick) 0.25s backwards;
 }
-/* Both keys as wide: the way back has to be found without looking, too. */
+/* Two keys, not one bar: as wide as each other and in the same place whatever they can do. */
 .transport {
+  display: flex;
+  gap: var(--hs-gap-tight);
   margin-top: 10px;
 }
 .transport > .hs-btn {
   flex: 1 1 0;
   min-height: var(--hs-control-next);
 }
-.transport > .hs-btn--primary {
-  flex-grow: 1.6;
+/* With nowhere to go it is still a key: only its words go quiet. */
+.transport > .hs-btn:disabled {
+  border-color: var(--hs-key-edge);
+  background: var(--hs-key-press);
 }
 .stage-msg {
   flex: none;

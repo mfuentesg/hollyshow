@@ -346,7 +346,7 @@ export function Stage({ sel }: { sel: SelectedItem }) {
               )
             }
           >
-            <ButtonGroup className="transport" label={t("operator.move")}>
+            <div className="transport" role="group" aria-label={t("operator.move")}>
               <Button
                 live
                 icon={<IconLeft size={18} />}
@@ -366,7 +366,7 @@ export function Stage({ sel }: { sel: SelectedItem }) {
                 {t("operator.next")}
                 <IconRight size={18} />
               </Button>
-            </ButtonGroup>
+            </div>
           </Monitor>
           <StageMessage />
           {/* TODO(post-v1): «Sugerencia por voz» (AI voice assistant) is out of scope for v1. */}
