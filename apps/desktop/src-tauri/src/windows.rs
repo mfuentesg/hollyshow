@@ -6,7 +6,7 @@
 //! * The choice (which windows are open, on which monitor) is persisted and restored at start.
 //! * Monitor hot-plug: when the monitor of a window disappears the output goes **black first**
 //!   (its layers get `blackout`) and the window is parked; when a matching monitor returns the
-//!   window moves back. The blackout is left on for the operator to release, so a flickering
+//!   window moves back. The blackout is left on for the operator to release (`Blackout off`), so a flickering
 //!   projector cable never flashes a half-ready slide at the congregation.
 
 use crate::state::AppState;

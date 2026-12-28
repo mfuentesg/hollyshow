@@ -148,6 +148,18 @@ pub fn apply(
                 next.blackout = on;
                 events.push(Event::BlackoutChanged { on });
             }
+            // Releasing also lifts outputs held black on their own (their monitor vanished):
+            // nothing else in the app can.
+            if !on {
+                for (output, layers) in &mut next.output_layers {
+                    if layers.blackout {
+                        layers.blackout = false;
+                        events.push(Event::OutputLayersChanged {
+                            output: output.clone(),
+                        });
+                    }
+                }
+            }
         }
         Command::Clear { on } => {
             if next.clear != on {
@@ -741,6 +753,27 @@ mod tests {
             ),
             Err(CoreError::SlideOutOfRange { slide_count: 2, .. })
         ));
+    }
+
+    #[test]
+    fn releasing_blackout_also_releases_an_output_held_black() {
+        // An output whose monitor vanished is left black; "Blackout off" is the way back.
+        let main = OutputId::new("main");
+        let held = run(
+            &loaded(),
+            Command::SetOutputLayers {
+                output: main.clone(),
+                layers: OutputLayers {
+                    blackout: true,
+                    ..OutputLayers::default()
+                },
+            },
+        );
+        assert!(!held.blackout);
+        let (s, ev) = apply(&held, Command::Blackout { on: false }).unwrap();
+        assert!(!s.output_layers[&main].blackout);
+        assert!(!s.view().frame_for(&main).unwrap().blackout);
+        assert_eq!(ev, vec![Event::OutputLayersChanged { output: main }]);
     }
 
     #[test]
