@@ -629,6 +629,7 @@
       "catalog": "Disponibles para instalar",
       "catalogEmpty": "Todas las versiones incluidas ya están instaladas.",
       "install": "Instalar",
+      "download": "Descargar",
       "importTitle": "Importar una versión",
       "importHint": "Formatos: HSB, OSIS, USFM, Zefania, OpenSong, tabular.",
       "format": "Formato",

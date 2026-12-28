@@ -10,6 +10,25 @@ JSON, CSV) desde «Versiones de la Biblia».
 | `KJV`     | King James Version (1769) | en     | 31 102     | Dominio público | `kjv.hsb.gz`     |
 | `RV1865`  | Reina-Valera 1865         | es     | 31 098     | Dominio público | `rv1865.hsb.gz`  |
 
+## Descargables (no van en la aplicación)
+
+El usuario las baja desde «Versiones de la Biblia», directo de eBible.org (`crates/bible/src/catalog.rs`). Solo
+entran textos cuya licencia permite copiarlos libremente; la línea de crédito queda bajo las diapositivas. RVR1960,
+DHH, NVI, NTV y demás con derechos reservados no están.
+
+| Código   | Nombre                           | Licencia                          |
+| -------- | -------------------------------- | --------------------------------- |
+| `NBV`    | Nueva Biblia Viva (Biblica Open) | CC BY-SA 4.0 (marca de Biblica)   |
+| `VBL`    | Versión Biblia Libre             | CC BY-SA 4.0                      |
+| `PDPT`   | Palabra de Dios para ti          | CC BY 4.0                         |
+| `BES`    | La Biblia en Español Sencillo    | Dominio público                   |
+| `RVG`    | Reina Valera Gómez               | Distribución gratuita sin cambios |
+| `V1602P` | Valera 1602 Purificada           | Sin fines de lucro y sin cambios  |
+| `BLL`    | Biblia libre Latinoamericano     | Dominio público (borrador)        |
+| `BLM`    | Biblia libre para el mundo       | Dominio público (borrador)        |
+| `WEB`    | World English Bible              | Dominio público (marca de eBible) |
+| `ASV`    | American Standard Version (1901) | Dominio público                   |
+
 ## Origen
 
 Los tres textos se tomaron de la colección de módulos de CrossWire/SWORD publicada en JSON por el repositorio

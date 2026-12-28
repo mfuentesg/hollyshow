@@ -12,7 +12,7 @@ HollyShow proyecta letras, versículos y medios durante el culto, y se controla 
 
 1. Abre HollyShow: se muestra la ventana del operador.
 2. Elige el tema (Sistema, Claro u Oscuro; oscuro por defecto) y el idioma (español o inglés) en Ajustes > Apariencia e idioma.
-3. Crea o importa canciones y elige las versiones de la Biblia (se incluyen textos de dominio público; las traducciones con derechos de autor debes importarlas con tu licencia).
+3. Crea o importa canciones y elige las versiones de la Biblia. Vienen instaladas tres de dominio público (Reina-Valera 1909 y 1865, King James); en **Ajustes › Versiones de la Biblia** puedes descargar otras libres, como la Nueva Biblia Viva o la Versión Biblia Libre (necesita internet). La Reina-Valera 1960 y otras con derechos reservados solo se pueden importar desde un archivo con tu licencia.
 4. Arma el orden del culto, o parte de una plantilla de culto.
 
 **La pantalla del operador**

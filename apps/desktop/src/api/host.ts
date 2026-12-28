@@ -143,6 +143,8 @@ export interface BibleCatalogEntry {
   /** Where the text comes from (documented for every bundled version). */
   source: string;
   installed: boolean;
+  /** Not on disk: installing it needs internet. */
+  download?: boolean;
 }
 
 export interface BibleVersionPatch {

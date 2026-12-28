@@ -629,6 +629,7 @@
       "catalog": "Available to install",
       "catalogEmpty": "All bundled versions are already installed.",
       "install": "Install",
+      "download": "Download",
       "importTitle": "Import a version",
       "importHint": "Formats: HSB, OSIS, USFM, Zefania, OpenSong, tabular.",
       "format": "Format",

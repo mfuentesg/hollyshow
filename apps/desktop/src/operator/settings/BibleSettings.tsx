@@ -233,7 +233,7 @@ export function BibleSettings() {
                 disabled={busy}
                 onClick={() => void run(() => host.installBible(c.code))}
               >
-                {t("settings.bible.install")}
+                {t(c.download ? "settings.bible.download" : "settings.bible.install")}
               </Button>
             </li>
           ))}

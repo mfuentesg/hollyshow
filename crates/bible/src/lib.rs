@@ -14,6 +14,7 @@
 
 pub mod books;
 mod canon_data;
+pub mod catalog;
 pub mod import;
 pub mod install;
 pub mod reference;
