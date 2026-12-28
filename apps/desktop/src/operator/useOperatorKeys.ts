@@ -1,3 +1,4 @@
+import { isBlack } from "@hollyshow/protocol";
 import { useEffect, useRef } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { cmd } from "../lib/cmd";
@@ -66,7 +67,7 @@ export function useOperatorKeys(op: OperatorCtx, openHelp: () => void) {
           if (view.preview) void o.send(cmd.takePreview());
           break;
         case "blackout":
-          void o.send(cmd.blackout(!view.blackout));
+          void o.send(cmd.blackout(!isBlack(view)));
           break;
         case "logo":
           void o.send(cmd.logo(!view.logo));

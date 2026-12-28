@@ -1,4 +1,4 @@
-import type { BibleHit, SongSummary } from "@hollyshow/protocol";
+import { isBlack, type BibleHit, type SongSummary } from "@hollyshow/protocol";
 import { IconSearch, Modal } from "@hollyshow/ui";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -202,9 +202,9 @@ export function CommandPalette({ onClose, onOpenTemplates, onOpenHelp }: Palette
       {
         id: "a:black",
         group: "actions",
-        label: view.blackout ? t("palette.blackoutOff") : t("palette.blackoutOn"),
+        label: isBlack(view) ? t("palette.blackoutOff") : t("palette.blackoutOn"),
         hint: "B",
-        run: () => void op.send(cmd.blackout(!view.blackout)),
+        run: () => void op.send(cmd.blackout(!isBlack(view))),
       },
       {
         id: "a:clear",

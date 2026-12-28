@@ -103,8 +103,14 @@ export function mockApply(state: PresentationState, cmd: Command): MockResult {
       if (pos) return done(goLive(state, pos));
       return done({ ...state, live: state.preview, clear: false, logo: false });
     }
-    case "blackout":
-      return done({ ...state, blackout: cmd.on });
+    case "blackout": {
+      if (cmd.on) return done({ ...state, blackout: true });
+      // Releasing also lifts outputs held black on their own, as the core does.
+      const outputLayers = Object.fromEntries(
+        Object.entries(state.outputLayers).map(([id, l]) => [id, { ...l!, blackout: false }]),
+      );
+      return done({ ...state, blackout: false, outputLayers });
+    }
     case "clear":
       return done({ ...state, clear: cmd.on });
     case "logo":

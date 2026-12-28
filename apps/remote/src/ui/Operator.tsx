@@ -1,4 +1,4 @@
-import { commands, type ShowEntry, type Timer } from "@hollyshow/protocol";
+import { commands, isBlack, type ShowEntry, type Timer } from "@hollyshow/protocol";
 import { useState } from "react";
 import { timerCmd } from "../lib/cmd";
 import { useT } from "../lib/i18n";
@@ -102,7 +102,7 @@ function SlidesTab() {
           <MiniPreview
             cue={live}
             kind="live"
-            blackout={view.blackout}
+            blackout={isBlack(view)}
             clear={view.clear}
             logo={view.logo}
           />
@@ -165,9 +165,9 @@ function SlidesTab() {
 
         <div className="triple">
           <button
-            className={`ctl black${view.blackout ? " on" : ""}`}
-            aria-pressed={view.blackout}
-            onClick={() => void send(commands.blackout(!view.blackout))}
+            className={`ctl black${isBlack(view) ? " on" : ""}`}
+            aria-pressed={isBlack(view)}
+            onClick={() => void send(commands.blackout(!isBlack(view)))}
           >
             {t("op.black")}
           </button>

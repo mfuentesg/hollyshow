@@ -1,6 +1,7 @@
 import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it } from "vitest";
+import { cmd } from "../lib/cmd";
 import i18n from "../i18n";
 import { renderApp } from "../test-utils";
 
@@ -148,6 +149,29 @@ describe("operator: service screen", () => {
     await waitFor(() => expect(black).toHaveAttribute("aria-pressed", "true"));
     await user.keyboard("b");
     await waitFor(() => expect(backend.state.blackout).toBe(false));
+  });
+
+  it("shows the projector held black after a disconnect, and brings it back in one press", async () => {
+    const user = userEvent.setup();
+    const { backend } = renderApp();
+    const live = await screen.findByRole("region", { name: "En vivo" });
+    const black = screen.getByRole("button", { name: "Negro" });
+    await act(() =>
+      backend.api.dispatch(
+        cmd.setOutputLayers("main", {
+          background: null,
+          media: null,
+          text: true,
+          overlay: null,
+          blackout: true,
+        }),
+      ),
+    );
+    await waitFor(() => expect(black).toHaveAttribute("aria-pressed", "true"));
+    expect(within(live).getByText("NEGRO")).toBeInTheDocument();
+    await user.click(black);
+    await waitFor(() => expect(black).toHaveAttribute("aria-pressed", "false"));
+    expect(backend.state.outputLayers["main"]?.blackout).toBe(false);
   });
 
   it("reorders items with the move buttons and supports undo", async () => {

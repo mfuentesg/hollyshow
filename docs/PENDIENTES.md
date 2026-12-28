@@ -2,6 +2,13 @@
 
 Actualizado el 28 de diciembre de 2026.
 
+## Abierto tras la revisión final
+
+- [ ] Probar con un cable real: al desconectar y reconectar el proyector queda en negro y «Negro» lo libera.
+- [ ] Probar con un proyector conectado el aviso «Proyector sin abrir».
+- [ ] La pregunta por cambios sin guardar no sale al cerrar la ventana de HollyShow.
+- [ ] Desde el celular, sin nada en pantalla ni preparado, «Siguiente» empieza por el primer momento del culto y no por el elegido en el computador.
+
 ## Sin probar en la vida real
 
 - [ ] Seguir a Holly Tracks con la música sonando en la app instalada («La visión»): que la letra cambie con la sección, pausar, retomar y que la canción se agregue sola al culto.

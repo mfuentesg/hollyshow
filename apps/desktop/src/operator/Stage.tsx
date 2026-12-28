@@ -1,4 +1,4 @@
-import type { Cue } from "@hollyshow/protocol";
+import { isBlack, type Cue } from "@hollyshow/protocol";
 import { SlideView } from "@hollyshow/slide-renderer";
 import {
   Button,
@@ -64,7 +64,7 @@ function Monitor({
   const { view } = p;
   const theme = themeFor(cue?.slide.themeId ?? view.outputs["main"]?.themeId);
   const live = kind === "live";
-  const hide = live && (view.clear || view.blackout);
+  const hide = live && (view.clear || isBlack(view));
   const other = cue?.itemId && cue.itemId !== shown;
   const label = cue
     ? [other && p.show.find((e) => e.itemId === cue.itemId)?.title, cue.slide.label]
@@ -73,7 +73,7 @@ function Monitor({
     : t(live ? "operator.empty" : "operator.emptyPreview");
   const covered = !live
     ? null
-    : view.blackout
+    : isBlack(view)
       ? "blackout"
       : view.logo
         ? "logo"
@@ -98,12 +98,12 @@ function Monitor({
       <div className="monitor__screen" data-testid={`monitor-${kind}`}>
         <SlideView slide={cue?.slide ?? null} theme={theme} hideText={hide} />
         {!cue && !covered && <div className="monitor__empty">{empty}</div>}
-        {live && view.blackout && (
+        {live && isBlack(view) && (
           <div className="monitor__veil" aria-hidden="true">
             {t("operator.blackout").toUpperCase()}
           </div>
         )}
-        {live && !view.blackout && view.logo && (
+        {live && !isBlack(view) && view.logo && (
           <div className="monitor__veil monitor__veil--logo" aria-hidden="true">
             <Logo size={96} />
           </div>
@@ -294,8 +294,8 @@ export function Stage({ sel }: { sel: SelectedItem }) {
               <Button
                 live
                 icon={<IconBlack />}
-                aria-pressed={view.blackout}
-                onClick={() => void send(cmd.blackout(!view.blackout))}
+                aria-pressed={isBlack(view)}
+                onClick={() => void send(cmd.blackout(!isBlack(view)))}
                 title={`${t("operator.blackout")} (B)`}
               >
                 {t("operator.blackout")}
