@@ -15,7 +15,7 @@ import { useApi } from "../api/context";
 import { formatPassage, parseReference } from "../lib/bibleRef";
 import { addItem, newItem } from "../lib/playlistOps";
 import { useOperator } from "./OperatorContext";
-import { useBibleSelection } from "./useBibleSelection";
+import { useBibleSelection } from "./bible/useBibleSelection";
 
 type Tab = "song" | "bible" | "text" | "countdown" | "header";
 const TABS: Tab[] = ["song", "bible", "text", "countdown", "header"];

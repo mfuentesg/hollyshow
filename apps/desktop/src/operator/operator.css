@@ -300,8 +300,7 @@
 
 /* Columns */
 .service-page,
-.songs-page,
-.bible-page {
+.songs-page {
   display: flex;
   flex: 1;
   min-width: 0;
@@ -933,7 +932,8 @@ button.picklist__row:focus-visible {
   outline: 3px solid var(--hs-live);
   outline-offset: 3px;
 }
-.monitor--preview .monitor__screen {
+.monitor--preview .monitor__screen,
+.monitor--look .monitor__screen {
   /* The rest of the column: its head, three controls and what is between them. */
   width: min(100%, calc((100cqh - 178px) * 16 / 9));
   min-width: 190px;
@@ -946,8 +946,7 @@ button.picklist__row:focus-visible {
   color: var(--hs-text);
 }
 .monitor--look .monitor__screen {
-  border-radius: 8px;
-  box-shadow: 0 0 0 1px var(--hs-border-strong);
+  outline: 1px solid var(--hs-edge);
 }
 .monitor__transition {
   margin-left: auto;
@@ -2107,31 +2106,37 @@ button.picklist__row:focus-visible {
 }
 
 /* ---------- Bible ---------- */
-.field-block {
+/* What this screen is for: the largest field of the app. */
+.refbox {
   flex: none;
   display: flex;
   flex-direction: column;
-  gap: var(--hs-gap);
-}
-.field-block + .field-block {
-  padding-top: var(--hs-gap-group);
-  border-top: 1px solid var(--hs-border);
+  gap: 8px;
 }
 .refbox__input {
   width: 100%;
-  min-height: calc(var(--hs-control) + 6px);
+  height: 54px;
   padding: 0 14px;
   border: 1px solid var(--hs-field-edge);
-  border-radius: var(--hs-radius-control);
-  background: var(--hs-bg);
+  border-radius: var(--hs-radius-md);
+  background: var(--hs-surface);
   color: var(--hs-text);
-  font: 600 18px var(--hs-font-num);
+  font: 600 26px var(--hs-font-num);
+}
+.refbox__help {
+  color: var(--hs-text-secondary);
+}
+.refbox__recent {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 4px;
 }
 .refbox__input:focus-visible {
   outline: 2px solid var(--hs-accent);
   outline-offset: 2px;
 }
-.refbox.is-invalid .refbox__input {
+.refbox__input[aria-invalid="true"] {
   border-color: var(--hs-live-border);
 }
 .chapters {
@@ -2156,39 +2161,13 @@ button.picklist__row:focus-visible {
   background: var(--hs-accent);
   color: var(--hs-on-accent);
 }
-.chapter:focus-visible,
-.history-row:focus-visible,
-.layout-btn:focus-visible {
+.chapter:focus-visible {
   outline: 2px solid var(--hs-accent);
   outline-offset: 2px;
-}
-.history-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  min-height: calc(var(--hs-control-sm) + 4px);
-  margin: 0 -8px;
-  padding: 0 10px;
-  border: 0;
-  border-radius: 6px;
-  background: transparent;
-  color: inherit;
-  font: inherit;
-  cursor: pointer;
-}
-.history-row:hover {
-  background: var(--hs-hover);
-}
-.history-row .num {
-  font-size: 14px;
-  font-weight: 600;
 }
 .table-wrap {
   overflow: auto;
   border-radius: var(--hs-radius-md);
-}
-.bible-page .table-wrap {
-  min-height: 0;
 }
 .verse-table {
   width: 100%;
@@ -2205,126 +2184,125 @@ button.picklist__row:focus-visible {
   font-weight: 600;
   text-align: left;
 }
-.vt-head b {
-  margin-right: 8px;
-  color: var(--hs-text);
-  font: 600 14px var(--hs-font-num);
-}
 .verse-table tbody tr {
   cursor: pointer;
 }
 .verse-table tbody tr:hover > * {
   background: var(--hs-chrome);
 }
-.verse-table tbody tr.is-sel > * {
-  background: var(--hs-surface);
-}
-.verse-table tbody tr.is-sel > :first-child {
-  box-shadow: inset 4px 0 0 var(--hs-accent);
-  color: var(--hs-accent-text);
-}
-/* The passage reads as one block, rounded at its ends. */
-.verse-table tr:not(.is-sel) + .is-sel > :first-child,
-.verse-table .is-sel:first-child > :first-child {
-  border-top-left-radius: var(--hs-radius-md);
-}
-.verse-table tr:not(.is-sel) + .is-sel > :last-child,
-.verse-table .is-sel:first-child > :last-child {
-  border-top-right-radius: var(--hs-radius-md);
-}
-.verse-table .is-sel:not(:has(+ .is-sel)) > :first-child {
-  border-bottom-left-radius: var(--hs-radius-md);
-}
-.verse-table .is-sel:not(:has(+ .is-sel)) > :last-child {
-  border-bottom-right-radius: var(--hs-radius-md);
-}
 .verse-table tbody tr:focus-visible {
   outline: 2px solid var(--hs-accent);
   outline-offset: -2px;
 }
-.verse-table tbody .vt-num {
-  width: 42px;
-  padding: 11px 4px;
-  color: var(--hs-text-secondary);
-  font-size: 14px;
-  font-weight: 600;
-  line-height: 20px;
-  text-align: center;
-  vertical-align: top;
+.bible-page .panel {
+  width: auto;
+  gap: 14px;
+  padding: 18px 0 14px 20px;
 }
-.vt-cell {
-  padding: 11px 14px;
-  color: var(--hs-text-bible-alt);
-  font-size: 14px;
-  line-height: 20px;
-  vertical-align: top;
-}
-.is-sel .vt-cell {
-  color: var(--hs-text);
-}
-.jesus {
-  color: var(--hs-live-text);
-}
-.italic {
-  font-style: italic;
-}
-.monitor__pager {
-  padding-top: 14px;
-}
-.monitor__pager > .hs-btn {
+.bible-page .chapters {
   flex: 1;
+  align-content: start;
+  min-height: 0;
+  margin: -3px;
+  padding: 3px;
+  overflow-y: auto;
 }
-.monitor.is-empty .monitor__cue {
-  color: var(--hs-text-secondary);
-  font-weight: 500;
+.bible-page .duo__next > .hs-btn {
+  flex: none;
 }
-.layouts {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: var(--hs-gap);
+.bible-page .transport > :first-child {
+  flex: none;
 }
-.layout-btn {
+.chapter-nav {
+  flex: none;
   display: flex;
-  flex-direction: column;
   align-items: center;
-  justify-content: center;
-  gap: 7px;
-  min-height: 60px;
-  border: 1px solid var(--hs-key-edge);
-  border-radius: var(--hs-radius-md);
-  background: var(--hs-key);
-  color: var(--hs-text-secondary);
-  font: 500 12px var(--hs-font-ui);
+  gap: 4px;
+  margin-left: -8px;
+}
+.chapter-nav strong {
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 24px;
+}
+.cinta--verses .blk {
+  --sec: var(--hs-sec-other);
+}
+.cinta--verses .blk.is-on {
+  --sec: var(--hs-accent);
+}
+.verse-tile {
+  width: 188px;
+  height: 104px;
+  padding: 8px 10px;
+  background: var(--hs-screen);
+  color: var(--hs-on-screen);
+  font: 500 12.5px/17.5px var(--hs-font-ui);
+  text-align: left;
+}
+.verse-tile__text {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 5;
+}
+/* The one the next key acts on. */
+.verse-tile.is-current:not(.is-live, .is-preview) {
+  box-shadow: 0 0 0 3px var(--hs-accent);
+}
+.versions .hs-select {
+  max-width: 240px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-align: left;
   cursor: pointer;
 }
-.layout-btn:hover {
-  color: var(--hs-text);
+.versions__menu {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 8px);
+  z-index: 20;
+  width: 330px;
+  max-height: min(420px, 60vh);
+  padding: 14px 8px 8px;
+  overflow-y: auto;
+  border: 1px solid var(--hs-border-strong);
+  border-radius: var(--hs-radius-lg);
+  background: var(--hs-surface);
+  box-shadow: 0 12px 36px var(--hs-shadow);
 }
-.layout-btn.is-on {
-  border-color: var(--hs-accent);
-  background: var(--hs-accent-tint);
-  color: var(--hs-text);
+.versions__menu .subhead {
+  padding: 0 10px 8px;
 }
-/* The two ways out of this screen never scroll away. */
-.bible-actions {
-  position: sticky;
-  bottom: calc(-1 * var(--hs-pad-panel));
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: var(--hs-gap-tight);
-  margin: auto calc(-1 * var(--hs-pad-panel)) calc(-1 * var(--hs-pad-panel));
-  padding: 12px var(--hs-pad-panel);
-  border-top: 1px solid var(--hs-border);
-  background: var(--hs-chrome);
+.versions__menu ul {
+  margin: 0 0 6px;
+  padding: 0 0 6px;
+  border-bottom: 1px solid var(--hs-border);
+  list-style: none;
 }
-.bible-actions > :last-child {
-  grid-column: 1 / -1;
-}
-.bible-actions .hs-btn > svg {
-  display: none;
-}
-.bible-actions > .hs-btn {
+.versions__row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 34px;
   padding: 0 10px;
+  border-radius: 9px;
+  cursor: pointer;
+}
+.versions__row:hover {
+  background: var(--hs-hover);
+}
+.versions__row > span:not(.num) {
+  flex: 1;
+  overflow: hidden;
+  color: var(--hs-text-secondary);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.versions__row input {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--hs-accent);
 }
 
 /* ---------- Settings ---------- */
@@ -2658,8 +2636,7 @@ button.picklist__row:focus-visible {
 .lock-toggle,
 .searchbox,
 .tb-btn,
-.blk,
-.layout-btn {
+.blk {
   transition:
     background var(--hs-quick),
     border-color var(--hs-quick);
@@ -3159,12 +3136,6 @@ button.picklist__row:focus-visible {
   }
   .stage__actions .hs-btn > svg {
     display: none;
-  }
-  .bible-actions {
-    gap: 6px;
-  }
-  .bible-actions > .hs-btn {
-    padding: 0 8px;
   }
   /* The eye and the blue say it; the name of the section is what is new. */
   .monitor__head:has(.monitor__take) .monitor__state > span {

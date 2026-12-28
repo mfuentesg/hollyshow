@@ -42,7 +42,7 @@ function transitionLabel(
 }
 
 /** One screen and what it shows. */
-function Monitor({
+export function Monitor({
   kind,
   cue,
   shown,
@@ -116,6 +116,44 @@ function Monitor({
       </div>
       {children}
     </section>
+  );
+}
+
+/** What blacks, clears or covers the live screen. */
+export function PanicKeys() {
+  const { t } = useTranslation();
+  const { p, send } = useOperator();
+  const { view } = p;
+  return (
+    <ButtonGroup label={t("operator.panic")}>
+      <Button
+        live
+        icon={<IconBlack />}
+        aria-pressed={isBlack(view)}
+        onClick={() => void send(cmd.blackout(!isBlack(view)))}
+        title={`${t("operator.blackout")} (B)`}
+      >
+        {t("operator.blackout")}
+      </Button>
+      <Button
+        live
+        icon={<IconNoText />}
+        aria-pressed={view.clear}
+        onClick={() => void send(cmd.clear(!view.clear))}
+        title={`${t("operator.clear")} (X)`}
+      >
+        {t("operator.clear")}
+      </Button>
+      <Button
+        live
+        icon={<IconImage />}
+        aria-pressed={view.logo}
+        onClick={() => void send(cmd.logo(!view.logo))}
+        title={`${t("operator.logo")} (L)`}
+      >
+        {t("operator.logo")}
+      </Button>
+    </ButtonGroup>
   );
 }
 
@@ -290,35 +328,7 @@ export function Stage({ sel }: { sel: SelectedItem }) {
           }
         >
           <div className="panic">
-            <ButtonGroup label={t("operator.panic")}>
-              <Button
-                live
-                icon={<IconBlack />}
-                aria-pressed={isBlack(view)}
-                onClick={() => void send(cmd.blackout(!isBlack(view)))}
-                title={`${t("operator.blackout")} (B)`}
-              >
-                {t("operator.blackout")}
-              </Button>
-              <Button
-                live
-                icon={<IconNoText />}
-                aria-pressed={view.clear}
-                onClick={() => void send(cmd.clear(!view.clear))}
-                title={`${t("operator.clear")} (X)`}
-              >
-                {t("operator.clear")}
-              </Button>
-              <Button
-                live
-                icon={<IconImage />}
-                aria-pressed={view.logo}
-                onClick={() => void send(cmd.logo(!view.logo))}
-                title={`${t("operator.logo")} (L)`}
-              >
-                {t("operator.logo")}
-              </Button>
-            </ButtonGroup>
+            <PanicKeys />
             {view.live && (
               <span className="monitor__transition">
                 {transitionLabel(t, transition.kind, transition.durationMs)}

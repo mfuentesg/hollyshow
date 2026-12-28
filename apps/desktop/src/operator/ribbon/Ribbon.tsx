@@ -1,7 +1,24 @@
 import type { Slide, Theme } from "@hollyshow/protocol";
 import { SlideView } from "@hollyshow/slide-renderer";
 import { forwardRef, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { thumbSlide, thumbWidth } from "../../lib/ribbon";
+import { scrollToShow, thumbSlide, thumbWidth } from "../../lib/ribbon";
+
+/** Scrolls a ribbon, if it must, to have the tiles `from`–`to` in sight. */
+export function showTiles(el: HTMLElement, from: number, to: number): void {
+  const tiles = el.querySelectorAll<HTMLElement>("[data-slide-tile]");
+  const first = tiles[from];
+  const last = tiles[to] ?? first;
+  if (!first || !last) return;
+  const base = el.getBoundingClientRect().left - el.scrollLeft;
+  const x = scrollToShow(
+    { left: el.scrollLeft, width: el.clientWidth },
+    first.getBoundingClientRect().left - base,
+    last.getBoundingClientRect().right - base,
+  );
+  if (x === null) return;
+  const calm = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+  el.scrollTo?.({ left: x, behavior: calm ? "auto" : "smooth" });
+}
 
 /** The song as one ribbon of sections: the same on the service screen (to move along it) and in
     the editor (to put it in order). Children are the `<li className="blk">` of each section. */

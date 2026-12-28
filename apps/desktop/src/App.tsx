@@ -1,5 +1,5 @@
 import { Navigate, Route, Routes } from "react-router-dom";
-import { BiblePage } from "./operator/BiblePage";
+import { BiblePage } from "./operator/bible/BiblePage";
 import { OperatorLayout } from "./operator/OperatorLayout";
 import { ServicePage } from "./operator/ServicePage";
 import { BibleSettings } from "./operator/settings/BibleSettings";

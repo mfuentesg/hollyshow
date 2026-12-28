@@ -11,7 +11,7 @@ import { matchesAll } from "../lib/text";
 import { useOperator } from "./OperatorContext";
 import { goNext } from "./selection";
 import { useCheckForUpdatesEntry } from "./update";
-import { useBibleSelection } from "./useBibleSelection";
+import { useBibleSelection } from "./bible/useBibleSelection";
 
 type Mode = "primary" | "live" | "alt";
 

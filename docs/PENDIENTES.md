@@ -25,7 +25,8 @@ Actualizado el 28 de diciembre de 2026.
 
 **Pantallas por recomponer**, en el orden recomendado:
 
-- [ ] **Biblia** (la primera): el pasaje como cinta de versículos abajo; En vivo y Preparada arriba, como en Culto; un solo campo de referencia, grande; versiones y disposición en el encabezado de la cinta.
+- [x] **Biblia**: el capítulo como cinta de versículos abajo; En vivo y lo próximo arriba, como en Culto; un solo campo de referencia, grande; versiones y disposición en el encabezado de la cinta. Se quitaron «Palabras de Jesús en rojo» y «Mostrar derechos», que solo cambiaban la vista previa y no el proyector.
+- [ ] Después de mostrar un pasaje suelto desde Biblia, «Siguiente» en Culto o en el celular puede saltar al primer momento del culto (regla de `next_target` en `reducer.rs`, anterior a este rediseño). Que vuelva a donde iba.
 - [ ] **Temas**: vista previa grande arriba, temas como cinta de miniaturas y los controles en tres grupos: fondo, letra y márgenes.
 - [ ] **Ajustes**: columna alineada a la izquierda y el estado de cada sección en el menú («2 equipos», «Capo al día»).
 

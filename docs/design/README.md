@@ -38,7 +38,8 @@ y del tema de Holly Mixer. Los mockups de abajo muestran la estructura de las pa
 - **Salidas en la barra** (`lib/outputs.ts`): verde solo si la ventana está abierta en un monitor. «Proyector sin abrir» y «sin pantalla» van en ámbar, y el primero se abre al pulsarlo. Una salida apagada, o el escenario cerrado, queda en gris.
 - **Estado de la salida** (`lib/outputHealth.ts`): sin barra inferior. fps, fotogramas perdidos, CPU y memoria están en Ajustes > Salidas; si en el último minuto se pierden 3 fotogramas o más, o bajan de 24 por segundo, «Proyector» se pone ámbar en la barra superior de cualquier pantalla.
 - **Cambios sin guardar** (`operator/Unsaved.tsx`): una sola guarda entre los enlaces y el router. Canciones y Temas declaran sus cambios con `useUnsaved`; al salir se pregunta Seguir editando, Descartar o Guardar, con el foco en la primera.
-- **Vista previa y Preparada** no son lo mismo: el ojo y el marco azul son solo de lo que está preparado. En Biblia el pasaje es «Vista previa», con «Preparar» y «Mostrar en pantalla».
+- **Vista previa y Preparada** no son lo mismo: el ojo y el marco azul son solo de lo que está preparado. En Biblia el versículo elegido es «Lo próximo», con borde neutro, hasta que se prepara.
+- **Biblia** usa la cuadrícula de Culto. Un clic en la cinta de versículos solo elige; la tecla principal dice «Mostrar en pantalla» y pasa a «Siguiente» cuando lo elegido sigue a lo que está en pantalla. Las flechas solo funcionan entonces: continúan una lectura, nunca la empiezan.
 - **Celular horizontal** (rol operador): lista a la izquierda y teclas a la derecha, siempre a la vista. La miniatura se oculta, porque la lista ya marca lo que está en vivo, salvo que lo que se ve no sea del culto.
 - **Páginas** (Canciones, Temas, Ajustes): tarjetas con un título cada una, acciones en una barra fija y vista previa siempre a la vista. Ajustes usa una columna de 660 px.
 - **Proyectar** es la acción principal del editor de canciones: guarda lo pendiente, muestra la primera diapositiva y pasa a Culto. Con algo ya en pantalla no basta una pulsación: un diálogo dice qué se ve y qué se verá, con el foco en Cancelar y la salida «Solo preparar». Elegir una canción en una lista o en la búsqueda nunca proyecta: solo prepara. Ver una letra no exige armar un culto; sin culto abierto, lo primero que se ofrece es «Elegir una canción».
@@ -81,4 +82,4 @@ Refinamiento: pulsación táctil (`translateY(1px) scale(.98)`), easing `cubic-b
 - Columna derecha: secciones separadas por línea fina con etiqueta en versalitas (sin tarjetas anidadas; reflejado en `Operator.dc.html`); acciones de fila compactas y sin borde.
 - Acciones destructivas en barras de edición: contorno rojo tenue hasta el hover.
 - Diapositivas: franja superior por tipo de sección (verso pizarra, coro ámbar, pre-coro azul, puente arcilla), tonos apagados.
-- Biblia: campo de referencia con la misma superficie que el resto de inputs; etiquetas de panel en versalitas con línea fina.
+- Biblia: el campo de referencia es el más grande de la app (26 px), porque es lo primero que se usa.

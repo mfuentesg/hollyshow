@@ -1,5 +1,5 @@
 import type { BibleVersion } from "@hollyshow/protocol";
-import { usePref } from "../hooks/usePref";
+import { usePref } from "../../hooks/usePref";
 
 /**
  * Versions shown on screen (max 4, order = column order). Persisted per viewer; defaults to the

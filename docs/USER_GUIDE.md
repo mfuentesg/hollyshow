@@ -35,7 +35,13 @@ La misma cinta sirve para ordenar la canción. Elige una sección para escribir 
 
 **Biblia**
 
-A la derecha, la vista previa muestra cómo se verá el pasaje. «Preparar» lo deja listo en Culto; «Mostrar en pantalla» lo proyecta. Anterior y Siguiente recorren los versículos sin cambiar lo preparado.
+Está ordenada como Culto: lo que se ve en grande, lo próximo a su derecha y, abajo, el capítulo completo como una cinta de versículos.
+
+- **Buscar:** escribe la referencia en el campo grande, por ejemplo `Jn 3:16-18`. Enter la prepara y Enter otra vez la muestra; Ctrl+Enter la muestra directamente. También puedes elegir el libro y el capítulo debajo, o una referencia reciente.
+- **Elegir en la cinta:** un clic elige un versículo y Shift+clic elige varios, sin cambiar nada en pantalla. Doble clic lo muestra.
+- **Leer versículo por versículo:** «Mostrar en pantalla» proyecta el primero y deja listo el que sigue. Desde ahí la tecla dice «Siguiente», y también sirven las flechas y la barra espaciadora, como en Culto. Las flechas nunca empiezan una lectura: solo la continúan.
+- **Versiones y aspecto:** en el encabezado de la cinta eliges hasta 4 versiones en paralelo, su disposición, y si cada diapositiva lleva un versículo o el pasaje completo.
+- **«Agregar al culto»** guarda el pasaje en el orden del culto para después.
 
 ## 3. Conectar el proyector
 

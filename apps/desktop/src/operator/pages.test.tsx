@@ -229,9 +229,42 @@ describe("Bible passage", () => {
     await user.clear(ref);
     await user.type(ref, "Jn 3:16");
     expect(backend.state.preview).toBeNull();
-    await user.click(screen.getByRole("button", { name: "Preparar" }));
+    const prepare = screen.getByRole("button", { name: "Preparar" });
+    await waitFor(() => expect(prepare).toBeEnabled());
+    await user.click(prepare);
     await waitFor(() => expect(backend.state.preview?.slide.kind).toBe("bible"));
-    expect(await screen.findByText(/quedó preparada/)).toBeInTheDocument();
+    expect(await screen.findByRole("region", { name: "Preparada" })).toHaveTextContent("Jn 3:16");
+    expect(backend.state.live).toBeNull();
+  });
+
+  it("reads on verse by verse once a verse is on screen, and never starts with an arrow", async () => {
+    const user = userEvent.setup();
+    const { backend } = renderApp("/operator/bible?ref=Sal 23:1");
+    const show = await screen.findByRole("button", { name: "Mostrar en pantalla" });
+    await waitFor(() => expect(show).toBeEnabled());
+    fireEvent.keyDown(window, { key: "ArrowRight" });
+    expect(backend.state.live).toBeNull();
+    await user.click(show);
+    await waitFor(() => expect(backend.state.live?.slide.label).toBe("Salmos 23:1"));
+    await screen.findByRole("button", { name: "Siguiente" });
+    fireEvent.keyDown(window, { key: "ArrowRight" });
+    await waitFor(() => expect(backend.state.live?.slide.label).toBe("Salmos 23:2"));
+    await user.click(screen.getByRole("button", { name: "Anterior" }));
+    await waitFor(() => expect(backend.state.live?.slide.label).toBe("Salmos 23:1"));
+  });
+
+  it("a click on a verse only chooses it, a double click shows it", async () => {
+    const user = userEvent.setup();
+    const { backend } = renderApp("/operator/bible?ref=Sal 23:1");
+    await user.click(await screen.findByRole("button", { name: /^Versículo 3:/ }));
+    expect(screen.getByRole("heading", { name: "Salmos 23:3" })).toBeInTheDocument();
+    await user.keyboard("{Shift>}");
+    await user.click(screen.getByRole("button", { name: /^Versículo 5:/ }));
+    await user.keyboard("{/Shift}");
+    expect(screen.getByRole("heading", { name: "Salmos 23:3–5" })).toBeInTheDocument();
+    expect(backend.state.live ?? backend.state.preview).toBeNull();
+    await user.dblClick(screen.getByRole("button", { name: /^Versículo 4:/ }));
+    await waitFor(() => expect(backend.state.live?.slide.label).toBe("Salmos 23:4"));
   });
 });
 

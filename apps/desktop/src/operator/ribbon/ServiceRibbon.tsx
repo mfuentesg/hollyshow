@@ -14,12 +14,12 @@ import {
 import { useEffect, useMemo, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { cmd } from "../../lib/cmd";
-import { blocksOf, scrollToShow } from "../../lib/ribbon";
+import { blocksOf } from "../../lib/ribbon";
 import { sectionKey } from "../../lib/sections";
 import { FollowBar } from "../follow/FollowBar";
 import { useOperator } from "../OperatorContext";
 import type { SelectedItem } from "../useSelectedItem";
-import { Ribbon, Thumb } from "./Ribbon";
+import { Ribbon, showTiles, Thumb } from "./Ribbon";
 
 /** The selected moment of the service as a ribbon: a click prepares a slide, a double one shows it.
     Its head says whether Holly Tracks moves it. */
@@ -44,22 +44,9 @@ export function ServiceRibbon({ sel }: { sel: SelectedItem }) {
   // Long songs: the ribbon goes with the live slide, and with it the one that comes next.
   const at = liveIdx >= 0 ? liveIdx : prevIdx;
   useEffect(() => {
-    const el = track.current;
-    if (!el || at < 0) return;
+    if (!track.current || at < 0) return;
     if (liveIdx < 0 && Date.now() - clickedAt.current < 600) return;
-    const tiles = el.querySelectorAll<HTMLElement>("[data-slide-tile]");
-    const from = tiles[at];
-    const to = (liveIdx >= 0 && tiles[at + 1]) || from;
-    if (!from || !to) return;
-    const base = el.getBoundingClientRect().left - el.scrollLeft;
-    const x = scrollToShow(
-      { left: el.scrollLeft, width: el.clientWidth },
-      from.getBoundingClientRect().left - base,
-      to.getBoundingClientRect().right - base,
-    );
-    if (x === null) return;
-    const calm = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-    el.scrollTo?.({ left: x, behavior: calm ? "auto" : "smooth" });
+    showTiles(track.current, at, liveIdx >= 0 ? at + 1 : at);
   }, [at, liveIdx, entry?.itemId]);
 
   const content = item?.content;
