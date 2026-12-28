@@ -36,6 +36,36 @@ describe("operator: service screen", () => {
     await waitFor(() => expect(backend.state.live).not.toBeNull());
   });
 
+  it("lets the keyboard choose a slide: Enter prepares the focused one, then shows it", async () => {
+    const user = userEvent.setup();
+    const { backend } = renderApp();
+    const order = await screen.findByRole("list", { name: "Orden del culto" });
+    await user.click(await within(order).findByText("Santo, santo, santo"));
+    await user.click((await screen.findAllByRole("button", { name: /^Diapositiva 1,/ }))[0]!);
+    await waitFor(() => expect(backend.state.preview?.slideIndex).toBe(0));
+    await user.tab();
+    expect(screen.getAllByRole("button", { name: /^Diapositiva 2,/ })[0]).toHaveFocus();
+    await user.keyboard("{Enter}");
+    await waitFor(() => expect(backend.state.preview?.slideIndex).toBe(1));
+    expect(backend.state.live).toBeNull();
+    await user.keyboard("{Enter}");
+    await waitFor(() => expect(backend.state.live?.slideIndex).toBe(1));
+  });
+
+  it("says on the live screen why there is nothing to read and how to come back", async () => {
+    const user = userEvent.setup();
+    renderApp();
+    const live = await screen.findByRole("region", { name: "En vivo" });
+    await user.click(screen.getByRole("button", { name: "Sin texto" }));
+    expect(
+      await within(live).findByText("Texto oculto. Pulsa «Sin texto» otra vez para volver."),
+    ).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Negro" }));
+    expect(
+      await within(live).findByText("Pantalla en negro. Pulsa «Negro» otra vez para volver."),
+    ).toBeInTheDocument();
+  });
+
   it("toggles black with the B key and the panic button reflects it", async () => {
     const user = userEvent.setup();
     const { backend } = renderApp();

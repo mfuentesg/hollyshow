@@ -10,7 +10,7 @@ import {
   Kbd,
   Select,
 } from "@hollyshow/ui";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
 import { useApi } from "../api/context";
@@ -30,6 +30,8 @@ export function SlideGrid() {
   const { p, playlist, songs, themeFor, editPlaylist, send } = op;
   const { view } = p;
   const [editing, setEditing] = useState(false);
+  // Whether the focused tile got the focus from the keyboard; a click leaves it there too.
+  const byKeyboard = useRef(false);
   const [focusIdx, setFocusIdx] = useState<number | null>(null);
 
   const entry = selectedEntry(op);
@@ -160,6 +162,8 @@ export function SlideGrid() {
         </div>
       )}
 
+      {entry.slides.length > 0 && <p className="slides-hint">{t("slides.howTo")}</p>}
+
       {entry.slides.length === 0 ? (
         <EmptyState icon={<IconText size={20} />}>{t("slides.noSlides")}</EmptyState>
       ) : (
@@ -187,6 +191,17 @@ export function SlideGrid() {
                     state: live ? t("operator.live") : prev ? t("operator.preview") : "",
                   })}
                   aria-current={live ? "true" : undefined}
+                  onPointerDown={() => (byKeyboard.current = false)}
+                  onKeyUp={(e) => {
+                    if (e.key === "Tab") byKeyboard.current = true;
+                  }}
+                  onKeyDown={(e) => {
+                    // Enter shows what is prepared: on a tile reached with Tab, prepare it first.
+                    if (e.key !== "Enter" || !byKeyboard.current || prev) return;
+                    e.preventDefault();
+                    setFocusIdx(i);
+                    void send(cmd.goTo(entry.itemId, i, "preview"));
+                  }}
                   onClick={() => {
                     setFocusIdx(i);
                     void send(cmd.goTo(entry.itemId, i, "preview"));

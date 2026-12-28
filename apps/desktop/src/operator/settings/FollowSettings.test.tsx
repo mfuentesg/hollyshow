@@ -54,7 +54,7 @@ describe("FollowSettings", () => {
     await waitFor(() => expect(rows[0]).toHaveValue(`id:${song.sections[0]!.id}`));
     expect(screen.getByLabelText("Canción en HollyShow")).toHaveValue(song.id);
     expect(backend.follow.link).toBeNull();
-    await user.click(screen.getByRole("button", { name: "Guardar vínculo" }));
+    await user.click(screen.getByRole("button", { name: "Guardar" }));
     await waitFor(() =>
       expect(backend.follow.link).toEqual({
         tracksSongId: "T1",

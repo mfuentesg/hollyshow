@@ -32,7 +32,17 @@ function Monitor({
   const theme = themeFor(cue?.slide.themeId ?? view.outputs["main"]?.themeId);
   const live = kind === "live";
   const hide = live && (view.clear || view.blackout);
-  const label = cue?.slide.label ?? (cue ? "" : t("operator.empty"));
+  const label =
+    cue?.slide.label ?? (cue ? "" : t(live ? "operator.empty" : "operator.emptyPreview"));
+  const covered = !live
+    ? null
+    : view.blackout
+      ? "blackout"
+      : view.logo
+        ? "logo"
+        : view.clear
+          ? "clear"
+          : null;
   return (
     <section
       className={`monitor monitor--${kind}${cue ? "" : " is-empty"}`}
@@ -52,14 +62,19 @@ function Monitor({
       <div className="monitor__screen" data-testid={`monitor-${kind}`}>
         <SlideView slide={cue?.slide ?? null} theme={theme} hideText={hide} />
         {live && view.blackout && (
-          <div className="monitor__veil" role="status">
+          <div className="monitor__veil" aria-hidden="true">
             {t("operator.blackout").toUpperCase()}
           </div>
         )}
         {live && !view.blackout && view.logo && (
-          <div className="monitor__veil monitor__veil--logo" role="status">
+          <div className="monitor__veil monitor__veil--logo" aria-hidden="true">
             <Logo size={64} />
           </div>
+        )}
+        {live && (
+          <p className="monitor__back" role="status">
+            {covered && t(`operator.back.${covered}`)}
+          </p>
         )}
       </div>
       {children}

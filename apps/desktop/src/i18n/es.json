@@ -89,21 +89,27 @@
   },
   "operator": {
     "live": "En vivo",
-    "preview": "Preview",
+    "preview": "Preparada",
     "next": "Siguiente",
     "prev": "Anterior",
     "blackout": "Negro",
-    "clear": "Limpiar",
+    "clear": "Sin texto",
     "logo": "Logo",
     "serviceMode": "Modo culto",
     "empty": "Nada en pantalla",
     "monitors": "Monitores",
     "panic": "Controles de pantalla",
-    "takePreview": "Preview → En vivo",
+    "takePreview": "Mostrar en pantalla",
     "stageMessage": "Mensaje al escenario",
     "stageMessagePlaceholder": "Ej.: Un minuto más",
     "send": "Enviar",
-    "mock": "Modo demostración (sin Tauri)"
+    "mock": "Modo demostración (sin Tauri)",
+    "emptyPreview": "Nada preparado",
+    "back": {
+      "blackout": "Pantalla en negro. Pulsa «Negro» otra vez para volver.",
+      "clear": "Texto oculto. Pulsa «Sin texto» otra vez para volver.",
+      "logo": "Se ve el logo. Pulsa «Logo» otra vez para volver."
+    }
   },
   "stage": {
     "now": "Ahora",
@@ -124,9 +130,9 @@
       "service": "Orden del culto",
       "actions": "Acciones"
     },
-    "refModes": "Enter preview · Ctrl+Enter en vivo · Alt+Enter al culto",
+    "refModes": "Enter prepara · Ctrl+Enter muestra en pantalla · Alt+Enter al culto",
     "songModes": "Enter al culto · Alt+Enter editar",
-    "itemModes": "Enter preview · Ctrl+Enter en vivo",
+    "itemModes": "Enter prepara · Ctrl+Enter muestra en pantalla",
     "openInBible": "Abrir {{ref}} en Biblia",
     "goService": "Ir a Culto en vivo",
     "goSongs": "Ir a Canciones",
@@ -140,8 +146,8 @@
     "templates": "Plantillas y servicios guardados",
     "blackoutOn": "Pantalla en negro",
     "blackoutOff": "Quitar negro",
-    "clearOn": "Limpiar texto",
-    "clearOff": "Mostrar texto",
+    "clearOn": "Ocultar el texto",
+    "clearOff": "Mostrar el texto",
     "logoOn": "Mostrar logo",
     "logoOff": "Quitar logo",
     "serviceModeOn": "Activar modo culto",
@@ -151,10 +157,10 @@
     "title": "Atajos de teclado",
     "slide": "diapositiva",
     "jump": "ir a sección",
-    "jumpPreview": "ir a sección en preview",
-    "previewToLive": "preview → en vivo",
+    "jumpPreview": "preparar una sección",
+    "previewToLive": "mostrar la preparada",
     "black": "negro",
-    "clear": "limpiar texto",
+    "clear": "ocultar el texto",
     "logo": "logo",
     "palette": "paleta de comandos",
     "settings": "abrir ajustes",
@@ -228,12 +234,13 @@
     "tileLabel": "Diapositiva {{n}}, {{section}}: {{text}}. {{state}}",
     "browsing": "Estás viendo «{{name}}»",
     "actingOn": "Las teclas actúan sobre: {{name}}",
-    "loadPreview": "Cargar en preview",
+    "loadPreview": "Preparar esta",
     "liveEdit": "Editar en vivo",
     "liveEditHint": "Corrige el texto de esta diapositiva sin interrumpir la proyección",
     "liveEditNote": "El cambio solo afecta a este culto; la canción de la biblioteca no se modifica.",
     "text": "Texto",
-    "apply": "Aplicar"
+    "apply": "Aplicar",
+    "howTo": "Un clic prepara la diapositiva; doble clic la muestra en pantalla."
   },
   "timers": {
     "title": "Cronómetros",
@@ -270,7 +277,7 @@
     "prevVerse": "Versículo anterior",
     "nextVerse": "Versículo siguiente",
     "pageOf": "Diapositiva {{n}} de {{total}}",
-    "showLive": "Mostrar en vivo",
+    "showLive": "Mostrar en pantalla",
     "addToService": "Agregar al culto",
     "layout": "Disposición",
     "layouts": {
@@ -376,7 +383,31 @@
     },
     "titleRequiredHint": "Escribe el título arriba y vuelve a guardar.",
     "project": "Proyectar",
-    "projectHint": "Muestra sus diapositivas; no sale en pantalla hasta que la envíes."
+    "projectHint": "Muestra sus diapositivas; no sale en pantalla hasta que la envíes.",
+    "count_one": "{{count}} canción",
+    "count_other": "{{count}} canciones",
+    "sync": {
+      "title": "Canciones de Capo",
+      "action": "Sincronizar",
+      "hint": "Trae de Capo las canciones nuevas y las letras corregidas",
+      "last": "Última vez: {{when}}",
+      "justNow": "hace un momento",
+      "never": "nunca",
+      "intro": "Trae tus canciones y sus letras corregidas.",
+      "connect": "Conectar Capo",
+      "checkConnection": "Revisar conexión",
+      "nothing": "Todo está al día",
+      "added_one": "{{count}} nueva",
+      "added_other": "{{count}} nuevas",
+      "updated_one": "{{count}} actualizada",
+      "updated_other": "{{count}} actualizadas",
+      "review_one": "Ver {{count}} por revisar",
+      "review_other": "Ver {{count}} por revisar",
+      "issuesTitle": "Canciones por revisar en Capo",
+      "issuesHint": "Corrígelas en Capo y vuelve a sincronizar.",
+      "openChanged": "Esta canción cambió en Capo",
+      "openChangedDetail": "Tus cambios sin guardar siguen aquí. Si los guardas, reemplazan la letra de Capo."
+    }
   },
   "themes": {
     "title": "Temas",
@@ -586,7 +617,7 @@
     },
     "follow": {
       "title": "Holly Tracks",
-      "intro": "La letra proyectada sigue la canción y la sección que toca Holly Tracks. Las canciones con el mismo título se vinculan solas; aquí puedes corregirlo.",
+      "intro": "La letra avanza sola con la canción y la parte que toca Holly Tracks. Las canciones con el mismo título se reconocen solas; aquí puedes corregirlo.",
       "status": "Estado",
       "connected": "Holly Tracks conectado",
       "disconnected": "Holly Tracks no está conectado",
@@ -596,10 +627,10 @@
       "off": "Dejar de seguir",
       "song": "Canción en HollyShow",
       "chooseSong": "Elige una canción",
-      "unlinked": "Sin vincular",
+      "unlinked": "Sin elegir",
       "keep": "Sin letra: mantener",
       "clear": "Sin letra: limpiar",
-      "save": "Guardar vínculo",
+      "save": "Guardar",
       "error": "No se pudo completar la acción.",
       "phases": {
         "paused": "Holly Tracks está en pausa: la letra no cambia.",
@@ -611,10 +642,10 @@
         "off": "Sin seguir"
       },
       "problems": {
-        "unlinked": "Esta canción aún no está vinculada.",
-        "notInService": "La canción vinculada no está en el servicio activo.",
-        "unlinkedSection": "Esta sección no está vinculada.",
-        "needsReview": "La canción cambió: revisa el vínculo."
+        "unlinked": "Esta canción aún no tiene letra elegida.",
+        "notInService": "Esta canción no está en el culto abierto.",
+        "unlinkedSection": "Esta parte no tiene letra elegida.",
+        "needsReview": "La letra cambió: revisa qué muestra cada parte."
       }
     },
     "capo": {
@@ -629,10 +660,8 @@
       "connected": "Conectado",
       "lastSync": "Última sincronización: {{time}}",
       "neverSynced": "Aún sin sincronizar",
-      "syncNow": "Sincronizar ahora",
       "disconnect": "Desconectar",
       "resultTitle": "Resultado de la sincronización",
-      "summary": "{{added}} agregadas, {{updated}} actualizadas, {{skipped}} omitidas",
       "failedTitle": "Canciones que no se pudieron importar ({{n}})",
       "warningsTitle": "Avisos ({{n}})",
       "errors": {
@@ -642,7 +671,9 @@
         "url": "La URL de Capo no es válida.",
         "notConnected": "Capo no está conectado.",
         "generic": "Algo salió mal al comunicarse con Capo."
-      }
+      },
+      "whereToSync": "Las letras nuevas o corregidas se traen desde Canciones, con «Sincronizar».",
+      "goSongs": "Ir a Canciones"
     },
     "appearance": {
       "title": "Apariencia e idioma",
@@ -713,6 +744,67 @@
     "capo": {
       "connectFailed": "No se pudo conectar con Capo",
       "syncFailed": "No se pudo sincronizar con Capo"
+    }
+  },
+  "follow": {
+    "offNoSong": "Actívalo para que avance sola con Holly Tracks.",
+    "offline": {
+      "title": "Holly Tracks no está conectado",
+      "detail": "Conéctalo y la letra avanzará sola con la música."
+    },
+    "lost": {
+      "title": "Se perdió la conexión con Holly Tracks",
+      "detail": "La letra ya no avanza sola."
+    },
+    "off": {
+      "title": "La letra no sigue la música",
+      "detail": "Holly Tracks tiene abierta «{{song}}»."
+    },
+    "held": {
+      "title": "En pausa: tú mueves las diapositivas",
+      "detail": "Se pausa sola si cambias la pantalla a mano."
+    },
+    "noSong": {
+      "title": "Esperando una canción de Holly Tracks",
+      "detail": "Abre una y la letra avanzará sola."
+    },
+    "following": {
+      "title": "La letra sigue la música"
+    },
+    "paused": {
+      "title": "La música está en pausa",
+      "detail": "La letra sigue cuando vuelva a sonar."
+    },
+    "stopped": {
+      "title": "La música está detenida",
+      "detail": "La letra avanza cuando empiece a sonar."
+    },
+    "unlinked": {
+      "title": "No encontré la letra de esta canción",
+      "detail": "Elige cuál es «{{song}}»."
+    },
+    "unlinkedSection": {
+      "title": "Falta elegir la letra de esta parte",
+      "detail": "«{{song}}» se queda en la diapositiva anterior."
+    },
+    "needsReview": {
+      "title": "La letra de esta canción cambió",
+      "detail": "Revisa qué muestra cada parte de «{{song}}»."
+    },
+    "notInService": {
+      "title": "Esta canción no está en el culto",
+      "detail": "Agrega «{{song}}» para que la letra avance."
+    },
+    "main": {
+      "connect": "Conectar",
+      "follow": "Seguir la música",
+      "resume": "Retomar",
+      "hold": "Pausar"
+    },
+    "fix": {
+      "review": "Revisar letra",
+      "choose": "Elegir letra",
+      "add": "Agregar al culto"
     }
   }
 }

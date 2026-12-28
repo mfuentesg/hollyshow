@@ -23,11 +23,10 @@ function setup(initial?: CapoConfig) {
     cfg = { url, connected: true, lastSync: "2026-10-13T12:00:00Z" };
     return report();
   });
-  const sync = vi.spyOn(host, "capoSync").mockResolvedValue(report({ added: 1, updated: 0 }));
   const disconnect = vi.spyOn(host, "capoDisconnect").mockImplementation(async () => {
     cfg = { url: null, connected: false, lastSync: null };
   });
-  return { ...r, connect, sync, disconnect };
+  return { ...r, connect, disconnect };
 }
 
 const fill = async (user: ReturnType<typeof userEvent.setup>) => {
@@ -64,44 +63,41 @@ describe("CapoSettings", () => {
     await waitFor(() =>
       expect(connect).toHaveBeenCalledWith("https://capo.example.com", "secret-token"),
     );
-    expect(await screen.findByText(/3 agregadas, 2 actualizadas, 1 omitidas/)).toBeInTheDocument();
+    expect(await screen.findByText("3 nuevas, 2 actualizadas")).toBeInTheDocument();
     expect(screen.getByText("https://capo.example.com")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Sincronizar ahora" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Desconectar" })).toBeInTheDocument();
     expect(screen.queryByLabelText("Token de acceso")).not.toBeInTheDocument();
     expect(document.body.textContent).not.toContain("secret-token");
     expect(document.querySelector("input[type=password]")).toBeNull();
   });
 
-  it("shows url and last sync when already connected; Sync now shows the summary", async () => {
+  it("shows url and last sync when connected, and leads to the songs screen to sync", async () => {
     const user = userEvent.setup();
-    const { sync } = setup({
+    setup({
       url: "https://capo.example.com",
       connected: true,
       lastSync: "2026-10-13T12:00:00Z",
     });
     expect(await screen.findByText("https://capo.example.com")).toBeInTheDocument();
     expect(screen.getByText(/Última sincronización/)).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "Sincronizar ahora" }));
-    await waitFor(() => expect(sync).toHaveBeenCalled());
-    expect(await screen.findByText(/1 agregadas, 0 actualizadas/)).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Ir a Canciones" }));
+    expect(await screen.findByRole("button", { name: "Sincronizar" })).toBeInTheDocument();
   });
 
-  it("lists failed songs with their reasons", async () => {
+  it("lists what the first import could not bring, song by song", async () => {
     const user = userEvent.setup();
-    const { sync } = setup({ url: "https://c.example", connected: true, lastSync: null });
-    sync.mockResolvedValue(report({ failed: [["Canción rota", "sin secciones"]] }));
-    await user.click(await screen.findByRole("button", { name: "Sincronizar ahora" }));
+    const { connect } = setup();
+    connect.mockResolvedValue(
+      report({
+        failed: [["Canción rota", "sin secciones"]],
+        warnings: [["Canción A", "repetición sin definir"]],
+      }),
+    );
+    await fill(user);
+    await user.click(screen.getByRole("button", { name: "Conectar" }));
     expect(await screen.findByText(/Canción rota/)).toBeInTheDocument();
     expect(screen.getByText(/sin secciones/)).toBeInTheDocument();
-  });
-
-  it("lists import warnings per song", async () => {
-    const user = userEvent.setup();
-    const { sync } = setup({ url: "https://c.example", connected: true, lastSync: null });
-    sync.mockResolvedValue(report({ warnings: [["Canción A", "repetición sin definir"]] }));
-    await user.click(await screen.findByRole("button", { name: "Sincronizar ahora" }));
-    expect(await screen.findByText("Avisos (1)")).toBeInTheDocument();
+    expect(screen.getByText("Avisos (1)")).toBeInTheDocument();
     expect(screen.getByText(/repetición sin definir/)).toBeInTheDocument();
   });
 

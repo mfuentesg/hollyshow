@@ -1,59 +1,24 @@
-import { Button, Field, IconCloud, IconExit, IconSync, Notice, TextInput } from "@hollyshow/ui";
+import { Button, Field, IconCloud, IconExit, IconMusic, Notice, TextInput } from "@hollyshow/ui";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useHost } from "../../api/context";
-import type { CapoConfig, CapoSyncReport } from "../../api/host";
-import { errorCode } from "../../lib/errors";
-
-const ERROR_KEYS: Record<string, string> = {
-  capo_unauthorized: "settings.capo.errors.unauthorized",
-  capo_network: "settings.capo.errors.network",
-  capo_protocol: "settings.capo.errors.protocol",
-  capo_url: "settings.capo.errors.url",
-  capo_not_connected: "settings.capo.errors.notConnected",
-  locked: "alerts.locked.detail",
-};
+import { useNavigate } from "react-router-dom";
+import { useCapo } from "../capo/CapoContext";
+import { CapoIssues, useSyncSummary } from "../capo/CapoReport";
 
 function formatWhen(iso: string, lang: string): string {
   const d = new Date(iso);
   return Number.isNaN(d.getTime()) ? iso : d.toLocaleString(lang);
 }
 
-/** Capo connection: URL + access token, sync now and disconnect. The token is never shown back. */
+/** Capo connection: URL + access token, connect and disconnect (syncing lives on the songs screen). The token is never shown back. */
 export function CapoSettings() {
   const { t, i18n } = useTranslation();
-  const host = useHost();
-  const [config, setConfig] = useState<CapoConfig | null>(null);
+  const nav = useNavigate();
+  const { config, busy, report, failure, refresh, connect, disconnect } = useCapo();
+  const summary = useSyncSummary();
   const [url, setUrl] = useState("");
   const [token, setToken] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [report, setReport] = useState<CapoSyncReport | null>(null);
-  const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    void host
-      .capoGetConfig()
-      .then(setConfig)
-      .catch(() => setConfig({ url: null, connected: false, lastSync: null }));
-  }, [host]);
-
-  const run = async (fn: () => Promise<CapoSyncReport | void>) => {
-    setBusy(true);
-    setError(null);
-    try {
-      const r = await fn();
-      setReport(r ?? null);
-      // Only after success: a failed attempt keeps what was pasted.
-      setToken("");
-      setConfig(await host.capoGetConfig());
-    } catch (e) {
-      const key = ERROR_KEYS[errorCode(e) ?? ""];
-      setError(key ? t(key) : t("settings.capo.errors.generic"));
-    } finally {
-      setBusy(false);
-    }
-  };
-
+  useEffect(() => void refresh(), [refresh]);
   const connected = config?.connected ?? false;
 
   return (
@@ -69,7 +34,8 @@ export function CapoSettings() {
           onSubmit={(ev) => {
             ev.preventDefault();
             if (url.trim() && token.trim() && !busy) {
-              void run(() => host.capoConnect(url.trim(), token.trim()));
+              // Only after success: a failed attempt keeps what was pasted.
+              void connect(url.trim(), token.trim()).then((ok) => ok && setToken(""));
             }
           }}
         >
@@ -122,24 +88,16 @@ export function CapoSettings() {
               ? t("settings.capo.lastSync", { time: formatWhen(config.lastSync, i18n.language) })
               : t("settings.capo.neverSynced")}
           </span>
+          <p className="muted">{t("settings.capo.whereToSync")}</p>
           <div className="settings-actions">
-            <Button
-              icon={<IconSync />}
-              variant="primary"
-              busy={busy}
-              onClick={() => void run(() => host.capoSync())}
-            >
-              {busy ? t("settings.capo.syncing") : t("settings.capo.syncNow")}
+            <Button icon={<IconMusic />} onClick={() => nav("/operator/songs")}>
+              {t("settings.capo.goSongs")}
             </Button>
             <Button
               icon={<IconExit />}
               variant="danger"
               disabled={busy}
-              onClick={() =>
-                void run(async () => {
-                  await host.capoDisconnect();
-                })
-              }
+              onClick={() => void disconnect()}
             >
               {t("settings.capo.disconnect")}
             </Button>
@@ -147,55 +105,19 @@ export function CapoSettings() {
         </section>
       )}
 
-      {error && (
+      {failure && (
         <Notice
           tone="error"
           title={t(connected ? "alerts.capo.syncFailed" : "alerts.capo.connectFailed")}
         >
-          {error}
+          {t(failure.key)}
         </Notice>
       )}
 
       {report && (
         <section className="card" aria-label={t("settings.capo.resultTitle")}>
-          <Notice
-            tone="success"
-            title={t("settings.capo.summary", {
-              added: report.added,
-              updated: report.updated,
-              skipped: report.skipped,
-            })}
-          />
-          {report.failed.length > 0 && (
-            <>
-              <h2 className="card__title">
-                {t("settings.capo.failedTitle", { n: report.failed.length })}
-              </h2>
-              <ul className="picklist">
-                {report.failed.map(([title, reason]) => (
-                  <li key={`${title}:${reason}`} className="picklist__row">
-                    <strong>{title}</strong>
-                    <span className="muted small"> · {reason}</span>
-                  </li>
-                ))}
-              </ul>
-            </>
-          )}
-          {report.warnings.length > 0 && (
-            <>
-              <h2 className="card__title">
-                {t("settings.capo.warningsTitle", { n: report.warnings.length })}
-              </h2>
-              <ul className="picklist">
-                {report.warnings.map(([title, message], i) => (
-                  <li key={`${title}:${i}`} className="picklist__row">
-                    <strong>{title}</strong>
-                    <span className="muted small"> · {message}</span>
-                  </li>
-                ))}
-              </ul>
-            </>
-          )}
+          <Notice tone="success" title={summary(report)} />
+          <CapoIssues report={report} />
         </section>
       )}
     </div>

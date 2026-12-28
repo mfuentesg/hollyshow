@@ -1,3 +1,4 @@
+import { FollowBar } from "./follow/FollowBar";
 import { MonitorsColumn } from "./MonitorsColumn";
 import { ServiceOrderPanel } from "./ServiceOrderPanel";
 import { SlideGrid } from "./SlideGrid";
@@ -7,7 +8,10 @@ export function ServicePage() {
   return (
     <div className="service-page">
       <ServiceOrderPanel />
-      <SlideGrid />
+      <div className="slides-area">
+        <FollowBar />
+        <SlideGrid />
+      </div>
       <MonitorsColumn />
     </div>
   );

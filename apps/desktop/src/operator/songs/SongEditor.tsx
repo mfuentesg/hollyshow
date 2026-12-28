@@ -23,7 +23,7 @@ import {
   TextArea,
   TextInput,
 } from "@hollyshow/ui";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
 import { useHost } from "../../api/context";
@@ -88,7 +88,16 @@ function TextToSections({
 }
 
 /** Editor for one song (docs/design/SongEditor.dc.html): fields, sections, arrangement chips, preview. */
-export function SongEditor({ initial, isNew }: { initial: Song; isNew: boolean }) {
+export function SongEditor({
+  initial,
+  isNew,
+  onDirty,
+}: {
+  initial: Song;
+  isNew: boolean;
+  /** Whether it holds edits that are not saved yet. */
+  onDirty?: (dirty: boolean) => void;
+}) {
   const { t } = useTranslation();
   const host = useHost();
   const nav = useNavigate();
@@ -102,6 +111,9 @@ export function SongEditor({ initial, isNew }: { initial: Song; isNew: boolean }
   const [saving, setSaving] = useState(false);
   const song = h.value;
   const dirty = isNew || JSON.stringify(song) !== JSON.stringify(saved);
+  useEffect(() => {
+    onDirty?.(dirty);
+  }, [dirty, onDirty]);
   const codes = useMemo(() => sectionCodes(song.sections), [song.sections]);
   const theme = op.themeFor(song.themeId);
   const arrangement = song.arrangements.find((a) => a.id === arrId) ?? song.arrangements[0];

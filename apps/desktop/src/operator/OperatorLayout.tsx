@@ -5,7 +5,9 @@ import { inTauri, useHost } from "../api/context";
 import { useHostEvents } from "../hooks/useHostEvents";
 import { ToastProvider, useToasts } from "../hooks/useToasts";
 import { THEME_KEY, isAppearance, setAppearance } from "../lib/appearance";
+import { CapoProvider } from "./capo/CapoContext";
 import { CommandPalette } from "./CommandPalette";
+import { FollowProvider } from "./follow/FollowContext";
 import { Footer } from "./Footer";
 import { ReassignOutput } from "./ReassignOutput";
 import { OperatorProvider, useOperator } from "./OperatorContext";
@@ -141,7 +143,11 @@ export function OperatorLayout() {
       <OperatorProvider>
         <UpdateGate>
           <RemoteProvider>
-            <Shell />
+            <CapoProvider>
+              <FollowProvider>
+                <Shell />
+              </FollowProvider>
+            </CapoProvider>
           </RemoteProvider>
         </UpdateGate>
       </OperatorProvider>

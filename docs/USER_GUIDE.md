@@ -18,8 +18,8 @@ HollyShow proyecta letras, versículos y medios durante el culto, y se controla 
 **La pantalla del operador**
 
 - **Izquierda, el orden del culto:** el nombre del culto y si está guardado, «Plantillas» y «Agregar», y cada momento con su hora. Abajo están la hora de inicio, el total y la hora de término.
-- **Centro, las diapositivas:** la que está en pantalla va en rojo («EN VIVO») y la siguiente en azul («PREVIEW»).
-- **Derecha, lo que se proyecta:** En vivo arriba, con Negro, Limpiar y Logo; luego Anterior y Siguiente; luego Preview con su botón «Preview → En vivo». Debajo están el mensaje al escenario y los cronómetros: pulsa «Agregar» para crear uno.
+- **Centro, las diapositivas:** un clic prepara una diapositiva (azul, «PREPARADA») y doble clic la muestra en pantalla (rojo, «EN VIVO»). Con el teclado: Tab hasta la diapositiva, Enter para prepararla y Enter otra vez para mostrarla. Encima, una franja dice si la letra sigue a Holly Tracks.
+- **Derecha, lo que se proyecta:** En vivo arriba, con Negro, Sin texto y Logo (púlsalos otra vez para volver); luego Anterior y Siguiente; luego la diapositiva preparada con su botón «Mostrar en pantalla». Debajo están el mensaje al escenario y los cronómetros: pulsa «Agregar» para crear uno.
 - **Arriba a la derecha:** las salidas, el botón **Remoto** y **Modo culto**, que se pone ámbar mientras está activo.
 
 ## 3. Conectar el proyector
@@ -66,8 +66,8 @@ Por defecto el remoto usa HTTP sin cifrar, adecuado solo para una red Wi-Fi de c
 Si usas Capo para mantener tu repertorio, HollyShow puede traer esas canciones a la biblioteca local para buscarlas, ponerlas en listas y usarlas sin internet durante el culto.
 
 1. **Crea un token en Capo:** entra a Capo, abre Configuración, elige la pestaña «API» (Tokens de API), escribe un nombre y pulsa «Crear token». Cópialo en el momento: solo se muestra una vez.
-2. **Conecta HollyShow:** abre Ajustes > Capo, escribe la **URL de Capo** (por ejemplo `https://capo.example.com`) y pega el **Token de acceso**; pulsa «Conectar». Al terminar verás cuántas canciones se agregaron, actualizaron u omitieron, y cuáles no se pudieron importar.
-3. **Sincronizar ahora:** pulsa el botón cuando quieras traer los cambios. HollyShow también sincroniza solo, en segundo plano, cada vez que arranca.
+2. **Conecta HollyShow:** abre Ajustes > Capo, escribe la **URL de Capo** (por ejemplo `https://capo.example.com`) y pega el **Token de acceso**; pulsa «Conectar». Al terminar verás cuántas canciones llegaron o se actualizaron, y cuáles no se pudieron importar.
+3. **Sincronizar:** en **Canciones**, arriba de la lista, pulsa «Sincronizar» cuando quieras traer canciones nuevas o letras corregidas. Ahí mismo verás cuándo fue la última vez, qué cambió y, en «Ver … por revisar», qué canciones conviene corregir en Capo. Si la canción abierta cambió, se actualiza sola; si tiene cambios sin guardar, se conservan y se avisa. HollyShow también sincroniza solo, en segundo plano, cada vez que arranca.
 4. **Desconectar:** borra la URL y el token de este equipo. Las canciones ya importadas se conservan.
 
 **Qué se sincroniza**
@@ -130,15 +130,15 @@ Si usas Capo para mantener tu repertorio, HollyShow puede traer esas canciones a
 
 HollyShow puede mover la letra sola cuando Holly Tracks cambia de canción o de sección.
 
-1. En HollyShow, pulsa **Remoto** (arriba a la derecha), enciende el control remoto si está apagado y pulsa **Conectar Holly Tracks**.
+1. En **Culto**, sobre las diapositivas, pulsa **Conectar** (o **Remoto**, arriba a la derecha), enciende el control remoto si está apagado y pulsa **Conectar Holly Tracks**.
 2. En Holly Tracks, abre el panel de control remoto del reproductor, toca **Escanear el QR de HollyShow** y apunta al código. En un Mac, escribe la dirección y el PIN en Ajustes > Control remoto.
-3. En Ajustes > Holly Tracks, con la canción cargada en Holly Tracks, elige la canción de HollyShow, revisa qué letra muestra cada sección y pulsa «Guardar vínculo». La canción debe estar en el servicio activo.
-4. Pulsa «Seguir».
+3. Pulsa «Seguir la música». La franja sobre las diapositivas dice qué suena, si la letra lo sigue y, si no, por qué.
+4. Las canciones con el mismo título se reconocen solas y se agregan al culto al sonar. Si no encuentra la letra, pulsa «Elegir letra», revisa qué muestra cada parte y pulsa «Guardar».
 
-- Si avanzas, retrocedes o usas negro, limpiar, logo o la Biblia, el seguimiento queda **en pausa** hasta que pulses «Retomar».
+- Si avanzas, retrocedes o usas Negro, Sin texto, Logo o la Biblia, el seguimiento queda **en pausa** hasta que pulses «Retomar».
 - Si se corta la conexión, la pantalla se queda como estaba.
 - Si una sección tiene varias diapositivas, se avanza a mano. Al pulsar «Retomar» dentro de esa sección, la diapositiva se queda donde está.
-- Si la letra o el tipo de una sección vinculada cambian (por ejemplo, al sincronizar con Capo), la pantalla no cambia y se pide revisar el vínculo: ábrelo y pulsa «Guardar vínculo».
+- Si la letra o el tipo de una parte cambian (por ejemplo, al sincronizar con Capo), la pantalla no cambia y la franja lo dice: pulsa «Revisar letra» y luego «Guardar».
 - Solo se escucha a un Holly Tracks a la vez.
 - Holly Tracks no puede conectarse si el remoto usa HTTPS.
 - En Windows, la primera vez que enciendas el control remoto, permite HollyShow en el aviso del Firewall (redes privadas).

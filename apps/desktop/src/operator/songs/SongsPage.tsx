@@ -1,10 +1,13 @@
 import type { Song, SongSummary } from "@hollyshow/protocol";
 import { Button, EmptyState, IconDownload, IconMusic, IconPlus, IconSearch } from "@hollyshow/ui";
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { NavLink, useNavigate, useParams } from "react-router-dom";
 import { useApi } from "../../api/context";
+import { useToasts } from "../../hooks/useToasts";
 import { emptySong } from "../../lib/songText";
+import { useCapo } from "../capo/CapoContext";
+import { CapoSync } from "../capo/CapoSync";
 import { useOperator } from "../OperatorContext";
 import { ImportDialog } from "./ImportDialog";
 import { SongEditor } from "./SongEditor";
@@ -15,6 +18,13 @@ export function SongsPage() {
   const api = useApi();
   const nav = useNavigate();
   const op = useOperator();
+  const toasts = useToasts();
+  const { synced } = useCapo();
+  const dirty = useRef(false);
+  const setDirty = useCallback((d: boolean) => {
+    dirty.current = d;
+  }, []);
+  const seen = useRef(synced);
   const { id } = useParams();
   const [q, setQ] = useState("");
   const [results, setResults] = useState<SongSummary[] | null>(null);
@@ -37,7 +47,7 @@ export function SongsPage() {
       alive = false;
       clearTimeout(timer);
     };
-  }, [api, q]);
+  }, [api, q, synced]);
 
   useEffect(() => {
     setSong(null);
@@ -53,6 +63,25 @@ export function SongsPage() {
     };
   }, [api, id, isNew]);
 
+  // A sync may have corrected the open song: show it, but never over unsaved edits.
+  useEffect(() => {
+    if (seen.current === synced) return;
+    seen.current = synced;
+    if (!song?.id || isNew) return;
+    let alive = true;
+    void api.query({ kind: "getSong", id: song.id }).then((r) => {
+      if (!alive || !r.song || r.song.updatedAt === song.updatedAt) return;
+      if (dirty.current)
+        toasts.push(t("songs.sync.openChanged"), "warning", {
+          detail: t("songs.sync.openChangedDetail"),
+        });
+      else setSong(r.song);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [api, synced, song, isNew, toasts, t]);
+
   const list = useMemo(() => results ?? op.songs, [results, op.songs]);
 
   return (
@@ -67,6 +96,7 @@ export function SongsPage() {
             {t("songs.import")}
           </Button>
         </div>
+        <CapoSync />
         <label className="searchbox">
           <IconSearch />
           <input
@@ -78,7 +108,9 @@ export function SongsPage() {
           />
         </label>
         <span className="muted small" aria-live="polite">
-          {t("songs.results", { count: list.length })} · {t("songs.accentInsensitive")}
+          {results
+            ? `${t("songs.results", { count: list.length })} · ${t("songs.accentInsensitive")}`
+            : t("songs.count", { count: list.length })}
         </span>
         <ul className="song-list">
           {list.map((s) => (
@@ -98,7 +130,12 @@ export function SongsPage() {
       </aside>
       <main className="center" aria-label={t("songs.editor")}>
         {song ? (
-          <SongEditor key={isNew ? "new" : song.id} initial={song} isNew={isNew} />
+          <SongEditor
+            key={isNew ? "new" : `${song.id}:${song.updatedAt}`}
+            initial={song}
+            isNew={isNew}
+            onDirty={setDirty}
+          />
         ) : (
           <EmptyState
             icon={id ? <span className="hs-spinner" /> : <IconMusic size={20} />}

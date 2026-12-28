@@ -93,17 +93,23 @@
     "next": "Next",
     "prev": "Previous",
     "blackout": "Black",
-    "clear": "Clear",
+    "clear": "No text",
     "logo": "Logo",
     "serviceMode": "Service mode",
     "empty": "Nothing on screen",
     "monitors": "Monitors",
     "panic": "Screen controls",
-    "takePreview": "Preview → Live",
+    "takePreview": "Show on screen",
     "stageMessage": "Stage message",
     "stageMessagePlaceholder": "E.g. One more minute",
     "send": "Send",
-    "mock": "Demo mode (no Tauri)"
+    "mock": "Demo mode (no Tauri)",
+    "emptyPreview": "Nothing ready",
+    "back": {
+      "blackout": "Screen is black. Press “Black” again to come back.",
+      "clear": "Text is hidden. Press “No text” again to come back.",
+      "logo": "The logo is showing. Press “Logo” again to come back."
+    }
   },
   "stage": {
     "now": "Now",
@@ -124,9 +130,9 @@
       "service": "Service order",
       "actions": "Actions"
     },
-    "refModes": "Enter preview · Ctrl+Enter live · Alt+Enter add to service",
+    "refModes": "Enter gets it ready · Ctrl+Enter shows it on screen · Alt+Enter add to service",
     "songModes": "Enter add to service · Alt+Enter edit",
-    "itemModes": "Enter preview · Ctrl+Enter live",
+    "itemModes": "Enter gets it ready · Ctrl+Enter shows it on screen",
     "openInBible": "Open {{ref}} in Bible",
     "goService": "Go to Live service",
     "goSongs": "Go to Songs",
@@ -140,8 +146,8 @@
     "templates": "Templates and saved services",
     "blackoutOn": "Black out the screen",
     "blackoutOff": "Remove black",
-    "clearOn": "Clear text",
-    "clearOff": "Show text",
+    "clearOn": "Hide the text",
+    "clearOff": "Show the text",
     "logoOn": "Show logo",
     "logoOff": "Remove logo",
     "serviceModeOn": "Turn on service mode",
@@ -151,10 +157,10 @@
     "title": "Keyboard shortcuts",
     "slide": "slide",
     "jump": "jump to section",
-    "jumpPreview": "jump to section in preview",
-    "previewToLive": "preview → live",
+    "jumpPreview": "get a section ready",
+    "previewToLive": "show the one ready",
     "black": "black",
-    "clear": "clear text",
+    "clear": "hide the text",
     "logo": "logo",
     "palette": "command palette",
     "settings": "open settings",
@@ -228,12 +234,13 @@
     "tileLabel": "Slide {{n}}, {{section}}: {{text}}. {{state}}",
     "browsing": "Browsing “{{name}}”",
     "actingOn": "Keys act on: {{name}}",
-    "loadPreview": "Load into preview",
+    "loadPreview": "Get this ready",
     "liveEdit": "Live edit",
     "liveEditHint": "Fix this slide's text without interrupting the projection",
     "liveEditNote": "The change only affects this service; the library song is not modified.",
     "text": "Text",
-    "apply": "Apply"
+    "apply": "Apply",
+    "howTo": "Click a slide to get it ready; double-click to show it on screen."
   },
   "timers": {
     "title": "Timers",
@@ -270,7 +277,7 @@
     "prevVerse": "Previous verse",
     "nextVerse": "Next verse",
     "pageOf": "Slide {{n}} of {{total}}",
-    "showLive": "Show live",
+    "showLive": "Show on screen",
     "addToService": "Add to service",
     "layout": "Layout",
     "layouts": {
@@ -376,7 +383,31 @@
     },
     "titleRequiredHint": "Type the title above and save again.",
     "project": "Project",
-    "projectHint": "Shows its slides; nothing goes on screen until you send it."
+    "projectHint": "Shows its slides; nothing goes on screen until you send it.",
+    "count_one": "{{count}} song",
+    "count_other": "{{count}} songs",
+    "sync": {
+      "title": "Songs from Capo",
+      "action": "Sync",
+      "hint": "Brings new songs and corrected lyrics from Capo",
+      "last": "Last time: {{when}}",
+      "justNow": "just now",
+      "never": "never",
+      "intro": "Bring in your songs and their corrected lyrics.",
+      "connect": "Connect Capo",
+      "checkConnection": "Check connection",
+      "nothing": "Everything is up to date",
+      "added_one": "{{count}} new",
+      "added_other": "{{count}} new",
+      "updated_one": "{{count}} updated",
+      "updated_other": "{{count}} updated",
+      "review_one": "See {{count}} to review",
+      "review_other": "See {{count}} to review",
+      "issuesTitle": "Songs to review in Capo",
+      "issuesHint": "Correct them in Capo and sync again.",
+      "openChanged": "This song changed in Capo",
+      "openChangedDetail": "Your unsaved changes are still here. Saving them replaces the lyrics from Capo."
+    }
   },
   "themes": {
     "title": "Themes",
@@ -586,7 +617,7 @@
     },
     "follow": {
       "title": "Holly Tracks",
-      "intro": "The projected lyrics follow the song and section Holly Tracks plays. Songs with the same title link by themselves; correct them here.",
+      "intro": "Lyrics move on their own with the song and part Holly Tracks plays. Songs with the same title are recognised automatically; correct them here.",
       "status": "Status",
       "connected": "Holly Tracks connected",
       "disconnected": "Holly Tracks is not connected",
@@ -596,10 +627,10 @@
       "off": "Stop following",
       "song": "Song in HollyShow",
       "chooseSong": "Choose a song",
-      "unlinked": "Not linked",
+      "unlinked": "Not chosen",
       "keep": "No lyrics: keep",
       "clear": "No lyrics: clear",
-      "save": "Save link",
+      "save": "Save",
       "error": "That could not be done.",
       "phases": {
         "paused": "Holly Tracks is paused: the lyrics stay.",
@@ -611,10 +642,10 @@
         "off": "Not following"
       },
       "problems": {
-        "unlinked": "This song is not linked yet.",
-        "notInService": "The linked song is not in the active service.",
-        "unlinkedSection": "This section is not linked.",
-        "needsReview": "The song changed: check the link."
+        "unlinked": "No lyrics chosen for this song yet.",
+        "notInService": "This song is not in the open service.",
+        "unlinkedSection": "No lyrics chosen for this part.",
+        "needsReview": "The lyrics changed: check what each part shows."
       }
     },
     "capo": {
@@ -629,10 +660,8 @@
       "connected": "Connected",
       "lastSync": "Last sync: {{time}}",
       "neverSynced": "Not synced yet",
-      "syncNow": "Sync now",
       "disconnect": "Disconnect",
       "resultTitle": "Sync result",
-      "summary": "{{added}} added, {{updated}} updated, {{skipped}} skipped",
       "failedTitle": "Songs that could not be imported ({{n}})",
       "warningsTitle": "Warnings ({{n}})",
       "errors": {
@@ -642,7 +671,9 @@
         "url": "The Capo URL is not valid.",
         "notConnected": "Capo is not connected.",
         "generic": "Something went wrong while talking to Capo."
-      }
+      },
+      "whereToSync": "New or corrected lyrics are brought in from Songs, with “Sync”.",
+      "goSongs": "Go to Songs"
     },
     "appearance": {
       "title": "Appearance and language",
@@ -713,6 +744,67 @@
     "capo": {
       "connectFailed": "Could not connect to Capo",
       "syncFailed": "Could not sync with Capo"
+    }
+  },
+  "follow": {
+    "offNoSong": "Turn it on to move along with Holly Tracks.",
+    "offline": {
+      "title": "Holly Tracks is not connected",
+      "detail": "Connect it and the lyrics will move with the music."
+    },
+    "lost": {
+      "title": "Lost the connection to Holly Tracks",
+      "detail": "Lyrics no longer move on their own."
+    },
+    "off": {
+      "title": "Lyrics are not following the music",
+      "detail": "Holly Tracks has “{{song}}” open."
+    },
+    "held": {
+      "title": "Paused: you move the slides",
+      "detail": "It pauses when you change the screen by hand."
+    },
+    "noSong": {
+      "title": "Waiting for a song from Holly Tracks",
+      "detail": "Open one and the lyrics will move on their own."
+    },
+    "following": {
+      "title": "Lyrics are following the music"
+    },
+    "paused": {
+      "title": "The music is paused",
+      "detail": "The lyrics move on when it plays again."
+    },
+    "stopped": {
+      "title": "The music is stopped",
+      "detail": "The lyrics move when it starts playing."
+    },
+    "unlinked": {
+      "title": "No lyrics found for this song",
+      "detail": "Choose which one is “{{song}}”."
+    },
+    "unlinkedSection": {
+      "title": "This part has no lyrics chosen",
+      "detail": "“{{song}}” stays on the previous slide."
+    },
+    "needsReview": {
+      "title": "The lyrics of this song changed",
+      "detail": "Check what each part of “{{song}}” shows."
+    },
+    "notInService": {
+      "title": "This song is not in the service",
+      "detail": "Add “{{song}}” so the lyrics move."
+    },
+    "main": {
+      "connect": "Connect",
+      "follow": "Follow the music",
+      "resume": "Resume",
+      "hold": "Pause"
+    },
+    "fix": {
+      "review": "Check lyrics",
+      "choose": "Choose lyrics",
+      "add": "Add to service"
     }
   }
 }
