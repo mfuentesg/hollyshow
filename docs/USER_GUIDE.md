@@ -47,6 +47,10 @@ Está ordenada como Culto: lo que se ve en grande, lo próximo a su derecha y, a
 
 Un tema es cómo se ven las diapositivas: su fondo, su letra y sus márgenes. En grande ves el tema abierto, con una letra de canción o un versículo de muestra; abajo están todos los temas, y un clic abre otro. A la derecha se cambia una cosa a la vez: **Fondo** (color, degradado o imagen), **Letra**, **Márgenes** (una línea punteada muestra hasta dónde llega el texto) y **Transición**. Nada cambia en pantalla hasta que pulses «Guardar».
 
+**Ajustes**
+
+El menú de la izquierda dice cómo está cada sección (si el proyector está abierto, cuántos equipos hay conectados, cuándo se sincronizó Capo), así que muchas veces basta con mirarlo. En ámbar, lo que necesita tu atención.
+
 ## 3. Conectar el proyector
 
 1. Conecta el proyector o pantalla por HDMI y configúralo como pantalla extendida (no duplicada) en el sistema.

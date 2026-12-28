@@ -562,6 +562,30 @@
     }
   },
   "settings": {
+    "status": {
+      "showing": "On screen: {{names}}",
+      "versions_one": "{{count}} version",
+      "versions_other": "{{count}} versions",
+      "follow": {
+        "offline": "Not connected",
+        "lost": "Connection lost",
+        "idle": "Connected, not following",
+        "held": "Paused",
+        "following": "Lyrics follow the music",
+        "on": "Connected",
+        "review": "Lyrics need choosing"
+      },
+      "capo": {
+        "off": "Not connected",
+        "failed": "Could not sync",
+        "synced": "Synced {{when}}"
+      },
+      "update": {
+        "installed": "Version {{version}}",
+        "available": "Version {{version}} available",
+        "ready": "Version {{version}} is ready"
+      }
+    },
     "outputs": {
       "title": "Outputs and monitors",
       "intro": "Choose which screen each output opens on and how it looks (theme, blackout behavior).",

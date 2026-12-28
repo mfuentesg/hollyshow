@@ -285,6 +285,20 @@ describe("Bible passage", () => {
 });
 
 describe("settings", () => {
+  it("says how each section stands without opening it", async () => {
+    renderApp("/operator/settings/language");
+    const nav = await screen.findByRole("navigation", { name: "Ajustes" });
+    expect(within(nav).getByRole("link", { name: /Apariencia/ })).toHaveTextContent(
+      "Oscuro · Español",
+    );
+    await waitFor(() =>
+      expect(within(nav).getByRole("link", { name: /Salidas/ })).toHaveTextContent(
+        "Proyector sin abrir",
+      ),
+    );
+    expect(within(nav).getByRole("link", { name: /Biblioteca/ })).toHaveTextContent("3 canciones");
+  });
+
   it("lists outputs and monitors", async () => {
     renderApp("/operator/settings/outputs");
     expect(await screen.findByRole("heading", { name: "Salidas y monitores" })).toBeInTheDocument();

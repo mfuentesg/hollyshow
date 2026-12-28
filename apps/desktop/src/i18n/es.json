@@ -562,6 +562,30 @@
     }
   },
   "settings": {
+    "status": {
+      "showing": "En pantalla: {{names}}",
+      "versions_one": "{{count}} versión",
+      "versions_other": "{{count}} versiones",
+      "follow": {
+        "offline": "Sin conectar",
+        "lost": "Se perdió la conexión",
+        "idle": "Conectado, sin seguir",
+        "held": "En pausa",
+        "following": "La letra sigue la música",
+        "on": "Conectado",
+        "review": "Falta elegir la letra"
+      },
+      "capo": {
+        "off": "Sin conectar",
+        "failed": "No se pudo sincronizar",
+        "synced": "Sincronizado {{when}}"
+      },
+      "update": {
+        "installed": "Versión {{version}}",
+        "available": "Versión {{version}} disponible",
+        "ready": "Versión {{version}} lista"
+      }
+    },
     "outputs": {
       "title": "Salidas y monitores",
       "intro": "Elige en qué pantalla se abre cada salida y cómo se ve (tema, comportamiento con el negro).",

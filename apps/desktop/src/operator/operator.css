@@ -316,9 +316,6 @@
   padding: var(--hs-pad-panel);
   overflow-y: auto;
 }
-.panel--right {
-  width: 356px;
-}
 .center {
   flex: 1;
   display: flex;
@@ -327,12 +324,6 @@
   min-width: 0;
   padding: 16px 28px 26px;
   overflow-y: auto;
-}
-.center__head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 10px 20px;
 }
 
 /* A group of related controls. */
@@ -2368,9 +2359,21 @@ button.picklist__row:focus-visible {
 }
 
 /* ---------- Settings ---------- */
+.settings > .panel {
+  width: 300px;
+  padding: 18px 8px 14px 20px;
+}
+.settings-nav {
+  gap: 2px;
+}
 .settings-nav .song-row {
-  min-height: calc(var(--hs-control) + 6px);
-  font-size: 13px;
+  min-height: 54px;
+}
+.settings-nav .song-row__sub:empty {
+  display: none;
+}
+.settings-nav .song-row.is-warn .song-row__sub {
+  color: var(--hs-amber-text);
 }
 .settings-nav .song-row svg {
   flex: none;
@@ -2380,13 +2383,11 @@ button.picklist__row:focus-visible {
   color: var(--hs-accent-text);
 }
 .settings-main {
-  padding-top: 34px;
-  padding-bottom: 40px;
+  padding: 22px 28px 40px 40px;
 }
 .settings-main > * {
   width: 100%;
-  max-width: 660px;
-  margin-inline: auto;
+  max-width: 720px;
 }
 .settings-page {
   display: flex;
@@ -3184,9 +3185,6 @@ button.picklist__row:focus-visible {
   .ribbon__head .ribbon__tools {
     margin-left: auto;
   }
-  .panel--right {
-    width: 328px;
-  }
   .panel.timeline {
     width: auto;
   }
@@ -3227,8 +3225,12 @@ button.picklist__row:focus-visible {
   .panel {
     width: 240px;
   }
-  .panel--right {
-    width: 304px;
+  .settings > .panel {
+    width: 260px;
+    padding-left: 14px;
+  }
+  .settings-main {
+    padding-left: 24px;
   }
   .order-item.is-live .order-item__title {
     font-size: 15px;
