@@ -176,10 +176,26 @@ describe("themes", () => {
     expect(preview).toBeInTheDocument();
     const name = await screen.findByLabelText("Nombre");
     expect(name).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Guardar" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Guardado" })).toBeDisabled();
     const user = userEvent.setup();
     await user.type(name, "x");
     expect(screen.getByRole("button", { name: "Guardar" })).toBeEnabled();
+  });
+});
+
+describe("themes", () => {
+  it("lets a number be typed before it is within its limits", async () => {
+    const user = userEvent.setup();
+    renderApp("/operator/themes");
+    await user.click(await screen.findByRole("tab", { name: "Letra" }));
+    const max = screen.getByLabelText("Tamaño máximo (px)");
+    await user.clear(max);
+    await user.type(max, "150");
+    expect(max).toHaveValue(150);
+    await user.clear(max);
+    await user.type(max, "900");
+    await user.tab();
+    expect(max).toHaveValue(400);
   });
 });
 
@@ -206,7 +222,7 @@ describe("themes that would be lost", () => {
       return r.items.length;
     };
     const before = await count();
-    await user.click(screen.getByRole("button", { name: "Eliminar" }));
+    await user.click(screen.getByRole("button", { name: "Eliminar tema" }));
     const dialog = await screen.findByRole("dialog", { name: "Eliminar tema" });
     expect(await count()).toBe(before);
     await user.click(within(dialog).getByRole("button", { name: "Eliminar" }));

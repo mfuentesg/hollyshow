@@ -487,7 +487,6 @@
       "right": "Right"
     },
     "textColor": "Text color",
-    "background": "Background",
     "backgroundKind": "Background type",
     "bg": {
       "color": "Color",
@@ -499,7 +498,6 @@
     "gradFrom": "Start color",
     "gradTo": "End color",
     "gradAngle": "Angle (°)",
-    "font": "Typography",
     "fontFamily": "Font",
     "weight": "Weight",
     "lineHeight": "Line height",
@@ -510,14 +508,12 @@
     "italic": "Italic",
     "uppercase": "Uppercase",
     "shadow": "Shadow",
-    "margins": "Safe margins (%)",
     "margin": {
       "top": "Top",
       "right": "Right",
       "bottom": "Bottom",
       "left": "Left"
     },
-    "transition": "Transition",
     "transitionKind": "Type",
     "transitions": {
       "cut": "Cut",
@@ -532,7 +528,7 @@
     "lineByLine": "Reveal line by line",
     "showCopyright": "Show copyright",
     "showVersion": "Show Bible version",
-    "livePreview": "Live preview",
+    "livePreview": "How it will look",
     "sample": "Sample",
     "sampleLyrics": "Song lyrics",
     "sampleBible": "Bible verse",
@@ -546,7 +542,24 @@
     "pickImage": "Find backgrounds…",
     "pickImageTitle": "Find backgrounds",
     "deleteTitle": "Delete theme",
-    "deleteBody": "“{{name}}” will be deleted. This cannot be undone."
+    "deleteBody": "“{{name}}” will be deleted. This cannot be undone.",
+    "controls": "What this theme is made of",
+    "tabs": {
+      "background": "Background",
+      "font": "Text",
+      "margins": "Margins",
+      "transition": "Transition"
+    },
+    "upToDate": "Saved",
+    "howTo": "Choose a theme to edit it",
+    "marginsHint": "Text stays inside the dashed line. Raise them if the projector cuts the edges.",
+    "weights": {
+      "400": "Regular",
+      "500": "Medium",
+      "600": "Semibold",
+      "700": "Bold",
+      "800": "Extra bold"
+    }
   },
   "settings": {
     "outputs": {

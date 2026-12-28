@@ -27,7 +27,7 @@ Actualizado el 28 de diciembre de 2026.
 
 - [x] **Biblia**: el capítulo como cinta de versículos abajo; En vivo y lo próximo arriba, como en Culto; un solo campo de referencia, grande; versiones y disposición en el encabezado de la cinta. Se quitaron «Palabras de Jesús en rojo» y «Mostrar derechos», que solo cambiaban la vista previa y no el proyector.
 - [ ] Después de mostrar un pasaje suelto desde Biblia, «Siguiente» en Culto o en el celular puede saltar al primer momento del culto (regla de `next_target` en `reducer.rs`, anterior a este rediseño). Que vuelva a donde iba.
-- [ ] **Temas**: vista previa grande arriba, temas como cinta de miniaturas y los controles en tres grupos: fondo, letra y márgenes.
+- [x] **Temas**: vista previa grande, temas como cinta de miniaturas y los controles a la derecha, un grupo a la vez: fondo, letra, márgenes y transición.
 - [ ] **Ajustes**: columna alineada a la izquierda y el estado de cada sección en el menú («2 equipos», «Capo al día»).
 
 - [x] **Avisos emergentes:** se quedan arriba al centro, más anchos y bajos para terminar antes de la imagen en vivo. Abajo a la izquierda taparían el orden del culto y la cinta, que se pulsan; arriba solo tapan un título.

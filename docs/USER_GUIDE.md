@@ -43,6 +43,10 @@ Está ordenada como Culto: lo que se ve en grande, lo próximo a su derecha y, a
 - **Versiones y aspecto:** en el encabezado de la cinta eliges hasta 4 versiones en paralelo, su disposición, y si cada diapositiva lleva un versículo o el pasaje completo.
 - **«Agregar al culto»** guarda el pasaje en el orden del culto para después.
 
+**Temas**
+
+Un tema es cómo se ven las diapositivas: su fondo, su letra y sus márgenes. En grande ves el tema abierto, con una letra de canción o un versículo de muestra; abajo están todos los temas, y un clic abre otro. A la derecha se cambia una cosa a la vez: **Fondo** (color, degradado o imagen), **Letra**, **Márgenes** (una línea punteada muestra hasta dónde llega el texto) y **Transición**. Nada cambia en pantalla hasta que pulses «Guardar».
+
 ## 3. Conectar el proyector
 
 1. Conecta el proyector o pantalla por HDMI y configúralo como pantalla extendida (no duplicada) en el sistema.

@@ -2034,41 +2034,103 @@ button.picklist__row:focus-visible {
   padding: 0;
   list-style: none;
 }
-.theme-preview {
-  position: sticky;
-  top: 76px;
-}
 
 /* ---------- Themes ---------- */
-.theme-swatch {
+.themes-page {
+  flex: 1;
+  display: grid;
+  grid-template: minmax(0, 1fr) auto / minmax(0, 1fr);
+  min-width: 0;
+  min-height: 0;
+}
+.theme-editor {
+  display: grid;
+  grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) clamp(380px, 33vw, 480px);
+  gap: 10px 32px;
+  min-height: 0;
+  padding: 0 24px 16px 28px;
+}
+.theme-editor .editor__bar {
+  grid-column: 1 / -1;
+}
+/* As large as the window lets it, by width or by height. */
+.theme-look {
+  min-height: 0;
+  padding: 1px;
+  container-type: size;
+}
+.theme-look .monitor {
+  width: min(100%, calc((100cqh - 36px) * 16 / 9));
+}
+.theme-look .monitor__screen {
+  width: 100%;
+}
+.theme-look__safe {
+  position: absolute;
+  border: 1px dashed var(--hs-on-screen);
+  /* Seen on a light background too. */
+  outline: 1px dashed var(--hs-screen);
+  pointer-events: none;
+}
+.theme-controls {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.theme-controls .hs-tabs {
   flex: none;
-  display: grid;
-  place-items: center;
-  width: 36px;
-  height: 22px;
-  border-radius: 5px;
-  box-shadow: inset 0 0 0 1px var(--hs-border-strong);
-  font-size: 11px;
-  line-height: 1;
+  flex-wrap: nowrap;
 }
-.theme-split {
-  display: grid;
-  grid-template-columns: minmax(300px, 380px) minmax(0, 1fr);
-  gap: 26px;
-  align-items: start;
+.theme-controls .hs-tab {
+  padding: 0 clamp(9px, 1vw, 16px);
 }
-.theme-split .stack {
-  gap: 22px;
+.theme-controls__panel {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  min-height: 0;
+  margin: 0 -8px;
+  padding: 16px 8px 8px;
+  overflow-y: auto;
 }
-.theme-split .song-fields {
+.theme-controls__panel > * {
+  flex: none;
+}
+.theme-controls__panel > .hs-btn {
+  align-self: flex-start;
+}
+.theme-controls__panel p {
+  margin: 0;
+  line-height: 1.45;
+}
+.theme-controls .song-fields {
   grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px 16px;
 }
-.theme-split .fields-4 {
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+.theme-controls .switches .hs-switch {
+  min-height: var(--hs-control-next);
 }
-.preview-tile__screen--big {
-  border-radius: var(--hs-radius-md);
-  box-shadow: 0 0 0 1px var(--hs-border-strong);
+.ribbon__title {
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 24px;
+}
+.blk--theme {
+  --sec: var(--hs-sec-other);
+  padding: 0;
+}
+.blk--theme.is-on {
+  --sec: var(--hs-accent);
+}
+.blk--theme .blk__pick {
+  cursor: pointer;
+}
+.blk--theme .blk__pick .blk__name {
+  padding: 0 4px;
+}
+.pick--bare .hs-select {
+  padding-left: 12px;
 }
 .color-field {
   display: flex;
@@ -3220,14 +3282,10 @@ button.picklist__row:focus-visible {
   .work__preview ul {
     grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
   }
-  .theme-split {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .theme-preview {
-    order: -1;
-    top: 48px;
-    z-index: 4;
-    max-width: 420px;
+  .theme-editor {
+    grid-template-columns: minmax(0, 1fr) 320px;
+    gap: 6px 20px;
+    padding-inline: 20px 16px;
   }
 }
 @media (max-height: 800px) {

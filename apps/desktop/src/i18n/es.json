@@ -487,7 +487,6 @@
       "right": "Derecha"
     },
     "textColor": "Color del texto",
-    "background": "Fondo",
     "backgroundKind": "Tipo de fondo",
     "bg": {
       "color": "Color",
@@ -499,7 +498,6 @@
     "gradFrom": "Color inicial",
     "gradTo": "Color final",
     "gradAngle": "Ángulo (°)",
-    "font": "Tipografía",
     "fontFamily": "Fuente",
     "weight": "Grosor",
     "lineHeight": "Interlineado",
@@ -510,14 +508,12 @@
     "italic": "Cursiva",
     "uppercase": "Mayúsculas",
     "shadow": "Sombra",
-    "margins": "Márgenes seguros (%)",
     "margin": {
       "top": "Arriba",
       "right": "Derecha",
       "bottom": "Abajo",
       "left": "Izquierda"
     },
-    "transition": "Transición",
     "transitionKind": "Tipo",
     "transitions": {
       "cut": "Corte",
@@ -532,7 +528,7 @@
     "lineByLine": "Mostrar línea por línea",
     "showCopyright": "Mostrar derechos de autor",
     "showVersion": "Mostrar versión bíblica",
-    "livePreview": "Vista previa en vivo",
+    "livePreview": "Así se verá",
     "sample": "Muestra",
     "sampleLyrics": "Letra de canción",
     "sampleBible": "Versículo",
@@ -546,7 +542,24 @@
     "pickImage": "Buscar fondos…",
     "pickImageTitle": "Buscar fondos",
     "deleteTitle": "Eliminar tema",
-    "deleteBody": "Se eliminará «{{name}}». No se puede deshacer."
+    "deleteBody": "Se eliminará «{{name}}». No se puede deshacer.",
+    "controls": "Cómo es este tema",
+    "tabs": {
+      "background": "Fondo",
+      "font": "Letra",
+      "margins": "Márgenes",
+      "transition": "Transición"
+    },
+    "upToDate": "Guardado",
+    "howTo": "Elige un tema para editarlo",
+    "marginsHint": "El texto queda dentro de la línea punteada. Auméntalos si el proyector corta los bordes.",
+    "weights": {
+      "400": "Normal",
+      "500": "Medio",
+      "600": "Semigrueso",
+      "700": "Grueso",
+      "800": "Muy grueso"
+    }
   },
   "settings": {
     "outputs": {
