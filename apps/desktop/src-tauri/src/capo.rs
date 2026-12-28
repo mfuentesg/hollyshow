@@ -675,6 +675,17 @@ mod tests {
         assert!(fetch_all(&f, None).await.is_ok());
     }
 
+    /// The shape Capo exports since it was narrowed to the song list and lyrics.
+    #[test]
+    fn a_song_with_only_title_artist_and_lyrics_is_accepted() {
+        let page: Page = serde_json::from_str(
+            r#"{"songs":[{"id":"a","title":"Santo","artist":null,"lyrics":"Santo","updated_at":"2026-12-27T00:00:00Z"}],
+               "next_cursor":null,"server_time":"2026-12-27T00:00:00Z"}"#,
+        )
+        .expect("page parses");
+        assert_eq!(page.songs[0].status, "published");
+    }
+
     #[test]
     fn endpoint_keeps_the_base_path() {
         for (base, want) in [

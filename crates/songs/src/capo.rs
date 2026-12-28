@@ -16,10 +16,16 @@ pub struct CapoSong {
     pub key: Option<String>,
     pub bpm: Option<i64>,
     pub lyrics: Option<String>,
+    /// Capo no longer exports it: a song it sends is one to import.
+    #[serde(default = "published")]
     pub status: String,
     #[serde(default)]
     pub tags: Vec<String>,
     pub updated_at: String,
+}
+
+fn published() -> String {
+    "published".into()
 }
 
 pub fn capo_song_id(capo_id: &str) -> SongId {
