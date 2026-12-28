@@ -1,94 +1,41 @@
+import {
+  IconSlides as SharedIconSlides,
+  IconList as SharedIconList,
+  IconBook as SharedIconBook,
+  IconChat as SharedIconChat,
+  IconLeft as SharedIconLeft,
+  IconRight as SharedIconRight,
+  IconSearch as SharedIconSearch,
+  IconMusic as SharedIconMusic,
+  IconSun as SharedIconSun,
+  IconMoon as SharedIconMoon,
+  IconCheck as SharedIconCheck,
+  IconAlert as SharedIconAlert,
+  type IconProps,
+} from "@hollyshow/ui";
 import type { ConnectionStatus, Cue, Role } from "@hollyshow/protocol";
-import { useEffect, useState, type ReactNode, type SVGProps } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { useT } from "../lib/i18n";
 import { slideText } from "../lib/slideText";
 import { toggleTheme, useTheme } from "../lib/theme";
 
-type IconProps = SVGProps<SVGSVGElement> & { size?: number };
-const Svg = ({ size = 20, children, ...p }: IconProps) => (
-  <svg
-    width={size}
-    height={size}
-    viewBox="0 0 24 24"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth={2}
-    strokeLinecap="round"
-    strokeLinejoin="round"
-    aria-hidden="true"
-    {...p}
-  >
-    {children}
-  </svg>
-);
-export const IconSlides = (p: IconProps) => (
-  <Svg {...p}>
-    <rect x="3" y="5" width="18" height="12" rx="2" />
-    <path d="M8 21h8" />
-  </Svg>
-);
-export const IconList = (p: IconProps) => (
-  <Svg {...p}>
-    <path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01" />
-  </Svg>
-);
-export const IconBook = (p: IconProps) => (
-  <Svg {...p}>
-    <path d="M4 4h7a3 3 0 0 1 3 3v13a2 2 0 0 0-2-2H4zM20 4h-5" />
-    <path d="M20 4v14h-6" />
-  </Svg>
-);
-export const IconChat = (p: IconProps) => (
-  <Svg {...p}>
-    <path d="M4 5h16v11H8l-4 4z" />
-  </Svg>
-);
-export const IconLeft = (p: IconProps) => (
-  <Svg strokeWidth={2.4} {...p}>
-    <path d="M15 5l-7 7 7 7" />
-  </Svg>
-);
-export const IconRight = (p: IconProps) => (
-  <Svg strokeWidth={2.4} {...p}>
-    <path d="M9 5l7 7-7 7" />
-  </Svg>
-);
-export const IconSearch = (p: IconProps) => (
-  <Svg {...p}>
-    <circle cx="11" cy="11" r="7" />
-    <path d="M20 20l-3.5-3.5" />
-  </Svg>
-);
-export const IconMusic = (p: IconProps) => (
-  <Svg {...p}>
-    <path d="M9 18V6l11-2v12" />
-    <circle cx="6.5" cy="18" r="2.5" />
-    <circle cx="17.5" cy="16" r="2.5" />
-  </Svg>
-);
-
-export const IconSun = (p: IconProps) => (
-  <Svg {...p}>
-    <circle cx="12" cy="12" r="4" />
-    <path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M18.7 5.3l-1.4 1.4M6.7 17.3l-1.4 1.4" />
-  </Svg>
-);
-export const IconMoon = (p: IconProps) => (
-  <Svg {...p}>
-    <path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z" />
-  </Svg>
-);
-export const IconCheck = (p: IconProps) => (
-  <Svg {...p}>
-    <path d="M5 12.5l4.5 4.5L19 7.5" />
-  </Svg>
-);
-export const IconAlert = (p: IconProps) => (
-  <Svg {...p}>
-    <circle cx="12" cy="12" r="9" />
-    <path d="M12 7.5v5.5M12 16.2h.01" />
-  </Svg>
-);
+/** The phone draws the shared icons larger than the desktop does. */
+const phone = (Glyph: (props: IconProps) => ReactNode) =>
+  function PhoneIcon(props: IconProps) {
+    return <Glyph size={20} {...props} />;
+  };
+export const IconSlides = phone(SharedIconSlides);
+export const IconList = phone(SharedIconList);
+export const IconBook = phone(SharedIconBook);
+export const IconChat = phone(SharedIconChat);
+export const IconLeft = phone(SharedIconLeft);
+export const IconRight = phone(SharedIconRight);
+export const IconSearch = phone(SharedIconSearch);
+export const IconMusic = phone(SharedIconMusic);
+export const IconSun = phone(SharedIconSun);
+export const IconMoon = phone(SharedIconMoon);
+export const IconCheck = phone(SharedIconCheck);
+export const IconAlert = phone(SharedIconAlert);
 
 /** Shows what a tap gives: a sun in the dark, a moon in the light (as in Holly Tracks). */
 export function ThemeButton() {

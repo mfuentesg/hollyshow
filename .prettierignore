@@ -12,3 +12,5 @@ crates/media/tests/fixtures/
 crates/server/src/pages/
 # Byte-compared wire fixtures (crates/core/tests/show_remote_fixtures.rs)
 crates/core/tests/fixtures/show/
+.claude
+.superpowers
