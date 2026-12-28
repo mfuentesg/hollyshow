@@ -139,7 +139,11 @@ impl CapoSource for HttpSource {
             .client
             .get(self.endpoint.clone())
             .bearer_auth(&self.token)
-            .query(&[("limit", PAGE_SIZE.to_string())]);
+            // Words only: the projector shows no chords and this keeps them out of the slides.
+            .query(&[
+                ("limit", PAGE_SIZE.to_string()),
+                ("chords", "false".to_string()),
+            ]);
         if let Some(s) = since {
             req = req.query(&[("updated_since", s)]);
         }
@@ -250,7 +254,7 @@ const KEY_TOKEN: &str = "capo.token";
 const KEY_LAST_SYNC: &str = "capo.last_sync";
 const KEY_IMPORTER: &str = "capo.importer_version";
 /// Bump when the importer reads Capo lyrics differently: the next sync then re-imports all songs.
-const IMPORTER_VERSION: &str = "2";
+const IMPORTER_VERSION: &str = "3";
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -887,7 +891,7 @@ mod tests {
         run_sync(&app, &repos.settings, &f, false, 5).await.unwrap();
         assert_eq!(
             repos.settings.get(KEY_IMPORTER).unwrap().as_deref(),
-            Some("2")
+            Some(IMPORTER_VERSION)
         );
         run_sync(&app, &repos.settings, &f, false, 5).await.unwrap();
         let calls = f.calls.lock().unwrap();

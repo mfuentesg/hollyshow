@@ -216,7 +216,8 @@
       "text": "Texto",
       "countdown": "Cuenta regresiva",
       "header": "Sección"
-    }
+    },
+    "quickName": "Proyección rápida"
   },
   "slides": {
     "title": "Diapositivas",
@@ -373,7 +374,9 @@
       "tag": "Remate",
       "interlude": "Interludio",
       "other": "Otro"
-    }
+    },
+    "project": "Proyectar",
+    "projectHint": "Muestra sus diapositivas; no sale en pantalla hasta que la envíes."
   },
   "themes": {
     "title": "Temas",

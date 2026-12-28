@@ -117,7 +117,9 @@ export function CommandPalette({ onClose, onOpenTemplates, onOpenHelp }: Palette
         modes: t("palette.songModes"),
         run: (mode) => {
           if (mode === "alt") return nav(`/operator/songs/${encodeURIComponent(s.id)}`);
-          if (!playlist) return;
+          if (!playlist) {
+            return void op.projectSong(s).then((ok) => ok && nav("/operator"));
+          }
           const item = newItem(
             s.title,
             { kind: "song", songId: s.id, arrangementId: null, transpose: 0 },

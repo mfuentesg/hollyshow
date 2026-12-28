@@ -7,7 +7,14 @@ import { decideKey, targetKind, type ShortcutAction } from "../lib/shortcuts";
 import type { OperatorCtx } from "./OperatorContext";
 import { selectedEntry } from "./selection";
 
-const ANYWHERE = new Set<ShortcutAction["type"]>(["palette", "settings", "blackout", "logo", "clear", "help"]);
+const ANYWHERE = new Set<ShortcutAction["type"]>([
+  "palette",
+  "settings",
+  "blackout",
+  "logo",
+  "clear",
+  "help",
+]);
 
 /**
  * Window-level keyboard map. Panic keys (B / L / X), the palette and help work on every screen;

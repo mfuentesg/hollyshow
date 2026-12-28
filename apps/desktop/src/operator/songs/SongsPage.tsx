@@ -98,7 +98,21 @@ export function SongsPage() {
       </aside>
       <main className="center" aria-label={t("songs.editor")}>
         {song ? (
-          <SongEditor key={isNew ? "new" : song.id} initial={song} isNew={isNew} />
+          <>
+            {!isNew && (
+              <div className="list-actions songs-project">
+                <Button
+                  variant="primary"
+                  size="sm"
+                  onClick={() => void op.projectSong(song).then((ok) => ok && nav("/operator"))}
+                >
+                  {t("songs.project")}
+                </Button>
+                <span className="muted small">{t("songs.projectHint")}</span>
+              </div>
+            )}
+            <SongEditor key={isNew ? "new" : song.id} initial={song} isNew={isNew} />
+          </>
         ) : (
           <div className="empty-state">
             {!id && (

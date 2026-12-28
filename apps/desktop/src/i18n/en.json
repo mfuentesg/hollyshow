@@ -216,7 +216,8 @@
       "text": "Text",
       "countdown": "Countdown",
       "header": "Heading"
-    }
+    },
+    "quickName": "Quick projection"
   },
   "slides": {
     "title": "Slides",
@@ -373,7 +374,9 @@
       "tag": "Tag",
       "interlude": "Interlude",
       "other": "Other"
-    }
+    },
+    "project": "Project",
+    "projectHint": "Shows its slides; nothing goes on screen until you send it."
   },
   "themes": {
     "title": "Themes",

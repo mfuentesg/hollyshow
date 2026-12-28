@@ -25,7 +25,7 @@ import type { HealthInfo, PairingInfo, RemoteDevice } from "../api/host";
 import { usePresentation, type Presentation } from "../hooks/usePresentation";
 import { cmd } from "../lib/cmd";
 import { useHistory } from "../lib/history";
-import { instantiate, toTemplate } from "../lib/playlistOps";
+import { instantiate, toTemplate, withSong } from "../lib/playlistOps";
 import { parseClock } from "../lib/schedule";
 import { errorText, useToasts } from "../hooks/useToasts";
 
@@ -51,6 +51,8 @@ export interface OperatorCtx {
   canRedo: boolean;
   openPlaylist: (id: string) => Promise<void>;
   createFromTemplate: (templateId: string, name: string, date: string | null) => Promise<void>;
+  /** Puts a song on preview, creating a quick service if none is open. True when it is ready. */
+  projectSong: (song: { id: string; title: string }) => Promise<boolean>;
   saveAsTemplate: (name: string) => Promise<void>;
   /** Service start (seconds since midnight) used for the schedule. */
   startSecs: number;
@@ -272,6 +274,25 @@ export function OperatorProvider({ children }: { children: ReactNode }) {
     [api, host, openPlaylist, toasts, t],
   );
 
+  const projectSong = useCallback(
+    async (song: { id: string; title: string }) => {
+      const r = withSong(plRef.current.value ?? null, song, t("service.quickName"));
+      try {
+        if (r.changed) {
+          await host.savePlaylist(r.playlist);
+          await openPlaylist(r.playlist.id);
+        }
+      } catch (e) {
+        toasts.push(errorText(e), "error");
+        return false;
+      }
+      setSelected(r.itemId);
+      await send(cmd.showItem(r.itemId, "preview"));
+      return true;
+    },
+    [host, openPlaylist, send, toasts, t],
+  );
+
   const saveAsTemplate = useCallback(
     async (name: string) => {
       const cur = plRef.current.value;
@@ -319,6 +340,7 @@ export function OperatorProvider({ children }: { children: ReactNode }) {
             canRedo: pl.canRedo,
             openPlaylist,
             createFromTemplate,
+            projectSong,
             saveAsTemplate,
             startSecs,
             setStartTime,
@@ -349,6 +371,7 @@ export function OperatorProvider({ children }: { children: ReactNode }) {
       redo,
       openPlaylist,
       createFromTemplate,
+      projectSong,
       saveAsTemplate,
       startSecs,
       setStartTime,

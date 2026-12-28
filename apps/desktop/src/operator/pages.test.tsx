@@ -177,3 +177,19 @@ describe("library settings", () => {
     expect(table).toHaveTextContent("Santo, santo, santo");
   });
 });
+
+describe("projecting a song from the library", () => {
+  it("jumps to the service screen with the song selected, without building a service first", async () => {
+    const user = userEvent.setup();
+    const { backend } = renderApp("/operator/songs/song-santo");
+    await user.click(await screen.findByRole("button", { name: /Proyectar|Project/ }));
+    await waitFor(() =>
+      expect(screen.getByRole("link", { name: /^(Culto|Service)$/ })).toHaveAttribute(
+        "aria-current",
+        "page",
+      ),
+    );
+    await waitFor(() => expect(backend).toBeDefined());
+    expect(await screen.findByRole("heading", { name: /Santo, santo, santo/ })).toBeInTheDocument();
+  });
+});

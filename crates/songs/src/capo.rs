@@ -28,6 +28,30 @@ fn published() -> String {
     "published".into()
 }
 
+/// A line whose every word reads as a chord (`C Bm7 D`): nobody sings it.
+fn is_chord_line(line: &str) -> bool {
+    let mut words = line.split_whitespace().peekable();
+    words.peek().is_some() && words.all(is_chord)
+}
+
+fn is_chord(word: &str) -> bool {
+    let (chord, bass) = word.split_once('/').unwrap_or((word, ""));
+    let note = |s: &str| -> Option<String> {
+        let rest = s.strip_prefix(['A', 'B', 'C', 'D', 'E', 'F', 'G'])?;
+        Some(rest.strip_prefix(['#', 'b']).unwrap_or(rest).to_string())
+    };
+    let Some(mut quality) = note(chord) else {
+        return false;
+    };
+    for part in ["maj", "min", "sus", "dim", "aug", "add", "m"] {
+        quality = quality.replace(part, "");
+    }
+    quality
+        .chars()
+        .all(|c| c.is_ascii_digit() || c == '#' || c == 'b')
+        && (bass.is_empty() || note(bass).is_some_and(|r| r.is_empty()))
+}
+
 pub fn capo_song_id(capo_id: &str) -> SongId {
     SongId::new(format!("capo:{capo_id}"))
 }
@@ -56,6 +80,16 @@ pub fn song_from_capo(
         .into_iter()
         .next()
         .ok_or_else(|| ImportError::Malformed("no se encontro ninguna cancion".into()))?;
+    // Capo's chord stripping can leave a chord line, or a section that was only chords.
+    for section in &mut song.sections {
+        section.lyrics = section
+            .lyrics
+            .lines()
+            .filter(|l| !is_chord_line(l))
+            .collect::<Vec<_>>()
+            .join("\n");
+    }
+    song.sections.retain(|s| !s.lyrics.trim().is_empty());
     if song.sections.is_empty() {
         return Err(ImportError::Malformed("la cancion no tiene letra".into()));
     }
@@ -172,5 +206,29 @@ mod tests {
     fn strips_a_leading_bom() {
         let s = song(&capo("bom", "Bom", Some("\u{feff}[G]hola")), 1).unwrap();
         assert!(!s.sections[0].lyrics.starts_with('\u{feff}'));
+    }
+
+    #[test]
+    fn chord_leftovers_and_empty_sections_are_not_slides() {
+        let c = CapoSong {
+            id: "x".into(),
+            title: "Prueba".into(),
+            artist: None,
+            key: None,
+            bpm: None,
+            lyrics: Some(
+                "{start_of_verse: Intro}\n\n{end_of_verse}\n{start_of_verse: Verso 1}\n  C Bm7 D\nUna linea cantada\n   D\nA ti me rindo\n{end_of_verse}\n"
+                    .into(),
+            ),
+            status: "published".into(),
+            tags: vec![],
+            updated_at: "2026-01-01T00:00:00Z".into(),
+        };
+        let song = song(&c, 1).expect("imports");
+        assert_eq!(song.sections.len(), 1, "{:?}", song.sections);
+        assert_eq!(
+            song.sections[0].lyrics.trim(),
+            "Una linea cantada\nA ti me rindo"
+        );
     }
 }

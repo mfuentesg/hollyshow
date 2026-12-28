@@ -71,6 +71,32 @@ export function instantiate(template: Playlist, name: string, date: string | nul
   };
 }
 
+/**
+ * The service a song is projected from: the open one, or a quick one when none is open. A song
+ * already in it is reused rather than added again.
+ */
+export function withSong(
+  open: Playlist | null,
+  song: { id: string; title: string },
+  quickName: string,
+): { playlist: Playlist; itemId: string; changed: boolean } {
+  const base: Playlist = open ?? {
+    id: uid("svc"),
+    name: quickName,
+    date: null,
+    isTemplate: false,
+    items: [],
+  };
+  const there = base.items.find((i) => i.content.kind === "song" && i.content.songId === song.id);
+  if (there) return { playlist: base, itemId: there.id, changed: false };
+  const item = newItem(
+    song.title,
+    { kind: "song", songId: song.id, arrangementId: null, transpose: 0 },
+    240,
+  );
+  return { playlist: addItem(base, item), itemId: item.id, changed: true };
+}
+
 export function itemKindLabelKey(c: ItemContent): string {
   switch (c.kind) {
     case "song":

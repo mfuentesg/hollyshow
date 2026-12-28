@@ -9,6 +9,7 @@ import {
   removeItem,
   toTemplate,
   updateItem,
+  withSong,
 } from "./playlistOps";
 
 const base = (): Playlist => ({
@@ -49,5 +50,29 @@ describe("playlist ops", () => {
     expect(s.isTemplate).toBe(false);
     expect(s.items.map((i) => i.id)).not.toEqual(t.items.map((i) => i.id));
     expect(t.items.length).toBe(3);
+  });
+});
+
+describe("withSong", () => {
+  const content = (songId: string) =>
+    ({ kind: "song", songId, arrangementId: null, transpose: 0 }) as const;
+
+  it("creates a quick service when none is open", () => {
+    const r = withSong(null, { id: "s1", title: "Santo" }, "Proyección rápida");
+    expect(r.playlist.name).toBe("Proyección rápida");
+    expect(r.playlist.isTemplate).toBe(false);
+    expect(r.playlist.items.map((i) => i.content)).toEqual([content("s1")]);
+    expect(r.itemId).toBe(r.playlist.items[0]!.id);
+    expect(r.changed).toBe(true);
+  });
+
+  it("adds to the open service once, and reuses the song already there", () => {
+    const first = withSong(null, { id: "s1", title: "Santo" }, "x");
+    const again = withSong(first.playlist, { id: "s1", title: "Santo" }, "x");
+    expect(again.changed).toBe(false);
+    expect(again.itemId).toBe(first.itemId);
+    const other = withSong(first.playlist, { id: "s2", title: "Otra" }, "x");
+    expect(other.playlist.items).toHaveLength(2);
+    expect(other.playlist.id).toBe(first.playlist.id);
   });
 });
