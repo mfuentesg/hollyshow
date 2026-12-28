@@ -1,6 +1,6 @@
 /* Design tokens: «Console», shared with Holly Tracks (Theme.console, Metrics) and Holly Mixer (Theme):
    graphite surfaces, violet accent, controls told apart by their fill and not by an outline. See
-   docs/design/README.md. Two themes: Console (dark, the default) and Daylight (light), picked with
+   docs/design/README.md. Two themes: Console, dark (the default) and light, picked with
    `data-theme` on <html>. Only the operator window and the phone set it: the projector and the stage
    display are always as they were. */
 @import "@fontsource/barlow/500.css";
@@ -129,40 +129,41 @@
   --hs-radius-pill: 999px;
 }
 
-/* Daylight: ink on paper (Holly Tracks, Theme.daylight). Three values are a step darker than there
-   to keep AA on every surface of this app: secondary text, field edge and "connected". */
+/* Console in light (Holly Tracks, Theme.consoleLight): cool grey, white cards and the same violet as in
+   the dark one. Four values are a step darker than there to keep AA on every surface of this app: field
+   edge, "connected", and the violet and grey a section code is written on. */
 [data-theme="light"] {
-  --hs-well: #ded9d0;
-  --hs-bg: #e8e5df;
-  --hs-chrome: #f3f2ee;
+  --hs-well: #d7dae0;
+  --hs-bg: #e4e6e8;
+  --hs-chrome: #f1f2f5;
   --hs-surface: #ffffff;
-  --hs-card: #efece8;
-  --hs-elevated: #ded9d0;
+  --hs-card: #eceef2;
+  --hs-elevated: #d7dae0;
   --hs-key: #ffffff;
-  --hs-key-hover: #f6f4f0;
-  --hs-key-press: #e4dfd5;
-  --hs-key-edge: rgb(26 23 20 / 26%);
-  --hs-control-hover: #d2ccc1;
+  --hs-key-hover: #f4f5f8;
+  --hs-key-press: #dfe1e6;
+  --hs-key-edge: rgb(22 25 29 / 26%);
+  --hs-control-hover: #c9cdd6;
   --hs-selected: #ffffff;
-  --hs-border: rgb(26 23 20 / 12%);
-  --hs-border-strong: rgb(26 23 20 / 24%);
-  --hs-edge: #7a7367;
-  --hs-field-edge: #857d71;
-  --hs-hover: rgb(26 23 20 / 6%);
-  --hs-hover-strong: rgb(26 23 20 / 12%);
-  --hs-shadow: rgb(26 23 20 / 18%);
-  --hs-scrim: rgb(26 23 20 / 42%);
+  --hs-border: rgb(22 25 29 / 12%);
+  --hs-border-strong: rgb(22 25 29 / 24%);
+  --hs-edge: #6b7280;
+  --hs-field-edge: #7a8190;
+  --hs-hover: rgb(22 25 29 / 6%);
+  --hs-hover-strong: rgb(22 25 29 / 12%);
+  --hs-shadow: rgb(22 25 29 / 18%);
+  --hs-scrim: rgb(22 25 29 / 42%);
 
-  --hs-text: #1a1714;
-  --hs-text-secondary: #5f584e;
+  --hs-text: #16191d;
+  --hs-text-secondary: #505a6c;
 
-  --hs-accent: #1a1714;
-  --hs-accent-hover: #3b352e;
+  --hs-accent: #6d57ff;
+  --hs-accent-hover: #5f48f0;
   --hs-on-accent: #ffffff;
-  --hs-accent-press: #000000;
-  --hs-accent-tint: #e4dfd5;
-  --hs-accent-tint-hover: #d9d3c7;
-  --hs-accent-text: #1a1714;
+  --hs-accent-press: #5238db;
+  --hs-accent-tint: #e3deff;
+  --hs-accent-tint-hover: #d6cfff;
+  --hs-accent-text: #4a35c9;
 
   --hs-amber-tint: #fbebc8;
   --hs-amber-text: #7a5200;
@@ -179,26 +180,25 @@
   --hs-preview-text: #2f5fb3;
   --hs-ok: #0e7a4b;
   --hs-on-ok: #ffffff;
-  --hs-link: #0e6a60;
-  --hs-link-tint: #d5ece8;
-  --hs-chip-blue: #e4dfd5;
-  --hs-chip-blue-text: #1a1714;
-  --hs-text-bible-alt: #3b352e;
+  --hs-link: #0b6a87;
+  --hs-link-tint: #d3ecf4;
+  --hs-chip-blue: #e3deff;
+  --hs-chip-blue-text: #29206b;
+  --hs-text-bible-alt: #333a45;
   --hs-danger-text: #b3261e;
   --hs-danger-tint: #f8dedc;
   --hs-danger-hover: #f4d3d0;
-  /* Not a black key: on paper it would be the twin of "Next", which is ink. */
-  --hs-black: #ffffff;
-  --hs-on-black: #1a1714;
-  --hs-black-edge: #1a1714;
+  --hs-black: #16191d;
+  --hs-on-black: #ffffff;
+  --hs-black-edge: #16191d;
 
-  --hs-sec-verse: #9f84ed;
-  --hs-sec-prechorus: #dd729b;
-  --hs-sec-chorus: #e8742a;
-  --hs-sec-bridge: #9b8bc4;
-  --hs-sec-other: #8a8276;
-  --hs-sec-ink: #1a1714;
-  --hs-caret: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' fill='none' stroke='%235f584e' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' viewBox='0 0 24 24'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  --hs-sec-verse: #7f6bff;
+  --hs-sec-prechorus: #bf76e3;
+  --hs-sec-chorus: #ff539d;
+  --hs-sec-bridge: #16a0c8;
+  --hs-sec-other: #7c8493;
+  --hs-sec-ink: #16191d;
+  --hs-caret: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' fill='none' stroke='%23505a6c' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' viewBox='0 0 24 24'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
 
   color-scheme: light;
 }

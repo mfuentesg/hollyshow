@@ -42,7 +42,7 @@ Actualizado el 28 de diciembre de 2026.
 - [ ] Reanudar el seguimiento solo al quitar Negro, sin pulsar «Retomar».
 - [ ] Ocultar la franja de Holly Tracks a quien no lo usa.
 - [ ] Atajo de teclado para «Retomar».
-- [ ] Tema claro: se usa _Daylight_ (cálido); la alternativa de Holly Tracks es _Console claro_ (gris frío).
+- [x] Tema claro: gris frío, el «Console» claro de Holly Tracks. Conserva el violeta y deja las dos apps iguales en claro y en oscuro.
 
 ## Canciones y sincronización
 

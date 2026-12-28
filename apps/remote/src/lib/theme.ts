@@ -4,7 +4,7 @@ import { KEYS, safeStorage } from "./safeStorage";
 /** Theme of this phone. Dark unless the person changes it: a white screen lights up a dark room. */
 export type Theme = "dark" | "light";
 
-const COLOR: Record<Theme, string> = { dark: "#0e1013", light: "#e8e5df" };
+const COLOR: Record<Theme, string> = { dark: "#0e1013", light: "#e4e6e8" };
 let current: Theme = "dark";
 const listeners = new Set<() => void>();
 
