@@ -282,6 +282,13 @@ describe("Bible passage", () => {
     await user.dblClick(screen.getByRole("button", { name: /^Versículo 4:/ }));
     await waitFor(() => expect(backend.state.live?.slide.label).toBe("Salmos 23:4"));
   });
+
+  it("Ctrl+Enter on a verse shows it, as the button says", async () => {
+    const { backend } = renderApp("/operator/bible?ref=Sal 23:1");
+    const verse = await screen.findByRole("button", { name: /^Versículo 2:/ });
+    fireEvent.keyDown(verse, { key: "Enter", ctrlKey: true });
+    await waitFor(() => expect(backend.state.live?.slide.label).toBe("Salmos 23:2"));
+  });
 });
 
 describe("settings", () => {

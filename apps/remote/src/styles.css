@@ -751,7 +751,7 @@ textarea.input {
 .seg-chord {
   font-weight: 600;
   font-size: 0.8em;
-  color: var(--hs-accent);
+  color: var(--hs-accent-text);
   min-height: 1.2em;
   padding-right: 6px;
 }
@@ -772,7 +772,7 @@ textarea.input {
   font-size: 14px;
 }
 .order li.cur {
-  color: var(--hs-accent);
+  color: var(--hs-accent-text);
   font-weight: 600;
 }
 

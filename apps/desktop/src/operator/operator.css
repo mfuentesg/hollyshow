@@ -3264,6 +3264,9 @@ button.picklist__row:focus-visible {
   .pick .hs-select {
     max-width: 150px;
   }
+  .versions .hs-select {
+    max-width: 200px;
+  }
   .song-page {
     padding-inline: 20px 16px;
   }

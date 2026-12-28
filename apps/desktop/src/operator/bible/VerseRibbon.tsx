@@ -79,7 +79,8 @@ export function VerseRibbon({
               onKeyDown={(e) => {
                 if (e.key !== "Enter" || e.shiftKey) return;
                 e.preventDefault();
-                onEnter(n);
+                if (e.ctrlKey || e.metaKey) onShow(n);
+                else onEnter(n);
               }}
             >
               <span className="verse-tile__text">{v.text}</span>
