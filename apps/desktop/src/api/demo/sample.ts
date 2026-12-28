@@ -254,6 +254,36 @@ export function sampleBibleCatalog(): BibleCatalogEntry[] {
       source: "Texto de dominio público incluido con la aplicación",
       installed: false,
     },
+    {
+      code: "NBV",
+      name: "Nueva Biblia Viva (Biblica Open)",
+      language: "es",
+      license: "CC BY-SA 4.0",
+      isPublicDomain: false,
+      source: "eBible.org",
+      installed: false,
+      download: true,
+    },
+    {
+      code: "VBL",
+      name: "Versión Biblia Libre",
+      language: "es",
+      license: "CC BY-SA 4.0",
+      isPublicDomain: false,
+      source: "eBible.org",
+      installed: false,
+      download: true,
+    },
+    {
+      code: "WEB",
+      name: "World English Bible",
+      language: "en",
+      license: "Public Domain",
+      isPublicDomain: true,
+      source: "eBible.org",
+      installed: false,
+      download: true,
+    },
   ];
 }
 
