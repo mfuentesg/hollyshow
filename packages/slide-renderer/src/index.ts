@@ -37,3 +37,5 @@ export { parseChordLine, sectionKey } from "./chords";
 export type { ChordLine } from "./chords";
 export { defaultTheme, pickTheme } from "./theme";
 export { useBox, useFontEpoch } from "./hooks";
+export { absoluteIndex, directionBetween, frameFor, nextSlideAfter, positionLabel } from "./frame";
+export type { OutputFrame } from "./frame";

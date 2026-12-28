@@ -8,7 +8,8 @@ import type {
   StateView,
   ThemeId,
 } from "@hollyshow/protocol";
-import { sectionKey, type Direction } from "@hollyshow/slide-renderer";
+import { sectionKey } from "./chords";
+import type { Direction } from "./transitions";
 
 /** What one output draws (TS port of `StateView::frame_for` in crates/core/src/state.rs). */
 export interface OutputFrame {

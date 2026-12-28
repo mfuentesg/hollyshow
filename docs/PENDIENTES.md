@@ -76,4 +76,5 @@ Actualizado el 28 de diciembre de 2026.
 
 ## En pausa
 
-- [ ] Enviar la letra a televisores por Wi-Fi sin instalar apps en ellos (PR #2). El Roku probado no lo permite sin una app.
+- [ ] Televisores por Wi-Fi: el PR #2 ya está en `main` (una TV con navegador muestra la salida en `/output/<id>`, ver la guía). Falta probarlo en un televisor real. El Roku probado no lo permite sin una app.
+- [ ] Los fondos e imágenes (`/media/<id>`) se entregan en la red local sin emparejar a quien conozca el id.

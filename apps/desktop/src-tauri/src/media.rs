@@ -134,6 +134,16 @@ fn reply(status: StatusCode, content_type: &str, body: Vec<u8>) -> Response<Vec<
         .unwrap_or_else(|_| Response::new(Vec::new()))
 }
 
+/// The media library as seen by the LAN server (`/media/<id>` for TVs and other network screens).
+pub struct LibrarySource(pub std::sync::Arc<hollyshow_media::DefaultMediaService>);
+
+impl hollyshow_server::MediaSource for LibrarySource {
+    fn path_of(&self, id: &str) -> Option<std::path::PathBuf> {
+        let item = self.0.library().get(id).ok().flatten()?;
+        Some(std::path::PathBuf::from(item.path))
+    }
+}
+
 /// `hollyshow-media://localhost/<id>` -> the stored image.
 pub fn handle<R: tauri::Runtime>(
     ctx: UriSchemeContext<'_, R>,

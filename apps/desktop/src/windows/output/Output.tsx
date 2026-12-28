@@ -1,11 +1,19 @@
-import { SlideView, pickTheme, siblingSlides } from "@hollyshow/slide-renderer";
+import {
+  SlideView,
+  absoluteIndex,
+  directionBetween,
+  frameFor,
+  nextSlideAfter,
+  pickTheme,
+  positionLabel,
+  siblingSlides,
+} from "@hollyshow/slide-renderer";
 import { Logo } from "@hollyshow/ui";
 import { useEffect, useMemo, useRef } from "react";
 import { useParams, useSearchParams } from "react-router-dom";
 import { invoke } from "@tauri-apps/api/core";
 import { inTauri, useApi } from "../../api/context";
 import { FrameStats } from "./frameStats";
-import { absoluteIndex, directionBetween, frameFor, nextSlideAfter, positionLabel } from "./frame";
 import { useLivePresentation } from "./useLivePresentation";
 
 /** Makes the page itself transparent (OBS browser source / capture with alpha). */
