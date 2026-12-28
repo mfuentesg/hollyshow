@@ -1,8 +1,10 @@
 import type { MonitorInfo, OutputId, OutputLook } from "@hollyshow/protocol";
 import {
   Button,
+  EmptyState,
   Field,
   IconClose,
+  IconInfo,
   IconMonitor,
   IconPlus,
   Select,
@@ -73,7 +75,11 @@ export function OutputsSettings() {
         <p>{t("settings.outputs.intro")}</p>
       </header>
 
-      {monitors.length === 0 && <p className="muted">{t("settings.outputs.noMonitors")}</p>}
+      {monitors.length === 0 && (
+        <EmptyState row icon={<IconMonitor />}>
+          {t("settings.outputs.noMonitors")}
+        </EmptyState>
+      )}
 
       <section className="card" aria-labelledby="out-health">
         <h2 id="out-health" className="card__title">
@@ -96,7 +102,9 @@ export function OutputsSettings() {
             ))}
           </dl>
         ) : (
-          <p className="muted">{t("settings.outputs.noHealth")}</p>
+          <EmptyState row icon={<IconInfo />}>
+            {t("settings.outputs.noHealth")}
+          </EmptyState>
         )}
         <p className="muted small">{t("settings.outputs.healthHint")}</p>
       </section>

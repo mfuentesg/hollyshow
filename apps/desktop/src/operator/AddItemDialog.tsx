@@ -1,5 +1,14 @@
 import type { ParallelLayout, ServiceItem, SongSummary } from "@hollyshow/protocol";
-import { Button, Chip, Field, IconSearch, Modal, TextArea, TextInput } from "@hollyshow/ui";
+import {
+  Button,
+  Chip,
+  EmptyState,
+  Field,
+  IconSearch,
+  Modal,
+  TextArea,
+  TextInput,
+} from "@hollyshow/ui";
 import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useApi } from "../api/context";
@@ -110,7 +119,13 @@ export function AddItemDialog({
                 </button>
               </li>
             ))}
-            {songs.length === 0 && <li className="muted pad">{t("songs.noResults")}</li>}
+            {songs.length === 0 && (
+              <li>
+                <EmptyState row icon={<IconSearch />}>
+                  {query ? t("songs.noMatch", { q: query }) : t("songs.noneYet")}
+                </EmptyState>
+              </li>
+            )}
           </ul>
         </div>
       )}

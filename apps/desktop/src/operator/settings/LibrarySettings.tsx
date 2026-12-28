@@ -1,8 +1,10 @@
 import {
   Button,
+  EmptyState,
   Field,
   IconCopy,
   IconDownload,
+  IconMusic,
   IconReport,
   IconUpload,
   SwitchRow,
@@ -194,24 +196,20 @@ export function LibrarySettings() {
           </Button>
           <Button
             icon={<IconCopy />}
-            variant="ghost"
             disabled={busy || !rows?.length}
             onClick={() => void copyCsv()}
           >
             {t("settings.library.copyCsv")}
           </Button>
-          <Button
-            icon={<IconDownload />}
-            variant="ghost"
-            disabled={busy || !rows?.length}
-            onClick={downloadCsv}
-          >
+          <Button icon={<IconDownload />} disabled={busy || !rows?.length} onClick={downloadCsv}>
             {t("settings.library.downloadCsv")}
           </Button>
         </div>
         {rows &&
           (rows.length === 0 ? (
-            <p className="muted">{t("settings.library.empty")}</p>
+            <EmptyState row icon={<IconMusic />}>
+              {t("settings.library.empty")}
+            </EmptyState>
           ) : (
             <div className="table-wrap">
               <table className="verse-table" aria-label={t("settings.library.reportTable")}>

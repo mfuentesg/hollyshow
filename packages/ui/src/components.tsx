@@ -9,7 +9,7 @@ import {
 } from "react";
 import { IconCheck, IconError, IconInfo, IconWarning } from "./icons";
 
-export type ButtonVariant = "primary" | "secondary" | "ghost" | "outline" | "accent" | "danger";
+export type ButtonVariant = "primary" | "secondary" | "soft" | "ghost" | "danger";
 
 const cx = (...parts: (string | false | null | undefined)[]) => parts.filter(Boolean).join(" ");
 
@@ -20,15 +20,15 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   busy?: boolean;
   /** Drawn before the label. */
   icon?: ReactNode;
-  /** Large "panic" button (NEGRO / LIMPIAR / LOGO). */
-  panic?: boolean;
+  /** Acts on the projector: it answers in the same frame, without a transition. */
+  live?: boolean;
 }
 
 export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button(
   {
     variant = "secondary",
     size = "md",
-    panic,
+    live,
     busy,
     icon,
     className,
@@ -47,7 +47,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
         "hs-btn",
         variant !== "secondary" && `hs-btn--${variant}`,
         size === "sm" && "hs-btn--sm",
-        panic && "hs-btn--panic",
+        live && "hs-btn--live",
         className,
       )}
       disabled={disabled || busy}
@@ -63,18 +63,49 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
 export interface IconButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   /** Required: icon-only controls need an accessible name. */
   "aria-label": string;
+  variant?: ButtonVariant;
+  size?: "md" | "sm";
 }
 
 export const IconButton = forwardRef<HTMLButtonElement, IconButtonProps>(function IconButton(
-  { className, type = "button", ...rest },
+  { variant = "secondary", size = "md", className, type = "button", ...rest },
   ref,
 ) {
-  return <button ref={ref} type={type} className={cx("hs-iconbtn", className)} {...rest} />;
+  return (
+    <button
+      ref={ref}
+      type={type}
+      className={cx(
+        "hs-iconbtn",
+        variant !== "secondary" && `hs-btn--${variant}`,
+        size === "sm" && "hs-iconbtn--sm",
+        className,
+      )}
+      {...rest}
+    />
+  );
 });
+
+/** Keys that belong together, drawn as one. */
+export function ButtonGroup({
+  label,
+  className,
+  children,
+}: {
+  label: string;
+  className?: string;
+  children: ReactNode;
+}) {
+  return (
+    <div role="group" aria-label={label} className={cx("hs-group", className)}>
+      {children}
+    </div>
+  );
+}
 
 export interface ChipProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   pressed?: boolean;
-  tone?: "default" | "blue" | "dashed";
+  tone?: "default" | "blue";
 }
 
 /** Toggle pill (Bible version chips, arrangement chips). */
@@ -171,13 +202,16 @@ export function EmptyState({
   icon,
   children,
   action,
+  row,
 }: {
   icon: ReactNode;
+  /** One line, for a list or a card. */
+  row?: boolean;
   children: ReactNode;
   action?: ReactNode;
 }) {
   return (
-    <div className="hs-empty">
+    <div className={cx("hs-empty", row && "hs-empty--row")}>
       <span className="hs-empty__icon" aria-hidden="true">
         {icon}
       </span>

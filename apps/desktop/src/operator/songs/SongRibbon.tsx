@@ -72,7 +72,7 @@ function SectionMenu({
               {onAdd && <IconPlus />}
             </button>
             <IconButton
-              className="is-quiet"
+              variant="ghost"
               aria-label={t("songs.sectionUp", { label: s.label })}
               title={t("songs.sectionOrderHint")}
               disabled={i === 0}
@@ -81,7 +81,7 @@ function SectionMenu({
               <IconUp size={14} />
             </IconButton>
             <IconButton
-              className="is-quiet"
+              variant="ghost"
               aria-label={t("songs.sectionDown", { label: s.label })}
               title={t("songs.sectionOrderHint")}
               disabled={i === song.sections.length - 1}
@@ -238,7 +238,8 @@ export function SongRibbon({
               {on && (
                 <span className="blk__tools">
                   <IconButton
-                    className="is-quiet"
+                    variant="ghost"
+                    size="sm"
                     aria-label={t("songs.chipLeft", { label })}
                     title={`${t("songs.chipLeft", { label })} (Alt ←)`}
                     disabled={i === 0}
@@ -247,7 +248,8 @@ export function SongRibbon({
                     <IconLeft size={14} />
                   </IconButton>
                   <IconButton
-                    className="is-quiet"
+                    variant="ghost"
+                    size="sm"
                     aria-label={t("songs.chipRight", { label })}
                     title={`${t("songs.chipRight", { label })} (Alt →)`}
                     disabled={i === blocks.length - 1}
@@ -257,7 +259,8 @@ export function SongRibbon({
                   </IconButton>
                   {arrangementId && (
                     <IconButton
-                      className="is-quiet"
+                      variant="ghost"
+                      size="sm"
                       aria-label={t("songs.chipRemove", { label })}
                       title={t("songs.chipRemove", { label })}
                       onClick={() => drop(i)}
@@ -274,7 +277,7 @@ export function SongRibbon({
       <div className="cinta-edit__plus" ref={plus}>
         <Button
           ref={plusButton}
-          variant="outline"
+          variant="secondary"
           aria-haspopup="dialog"
           aria-expanded={menu}
           aria-label={t("songs.addToArrangement")}

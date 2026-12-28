@@ -2,6 +2,7 @@ import type { ParallelLayout, Passage, Verse } from "@hollyshow/protocol";
 import { SlideView } from "@hollyshow/slide-renderer";
 import {
   Button,
+  ButtonGroup,
   Chip,
   IconEye,
   IconLeft,
@@ -324,9 +325,9 @@ export function BiblePage() {
                 </Chip>
               );
             })}
-            <Chip tone="dashed" onClick={() => nav("/operator/settings/bible")}>
+            <Button size="sm" onClick={() => nav("/operator/settings/bible")}>
               {t("bible.import")}
-            </Chip>
+            </Button>
           </div>
         </div>
 
@@ -494,30 +495,32 @@ export function BiblePage() {
             <SlideView slide={previewSlide} theme={op.themeFor(null)} />
           </div>
           {total > 1 && (
-            <div className="monitor__pager">
+            <ButtonGroup className="monitor__pager" label={t("bible.verses")}>
               <Button
                 size="sm"
                 disabled={page === 0}
+                aria-label={t("bible.prevVerse")}
                 onClick={() => {
                   setPage(page - 1);
                   void sendPreview("preview", pages[page - 1]);
                 }}
               >
                 <IconLeft />
-                {t("bible.prevVerse")}
+                {t("operator.prev")}
               </Button>
               <Button
                 size="sm"
                 disabled={page >= total - 1}
+                aria-label={t("bible.nextVerse")}
                 onClick={() => {
                   setPage(page + 1);
                   void sendPreview("preview", pages[page + 1]);
                 }}
               >
-                {t("bible.nextVerse")}
+                {t("operator.next")}
                 <IconRight />
               </Button>
-            </div>
+            </ButtonGroup>
           )}
         </section>
 

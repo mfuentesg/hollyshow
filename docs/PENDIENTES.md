@@ -9,12 +9,24 @@ Actualizado el 28 de diciembre de 2026.
 - [ ] Que una persona sin conocimientos técnicos muestre una canción sin ayuda.
 - [ ] Recorrido con VoiceOver.
 - [ ] Proyector real y pantalla de escenario.
+- [ ] Un ítem de imagen en la cinta de Culto.
+- [ ] Aviso de cuadros perdidos: «Proyector» se pone ámbar con 3 o más en un minuto o menos de 24 por segundo. Los umbrales son una estimación; ajustarlos con un equipo real.
 - [ ] Instalación y uso en Windows (donde se usará principalmente).
 - [ ] Control remoto desde un iPhone real. En el Mac, `dns-sd -B _hollyshow._tcp` no mostraba la app (posible permiso de red local, sin confirmar).
 
 ## Para decidir
 
-Propuestas de la revisión de experiencia, sin aplicar:
+**Pantallas por recomponer**, en el orden recomendado:
+
+- [ ] **Biblia** (la primera): el pasaje como cinta de versículos abajo; En vivo y Preparada arriba, como en Culto; un solo campo de referencia, grande; versiones y disposición en el encabezado de la cinta.
+- [ ] **Temas**: vista previa grande arriba, temas como cinta de miniaturas y los controles en tres grupos: fondo, letra y márgenes.
+- [ ] **Ajustes**: columna alineada a la izquierda y el estado de cada sección en el menú («2 equipos», «Capo al día»).
+
+**Avisos emergentes:** salen arriba al centro, sin tapar la cinta ni las teclas, pero cubren unos segundos el título y el borde superior de En vivo en la ventana del operador (nunca en el proyector).
+
+- [ ] ¿Se quedan ahí, o pasan a la esquina inferior izquierda, sobre el orden del culto?
+
+**Nombres y comportamiento**, propuestas de la revisión de experiencia sin aplicar:
 
 - [ ] «Proyectar» solo prepara la canción: que muestre la primera diapositiva en pantalla.
 - [ ] «Modo culto» bloquea ediciones: llamarlo «Bloquear».
@@ -39,11 +51,13 @@ Propuestas de la revisión de experiencia, sin aplicar:
 
 - [x] El control remoto del celular decía «Preview» y «Slides» en español: ahora «Preparada» y «Diapositivas».
 - [x] Culto y Canciones con aspecto apagado: se recompusieron alrededor de una cinta de secciones (dirección A del canvas).
-- [ ] Recomponer Biblia, Temas y Ajustes con el mismo lenguaje. Por ahora comparten la barra superior y los controles.
+- [x] Botones y controles dispares: un solo sistema (principal, secundario, crear, silencioso y peligro) en toda la app, columna derecha de Culto recompuesta y estados vacíos con una salida.
+- [ ] Con el formulario de cronómetro abierto en una ventana baja, la columna derecha se desplaza y puede tapar parte de «Anterior» y «Siguiente» hasta cerrarlo. El teclado sigue funcionando.
+- [ ] El celular conserva sus botones anteriores: no usa este sistema.
 - [ ] Algunos textos generados por Rust («Sin título», créditos de imágenes) están solo en español.
 - [ ] El celular no recibió el aire ni las animaciones nuevas.
 - [ ] La barra de título de macOS no sigue el tema de la app.
-- [ ] Canvas de diseño sin tableros para: medios, importación, elección de letras para Holly Tracks y parte del tema claro.
+- [ ] Canvas de diseño sin tableros para: medios, importación, elección de letras para Holly Tracks, aviso de actualización y parte del tema claro.
 
 ## Distribución y seguridad
 

@@ -41,9 +41,7 @@ export function LiveEditDialog({
       onClose={onClose}
       footer={
         <>
-          <Button variant="ghost" onClick={onClose}>
-            {t("common.cancel")}
-          </Button>
+          <Button onClick={onClose}>{t("common.cancel")}</Button>
           <Button variant="primary" onClick={() => void apply()}>
             {t("slides.apply")}
           </Button>

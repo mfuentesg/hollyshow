@@ -2,6 +2,7 @@ import type { Cue } from "@hollyshow/protocol";
 import { SlideView } from "@hollyshow/slide-renderer";
 import {
   Button,
+  ButtonGroup,
   IconBlack,
   IconButton,
   IconChat,
@@ -24,7 +25,7 @@ import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
 import { transposeKey } from "../lib/chords";
 import { cmd } from "../lib/cmd";
-import { takeOffered } from "../lib/ribbon";
+import { canMove, suggestNext, takeOffered } from "../lib/ribbon";
 import { LiveEditDialog } from "./LiveEditDialog";
 import { useOperator } from "./OperatorContext";
 import { TimersPanel } from "./TimersPanel";
@@ -45,6 +46,7 @@ function Monitor({
   cue,
   shown,
   aside,
+  empty,
   children,
 }: {
   kind: "live" | "preview";
@@ -52,6 +54,8 @@ function Monitor({
   /** Item named by the title of the stage: any other has to be named here. */
   shown: string | null;
   aside?: ReactNode;
+  /** What to do when it shows nothing. */
+  empty: ReactNode;
   children: ReactNode;
 }) {
   const { t } = useTranslation();
@@ -92,6 +96,7 @@ function Monitor({
       </div>
       <div className="monitor__screen" data-testid={`monitor-${kind}`}>
         <SlideView slide={cue?.slide ?? null} theme={theme} hideText={hide} />
+        {!cue && !covered && <div className="monitor__empty">{empty}</div>}
         {live && view.blackout && (
           <div className="monitor__veil" aria-hidden="true">
             {t("operator.blackout").toUpperCase()}
@@ -113,6 +118,37 @@ function Monitor({
   );
 }
 
+/** Nothing is prepared: the slide that would come, one click away. The frame keeps its size, so the
+    keys under it never move. */
+function NextUp({ looking }: { looking: string | null }) {
+  const { t } = useTranslation();
+  const { p, send, themeFor } = useOperator();
+  const next = suggestNext(p.show, p.view.live, looking);
+  if (next.kind !== "slide")
+    return <p>{t(next.kind === "end" ? "operator.lastOne" : "operator.nothingYet")}</p>;
+  const entry = p.show.find((e) => e.itemId === next.itemId)!;
+  const slide = entry.slides[next.slideIndex]!;
+  const theme = themeFor(slide.themeId ?? p.view.outputs["main"]?.themeId);
+  return (
+    <>
+      <div className="next-up__slide" aria-hidden="true">
+        <SlideView slide={slide} theme={theme} />
+      </div>
+      <p className="next-up__name">
+        <span>{t("operator.upNext")}</span>
+        <strong>{[entry.title, slide.label].filter(Boolean).join(" · ")}</strong>
+      </p>
+      <Button
+        size="sm"
+        icon={<IconEye />}
+        onClick={() => void send(cmd.goTo(next.itemId, next.slideIndex, "preview"))}
+      >
+        {t("operator.prepare")}
+      </Button>
+    </>
+  );
+}
+
 /** A line for whoever is on the platform. */
 function StageMessage() {
   const { t } = useTranslation();
@@ -123,7 +159,7 @@ function StageMessage() {
   useEffect(() => setMsg(remoteMsg), [remoteMsg]);
   return (
     <form
-      className={`stage-msg${view.stageMessage ? " is-on" : ""}`}
+      className={`stage-msg hs-combo${view.stageMessage ? " is-on" : ""}`}
       onSubmit={(e) => {
         e.preventDefault();
         void send(cmd.stageMessage(msg.trim() ? msg.trim() : null));
@@ -142,7 +178,8 @@ function StageMessage() {
       />
       {view.stageMessage && (
         <IconButton
-          className="is-quiet"
+          variant="ghost"
+          size="sm"
           aria-label={t("operator.clearMessage")}
           title={t("operator.clearMessage")}
           onClick={() => {
@@ -153,14 +190,16 @@ function StageMessage() {
           <IconClose />
         </IconButton>
       )}
-      <IconButton
+      <Button
         type="submit"
-        className="is-quiet"
+        size="sm"
+        icon={<IconSend />}
         aria-label={t("operator.sendMessage")}
         title={t("operator.sendMessage")}
+        disabled={msg.trim() === remoteMsg}
       >
-        <IconSend />
-      </IconButton>
+        {t("operator.send")}
+      </Button>
     </form>
   );
 }
@@ -184,6 +223,7 @@ export function Stage({ sel }: { sel: SelectedItem }) {
   // Next / Enter / arrows act on the live (else preview) cursor, not on the browsed item.
   const actingId = view.live?.itemId ?? view.preview?.itemId ?? null;
   const acting = actingId ? (show.find((e) => e.itemId === actingId) ?? null) : null;
+  const move = canMove(show, view);
   const liveCount = show.find((e) => e.itemId === view.live?.itemId)?.slides.length ?? 0;
   const { transition } = themeFor(view.live?.slide.themeId ?? view.outputs["main"]?.themeId);
 
@@ -211,7 +251,6 @@ export function Stage({ sel }: { sel: SelectedItem }) {
         <div className="stage__actions">
           {songId && (
             <Button
-              variant="ghost"
               icon={<IconEdit />}
               onClick={() => nav(`/operator/songs/${encodeURIComponent(songId)}`)}
             >
@@ -220,7 +259,6 @@ export function Stage({ sel }: { sel: SelectedItem }) {
           )}
           {entry && (
             <Button
-              variant="ghost"
               icon={<IconFixText />}
               disabled={view.serviceMode || !editSlide}
               title={view.serviceMode ? t("alerts.locked.detail") : t("slides.liveEditHint")}
@@ -237,6 +275,7 @@ export function Stage({ sel }: { sel: SelectedItem }) {
           kind="live"
           cue={view.live}
           shown={shown}
+          empty={move.next && <p>{t("operator.emptyHint")}</p>}
           aside={
             view.live?.itemId &&
             liveCount > 1 && (
@@ -246,34 +285,36 @@ export function Stage({ sel }: { sel: SelectedItem }) {
             )
           }
         >
-          <div className="panic" role="group" aria-label={t("operator.panic")}>
-            <Button
-              variant="ghost"
-              icon={<IconBlack />}
-              aria-pressed={view.blackout}
-              onClick={() => void send(cmd.blackout(!view.blackout))}
-              title={`${t("operator.blackout")} (B)`}
-            >
-              {t("operator.blackout")}
-            </Button>
-            <Button
-              variant="ghost"
-              icon={<IconNoText />}
-              aria-pressed={view.clear}
-              onClick={() => void send(cmd.clear(!view.clear))}
-              title={`${t("operator.clear")} (X)`}
-            >
-              {t("operator.clear")}
-            </Button>
-            <Button
-              variant="ghost"
-              icon={<IconImage />}
-              aria-pressed={view.logo}
-              onClick={() => void send(cmd.logo(!view.logo))}
-              title={`${t("operator.logo")} (L)`}
-            >
-              {t("operator.logo")}
-            </Button>
+          <div className="panic">
+            <ButtonGroup label={t("operator.panic")}>
+              <Button
+                live
+                icon={<IconBlack />}
+                aria-pressed={view.blackout}
+                onClick={() => void send(cmd.blackout(!view.blackout))}
+                title={`${t("operator.blackout")} (B)`}
+              >
+                {t("operator.blackout")}
+              </Button>
+              <Button
+                live
+                icon={<IconNoText />}
+                aria-pressed={view.clear}
+                onClick={() => void send(cmd.clear(!view.clear))}
+                title={`${t("operator.clear")} (X)`}
+              >
+                {t("operator.clear")}
+              </Button>
+              <Button
+                live
+                icon={<IconImage />}
+                aria-pressed={view.logo}
+                onClick={() => void send(cmd.logo(!view.logo))}
+                title={`${t("operator.logo")} (L)`}
+              >
+                {t("operator.logo")}
+              </Button>
+            </ButtonGroup>
             {view.live && (
               <span className="monitor__transition">
                 {transitionLabel(t, transition.kind, transition.durationMs)}
@@ -287,6 +328,7 @@ export function Stage({ sel }: { sel: SelectedItem }) {
             kind="preview"
             cue={view.preview}
             shown={shown}
+            empty={<NextUp looking={shown} />}
             aside={
               takeOffered(show, view) && (
                 <Button
@@ -300,24 +342,27 @@ export function Stage({ sel }: { sel: SelectedItem }) {
               )
             }
           >
-            <div className="transport">
+            <ButtonGroup className="transport" label={t("operator.move")}>
               <Button
-                variant="outline"
-                icon={<IconLeft />}
+                live
+                icon={<IconLeft size={18} />}
+                disabled={!move.prev}
                 onClick={() => void send(cmd.prev(view))}
                 title={`${t("operator.prev")} (←)`}
               >
                 {t("operator.prev")}
               </Button>
               <Button
+                live
                 variant="primary"
+                disabled={!move.next}
                 onClick={() => void send(cmd.next(view))}
                 title={`${t("operator.next")} (→ / Space)`}
               >
                 {t("operator.next")}
                 <IconRight size={18} />
               </Button>
-            </div>
+            </ButtonGroup>
           </Monitor>
           <StageMessage />
           {/* TODO(post-v1): «Sugerencia por voz» (AI voice assistant) is out of scope for v1. */}

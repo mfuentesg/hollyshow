@@ -54,9 +54,7 @@ export function ItemEditDialog({ item, onClose }: { item: ServiceItem; onClose: 
       onClose={onClose}
       footer={
         <>
-          <Button variant="ghost" onClick={onClose}>
-            {t("common.cancel")}
-          </Button>
+          <Button onClick={onClose}>{t("common.cancel")}</Button>
           <Button variant="primary" onClick={save}>
             {t("common.save")}
           </Button>

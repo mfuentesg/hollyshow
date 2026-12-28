@@ -64,11 +64,17 @@ describe.each([
     ["on-ok", "ok"],
     ["on-black", "black"],
     ["chip-blue-text", "chip-blue"],
+    ["text", "key"],
+    ["text", "key-hover"],
+    ["text", "key-press"],
+    ["accent-text", "accent-tint-hover"],
+    ["on-accent", "accent-press"],
+    ["danger-text", "danger-hover"],
   ])("%s reads on %s", (text, fill) => {
     expect(contrast(t[text]!, t[fill]!)).toBeGreaterThanOrEqual(4.5);
   });
   it("edges, focus and lamps stand out", () => {
-    for (const mark of ["edge", "accent", "amber-line", "ok"]) {
+    for (const mark of ["edge", "field-edge", "accent", "amber-line", "ok"]) {
       for (const s of surfaces) {
         expect(contrast(t[mark]!, t[s]!), `${mark} on ${s}`).toBeGreaterThanOrEqual(3);
       }

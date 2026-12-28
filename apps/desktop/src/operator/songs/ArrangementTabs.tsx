@@ -63,7 +63,7 @@ export function ArrangementTabs({
       {active && name === null && (
         <>
           <IconButton
-            className="is-quiet"
+            variant="ghost"
             aria-label={t("songs.arrangementRename", { name: active.name })}
             title={t("songs.arrangementRenameShort")}
             onClick={() => setName(active.name)}
@@ -72,7 +72,7 @@ export function ArrangementTabs({
           </IconButton>
           {song.arrangements.length > 1 && (
             <IconButton
-              className="is-quiet"
+              variant="ghost"
               aria-label={t("songs.arrangementRemove", { name: active.name })}
               title={t("songs.arrangementRemoveShort")}
               onClick={() => {
@@ -86,7 +86,8 @@ export function ArrangementTabs({
         </>
       )}
       <Button
-        variant="accent"
+        variant="soft"
+        size="sm"
         icon={<IconPlus />}
         aria-label={t("songs.newArrangement")}
         onClick={() => {

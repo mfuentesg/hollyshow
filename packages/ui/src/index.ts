@@ -4,6 +4,7 @@ import "./components.css";
 export { tokens } from "./tokens";
 export {
   Button,
+  ButtonGroup,
   Chip,
   Field,
   IconButton,

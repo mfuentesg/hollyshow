@@ -40,6 +40,36 @@ function nextSlide(show: ShowEntry[], live: Cue | null, preview: Cue | null) {
   return e < 0 ? null : { e, s: 0 };
 }
 
+type OnScreen = { live: Cue | null; preview: Cue | null };
+
+/** Whether «Previous» and «Next» lead anywhere: the same rules as the host. */
+export function canMove(show: ShowEntry[], { live, preview }: OnScreen) {
+  const e = live?.itemId ? show.findIndex((x) => x.itemId === live.itemId) : -1;
+  const placed = e >= 0 && live!.slideIndex < show[e]!.slides.length;
+  return {
+    prev: placed && (live!.slideIndex > 0 || show.slice(0, e).some((x) => x.slides.length > 0)),
+    next: nextSlide(show, live, preview) !== null,
+  };
+}
+
+export type Suggestion =
+  { kind: "slide"; itemId: string; slideIndex: number } | { kind: "end" } | { kind: "nothing" };
+
+/** With nothing prepared, the slide worth preparing: the item being looked at or, if that is the
+    one on screen, what follows. */
+export function suggestNext(
+  show: ShowEntry[],
+  live: Cue | null,
+  looking: string | null,
+): Suggestion {
+  const seen = show.find((x) => x.itemId === looking);
+  if (seen && seen.slides.length > 0 && looking !== live?.itemId)
+    return { kind: "slide", itemId: seen.itemId, slideIndex: 0 };
+  const next = nextSlide(show, live, null);
+  if (next) return { kind: "slide", itemId: show[next.e]!.itemId, slideIndex: next.s };
+  return { kind: show.some((x) => x.slides.length > 0) ? "end" : "nothing" };
+}
+
 /** Whether the prepared slide needs its own button: it does unless «Next» already shows it, or it
     is the one on screen. */
 export function takeOffered(

@@ -110,7 +110,13 @@
     },
     "stage": "Pantalla y diapositiva preparada",
     "sendMessage": "Enviar mensaje al escenario",
-    "clearMessage": "Borrar mensaje del escenario"
+    "clearMessage": "Borrar mensaje del escenario",
+    "move": "Avanzar y retroceder",
+    "upNext": "Lo próximo",
+    "prepare": "Preparar",
+    "lastOne": "Es lo último del culto: no queda nada por preparar.",
+    "nothingYet": "Elige una canción para verla aquí antes de mostrarla.",
+    "emptyHint": "Pulsa «Siguiente» o haz doble clic en una diapositiva para mostrarla."
   },
   "stage": {
     "now": "Ahora",
@@ -247,8 +253,8 @@
   },
   "timers": {
     "title": "Cronómetros",
-    "none": "Sin cronómetros",
     "add": "Agregar",
+    "addOne": "Agregar cronómetro",
     "kind": "Tipo",
     "label": "Nombre",
     "minutes": "Minutos",
@@ -299,7 +305,8 @@
     "missingVerse": "(falta)",
     "import": "Administrar versiones",
     "versificationNote": "Las versiones con numeración distinta se alinean por equivalencia de versículos.",
-    "added": "{{ref}} agregado al culto"
+    "added": "{{ref}} agregado al culto",
+    "verses": "Versículos"
   },
   "songs": {
     "library": "Biblioteca de canciones",
@@ -445,7 +452,10 @@
     "lyricsPlaceholder": "Escribe o pega aquí la letra",
     "newSection": "Sección nueva",
     "newSectionOf": "Sección nueva: {{kind}}",
-    "previewEmpty": "Escribe la letra y aquí verás sus diapositivas."
+    "previewEmpty": "Escribe la letra y aquí verás sus diapositivas.",
+    "noMatch": "Nada con «{{q}}». Prueba con el título, el autor o unas palabras de la letra.",
+    "clearSearch": "Borrar búsqueda",
+    "noneYet": "Aún no hay canciones. Crea o importa una en Canciones."
   },
   "themes": {
     "title": "Temas",

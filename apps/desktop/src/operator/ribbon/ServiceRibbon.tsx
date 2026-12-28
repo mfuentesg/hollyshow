@@ -114,7 +114,7 @@ export function ServiceRibbon({ sel }: { sel: SelectedItem }) {
             </label>
           )}
           <IconButton
-            className="is-quiet"
+            variant="ghost"
             aria-label={t("shortcuts.title")}
             title={`${t("shortcuts.title")} (?)`}
             onClick={() => op.setHelpOpen(true)}

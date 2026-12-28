@@ -3,13 +3,13 @@
    interactive control has a visible focus ring. The phone does not load this file. */
 :root {
   /* Buttons, fields, tabs. */
-  --hs-control: 30px;
+  --hs-control: 34px;
   /* Icon buttons, chips, secondary buttons. */
-  --hs-control-sm: 26px;
+  --hs-control-sm: 28px;
   /* What acts on the projector: a bit taller, and told apart by colour and place. */
-  --hs-control-live: 32px;
+  --hs-control-live: 34px;
   --hs-control-next: 38px;
-  --hs-radius-control: 7px;
+  --hs-radius-control: 8px;
   --hs-radius-md: 10px;
   --hs-radius-lg: 12px;
   /* Air. Controls stay low; what is between them does not. */
@@ -55,124 +55,165 @@
   border: 0;
 }
 
-/* Buttons */
-.hs-btn {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  min-height: var(--hs-control);
-  padding: 0 17px;
-  border-radius: var(--hs-radius-control);
-  border: 1px solid transparent;
-  background: var(--hs-elevated);
-  color: var(--hs-text);
-  font: 600 13px var(--hs-font-ui);
-  cursor: pointer;
-  user-select: none;
-}
-.hs-btn:hover:not(:disabled) {
-  background: var(--hs-control-hover);
-}
-.hs-btn:disabled {
-  background: var(--hs-card);
-  color: var(--hs-edge);
-  cursor: not-allowed;
-}
-.hs-btn--ghost:disabled,
-.hs-btn--outline:disabled,
-.hs-btn--accent:disabled {
-  background: transparent;
-}
-.hs-btn--primary:not(:disabled) {
-  background: var(--hs-accent);
-  color: var(--hs-on-accent);
-  border-color: transparent;
-}
-.hs-btn--primary:hover:not(:disabled) {
-  background: var(--hs-accent-hover);
-  border-color: transparent;
-}
-.hs-btn--ghost {
-  background: transparent;
-  color: var(--hs-text-secondary);
-}
-.hs-btn--ghost:hover:not(:disabled) {
-  background: var(--hs-hover);
-  color: var(--hs-text);
-}
-/* A choice next to the main action. */
-.hs-btn--outline {
-  background: transparent;
-  border-color: var(--hs-border-strong);
-}
-.hs-btn--outline:hover:not(:disabled) {
-  background: var(--hs-hover);
-}
-/* Adding something: only its words, in the accent. */
-.hs-btn--accent {
-  background: transparent;
-  color: var(--hs-accent-text);
-}
-.hs-btn--accent:hover:not(:disabled) {
-  background: var(--hs-accent-tint);
-}
-.hs-btn--danger:not(:disabled) {
-  background: var(--hs-danger-tint);
-  color: var(--hs-danger-text);
-}
-.hs-btn--danger:hover:not(:disabled) {
-  background: var(--hs-danger-hover);
-}
-.hs-btn--sm {
-  min-height: var(--hs-control-sm);
-  padding: 0 14px;
-  font-size: 13px;
-}
-.hs-btn--panic {
-  min-height: var(--hs-control-live);
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  font-size: 13px;
-}
-.hs-btn[aria-pressed="true"] {
-  background: var(--hs-accent-tint);
-  border-color: var(--hs-accent);
-  color: var(--hs-text);
-}
-.hs-btn--panic.hs-btn--black {
-  background: var(--hs-black);
-  color: var(--hs-on-black);
-  border-color: var(--hs-black-edge);
-}
-.hs-btn--panic.hs-btn--black[aria-pressed="true"] {
-  background: var(--hs-live);
-  border-color: var(--hs-live-border);
-  color: var(--hs-on-state);
-}
-
+/* Buttons. Five kinds, told apart by what they do and never by where they are:
+   - primary: the main action of the place, one at a time;
+   - secondary (the default): any other action. It looks like a key because it is one;
+   - soft: creates something;
+   - ghost: only inside a toolbar or a row, next to others of its kind, where the place already
+     says it can be pressed;
+   - danger: deletes or throws out.
+   Two sizes: --hs-control and --hs-control-sm. No screen sets its own heights or paddings. */
+.hs-btn,
 .hs-iconbtn {
+  --btn-bg: var(--hs-key);
+  --btn-hover: var(--hs-key-hover);
+  --btn-press: var(--hs-key-press);
+  --btn-edge: var(--hs-key-edge);
+  --btn-ink: var(--hs-text);
   position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   flex: none;
+  border: 1px solid var(--btn-edge);
+  border-radius: var(--hs-radius-control);
+  background: var(--btn-bg);
+  color: var(--btn-ink);
+  cursor: pointer;
+  user-select: none;
+}
+.hs-btn {
+  gap: 8px;
+  min-height: var(--hs-control);
+  padding: 0 14px;
+  font: 600 14px var(--hs-font-ui);
+  white-space: nowrap;
+}
+.hs-btn--sm {
+  gap: 6px;
+  min-height: var(--hs-control-sm);
+  padding: 0 11px;
+  font-size: 13px;
+}
+.hs-iconbtn {
+  width: var(--hs-control);
+  height: var(--hs-control);
+}
+.hs-iconbtn--sm {
   width: var(--hs-control-sm);
   height: var(--hs-control-sm);
-  border-radius: var(--hs-radius-control);
-  border: 1px solid transparent;
-  background: var(--hs-elevated);
+}
+:is(.hs-btn, .hs-iconbtn):hover:not(:disabled) {
+  background: var(--btn-hover);
+}
+:is(.hs-btn, .hs-iconbtn):active:not(:disabled) {
+  background: var(--btn-press);
+}
+.hs-btn--primary {
+  --btn-bg: var(--hs-accent);
+  --btn-hover: var(--hs-accent-hover);
+  --btn-press: var(--hs-accent-press);
+  --btn-edge: transparent;
+  --btn-ink: var(--hs-on-accent);
+  font-weight: 700;
+}
+.hs-btn--soft {
+  --btn-bg: var(--hs-accent-tint);
+  --btn-hover: var(--hs-accent-tint-hover);
+  --btn-press: var(--hs-accent-tint);
+  --btn-edge: color-mix(in srgb, var(--hs-accent-text) 26%, transparent);
+  --btn-ink: var(--hs-accent-text);
+}
+.hs-btn--ghost {
+  --btn-bg: transparent;
+  --btn-hover: var(--hs-hover);
+  --btn-press: var(--hs-hover-strong);
+  --btn-edge: transparent;
+  --btn-ink: var(--hs-text-secondary);
+}
+.hs-btn--ghost:hover:not(:disabled) {
   color: var(--hs-text);
-  cursor: pointer;
 }
-.hs-iconbtn:hover:not(:disabled) {
-  background: var(--hs-control-hover);
+.hs-btn--danger {
+  --btn-bg: var(--hs-danger-tint);
+  --btn-hover: var(--hs-danger-hover);
+  --btn-press: var(--hs-danger-tint);
+  --btn-edge: color-mix(in srgb, var(--hs-danger-text) 30%, transparent);
+  --btn-ink: var(--hs-danger-text);
 }
-.hs-iconbtn:disabled {
-  opacity: 0.4;
+/* On: a choice that stays. */
+:is(.hs-btn, .hs-iconbtn)[aria-pressed="true"] {
+  --btn-bg: var(--hs-accent-tint);
+  --btn-hover: var(--hs-accent-tint-hover);
+  --btn-edge: var(--hs-accent);
+  --btn-ink: var(--hs-text);
+}
+/* Not now: flat, but it can still be read. */
+:is(.hs-btn, .hs-iconbtn):disabled {
+  border-color: var(--hs-border);
+  background: transparent;
+  color: var(--hs-edge);
   cursor: not-allowed;
+}
+:is(.hs-btn, .hs-iconbtn).hs-btn--ghost:disabled {
+  border-color: transparent;
+}
+
+/* Keys that belong together: one shape, with a line between them. */
+.hs-group {
+  display: flex;
+}
+.hs-group > .hs-btn {
+  border-radius: 0;
+}
+.hs-group > .hs-btn + .hs-btn {
+  margin-left: -1px;
+}
+.hs-group > .hs-btn:first-child {
+  border-top-left-radius: 9px;
+  border-bottom-left-radius: 9px;
+}
+.hs-group > .hs-btn:last-child {
+  border-top-right-radius: 9px;
+  border-bottom-right-radius: 9px;
+}
+/* The edge and the ring of the one in use go over its neighbours. */
+.hs-group > .hs-btn:is(:hover, [aria-pressed="true"]) {
+  z-index: 1;
+}
+.hs-group > .hs-btn:focus-visible {
+  z-index: 2;
+}
+
+/* A field with its own button inside: one control, not two. What tells it apart is its icon, its
+   words and its button, so its edge is the one of a key. */
+.hs-combo {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  min-height: 38px;
+  padding: 0 4px 0 12px;
+  border: 1px solid var(--hs-key-edge);
+  border-radius: 10px;
+  background: var(--hs-key-press);
+  color: var(--hs-text-secondary);
+}
+.hs-combo:focus-within {
+  border-color: var(--hs-accent);
+  box-shadow: 0 0 0 1px var(--hs-accent);
+}
+.hs-combo > .hs-input {
+  flex: 1;
+  padding: 0 4px;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  font-size: 14px;
+}
+.hs-combo > .hs-btn,
+.hs-combo > .hs-iconbtn {
+  border-radius: 7px;
 }
 
 .hs-btn > svg,
@@ -191,8 +232,8 @@
   height: var(--hs-control-sm);
   padding: 0 14px;
   border-radius: var(--hs-radius-control);
-  border: 1px solid transparent;
-  background: var(--hs-elevated);
+  border: 1px solid var(--hs-key-edge);
+  background: var(--hs-key);
   color: var(--hs-text);
   font: 600 13px var(--hs-font-ui);
   font-variant-numeric: tabular-nums;
@@ -208,14 +249,6 @@
   border-color: transparent;
   background: var(--hs-chip-blue);
   color: var(--hs-chip-blue-text);
-}
-.hs-chip--dashed {
-  border-style: dashed;
-  border-color: var(--hs-border-strong);
-  background: transparent;
-  color: var(--hs-text-secondary);
-  font-family: var(--hs-font-ui);
-  font-weight: 500;
 }
 .hs-chip:disabled {
   opacity: 0.45;
@@ -240,7 +273,7 @@
   min-height: var(--hs-control);
   padding: 0 14px;
   border-radius: var(--hs-radius-control);
-  border: 1px solid var(--hs-edge);
+  border: 1px solid var(--hs-field-edge);
   background: var(--hs-chrome);
   color: var(--hs-text);
   font: 500 13px var(--hs-font-ui);
@@ -539,6 +572,26 @@
 .hs-empty > p {
   margin: 0;
 }
+/* Inside a list or a card: one line, in the shape of what will go there. */
+.hs-empty--row {
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1px dashed var(--hs-border-strong);
+  border-radius: var(--hs-radius-md);
+  text-align: left;
+}
+.hs-empty--row > p {
+  flex: 1 1 170px;
+}
+.hs-empty--row > .hs-empty__icon {
+  width: auto;
+  height: auto;
+  background: none;
+}
 .hs-empty__icon {
   display: grid;
   place-items: center;
@@ -582,7 +635,7 @@
     transform var(--hs-press);
 }
 /* Live keys answer in the same frame. */
-.hs-btn--panic {
+.hs-btn--live {
   transition: transform var(--hs-press);
 }
 .hs-btn:active:not(:disabled),

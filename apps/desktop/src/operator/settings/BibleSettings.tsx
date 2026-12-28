@@ -1,8 +1,11 @@
 import type { BibleVersion } from "@hollyshow/protocol";
 import {
   Button,
+  EmptyState,
   Field,
+  IconBook,
   IconButton,
+  IconCheck,
   IconDown,
   IconDownload,
   IconTrash,
@@ -117,7 +120,11 @@ export function BibleSettings() {
         <h2 id="bv-h" className="card__title">
           {t("settings.bible.installed")}
         </h2>
-        {all.length === 0 && <p className="muted">{t("settings.bible.none")}</p>}
+        {all.length === 0 && (
+          <EmptyState row icon={<IconBook />}>
+            {t("settings.bible.none")}
+          </EmptyState>
+        )}
         <ul className="picklist">
           {all.map((v, i) => (
             <li key={v.code} className="picklist__row bible-row">
@@ -168,7 +175,8 @@ export function BibleSettings() {
               </label>
               <div className="bible-row__tools">
                 <IconButton
-                  className="is-quiet"
+                  variant="ghost"
+                  size="sm"
                   aria-label={t("settings.bible.up", { code: v.code })}
                   disabled={busy || i === 0}
                   onClick={() => move(i, -1)}
@@ -176,7 +184,8 @@ export function BibleSettings() {
                   <IconUp size={14} />
                 </IconButton>
                 <IconButton
-                  className="is-quiet"
+                  variant="ghost"
+                  size="sm"
                   aria-label={t("settings.bible.down", { code: v.code })}
                   disabled={busy || i === all.length - 1}
                   onClick={() => move(i, 1)}
@@ -184,7 +193,8 @@ export function BibleSettings() {
                   <IconDown size={14} />
                 </IconButton>
                 <IconButton
-                  className="is-quiet"
+                  variant="ghost"
+                  size="sm"
                   aria-label={t("settings.bible.remove", { code: v.code })}
                   disabled={busy}
                   onClick={() => void run(() => host.removeBible(v.code))}
@@ -202,7 +212,11 @@ export function BibleSettings() {
         <h2 id="bc-h" className="card__title">
           {t("settings.bible.catalog")}
         </h2>
-        {notInstalled.length === 0 && <p className="muted">{t("settings.bible.catalogEmpty")}</p>}
+        {notInstalled.length === 0 && (
+          <EmptyState row icon={<IconCheck />}>
+            {t("settings.bible.catalogEmpty")}
+          </EmptyState>
+        )}
         <ul className="picklist">
           {notInstalled.map((c) => (
             <li key={c.code} className="picklist__row catalog-row">

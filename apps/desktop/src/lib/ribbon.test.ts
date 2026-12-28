@@ -5,7 +5,9 @@ import {
   THUMB_MIN,
   THUMB_SCROLL,
   blocksOf,
+  canMove,
   scrollToShow,
+  suggestNext,
   takeOffered,
   thumbSlide,
   thumbWidth,
@@ -151,5 +153,60 @@ describe("thumbSlide", () => {
   it("shows a short verse whole", () => {
     const s = { ...slide("c", "Juan 11:35"), lines: [], bible: [col("RVR1909", "Y lloró Jesús.")] };
     expect(thumbSlide(s).lines).toEqual(["Y lloró Jesús."]);
+  });
+});
+
+describe("canMove", () => {
+  const show = [entry("a", 2), entry("empty", 0), entry("b", 1)];
+  it("goes both ways in the middle and stops at the ends", () => {
+    expect(canMove(show, { live: cue("a", 1), preview: null })).toEqual({ prev: true, next: true });
+    expect(canMove(show, { live: cue("a", 0), preview: null })).toEqual({
+      prev: false,
+      next: true,
+    });
+    expect(canMove(show, { live: cue("b", 0), preview: null })).toEqual({
+      prev: true,
+      next: false,
+    });
+  });
+  it("only goes forward with nothing on screen, or with a passage that is not in the order", () => {
+    expect(canMove(show, { live: null, preview: null })).toEqual({ prev: false, next: true });
+    expect(canMove(show, { live: cue(null, 0), preview: null })).toEqual({
+      prev: false,
+      next: true,
+    });
+  });
+  it("goes nowhere without slides", () => {
+    expect(canMove([entry("e", 0)], { live: null, preview: null })).toEqual({
+      prev: false,
+      next: false,
+    });
+  });
+});
+
+describe("suggestNext", () => {
+  const show = [entry("empty", 0), entry("a", 2), entry("b", 1)];
+  it("offers what is being looked at", () => {
+    expect(suggestNext(show, null, "b")).toEqual({ kind: "slide", itemId: "b", slideIndex: 0 });
+  });
+  it("offers the first slide of the service when nothing useful is being looked at", () => {
+    for (const looking of [null, "empty"]) {
+      expect(suggestNext(show, null, looking)).toEqual({
+        kind: "slide",
+        itemId: "a",
+        slideIndex: 0,
+      });
+    }
+  });
+  it("offers what follows the live slide, not the live item again", () => {
+    expect(suggestNext(show, cue("a", 0), "a")).toEqual({
+      kind: "slide",
+      itemId: "a",
+      slideIndex: 1,
+    });
+  });
+  it("says it is the end, and that there is nothing to show", () => {
+    expect(suggestNext(show, cue("b", 0), "b")).toEqual({ kind: "end" });
+    expect(suggestNext([], null, null)).toEqual({ kind: "nothing" });
   });
 });

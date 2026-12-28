@@ -219,7 +219,7 @@ export function SongEditor({
         />
         <div className="editor__actions">
           <IconButton
-            className="is-quiet"
+            variant="ghost"
             aria-label={t("common.undo")}
             title={t("common.undo")}
             disabled={!h.canUndo}
@@ -228,7 +228,7 @@ export function SongEditor({
             <IconUndo />
           </IconButton>
           <IconButton
-            className="is-quiet"
+            variant="ghost"
             aria-label={t("common.redo")}
             title={t("common.redo")}
             disabled={!h.canRedo}
@@ -247,7 +247,7 @@ export function SongEditor({
           </Button>
           {!isNew && (
             <IconButton
-              className="is-quiet"
+              variant="ghost"
               aria-label={t("songs.deleteTitle")}
               title={t("songs.deleteTitle")}
               onClick={() => setDialog("delete")}
@@ -256,9 +256,8 @@ export function SongEditor({
             </IconButton>
           )}
           <Button
-            className={dirty ? undefined : "is-saved"}
             icon={<IconCheck />}
-            variant={isNew ? "primary" : dirty ? "outline" : "ghost"}
+            variant={isNew ? "primary" : "secondary"}
             disabled={!dirty || saving}
             onClick={() => void save()}
           >
@@ -284,7 +283,7 @@ export function SongEditor({
           <span aria-hidden="true">{t("songs.key")}</span>
           <div className="stepper">
             <IconButton
-              className="is-quiet"
+              variant="ghost"
               aria-label={t("songs.transposeDown")}
               title={t("songs.transposeDown")}
               onClick={() => transpose(-1)}
@@ -299,7 +298,7 @@ export function SongEditor({
               onChange={(e) => edit(patchSong(song, { key: e.target.value || null }), "key")}
             />
             <IconButton
-              className="is-quiet"
+              variant="ghost"
               aria-label={t("songs.transposeUp")}
               title={t("songs.transposeUp")}
               onClick={() => transpose(1)}
@@ -421,7 +420,8 @@ export function SongEditor({
               {times > 1 && <span className="muted">{t("songs.usedTimes", { count: times })}</span>}
               {times === 0 && arrangement && (
                 <Button
-                  variant="accent"
+                  variant="soft"
+                  size="sm"
                   icon={<IconPlus />}
                   onClick={() => {
                     edit(
@@ -435,7 +435,7 @@ export function SongEditor({
               )}
               <span className="work__tools">
                 <IconButton
-                  className="is-quiet"
+                  variant="ghost"
                   aria-label={t("songs.sectionDup", { label: section.label })}
                   title={t("songs.sectionDup", { label: section.label })}
                   onClick={() => {
@@ -448,7 +448,7 @@ export function SongEditor({
                   <IconCopy />
                 </IconButton>
                 <IconButton
-                  className="is-quiet"
+                  variant="ghost"
                   aria-label={t("songs.sectionRemove", { label: section.label })}
                   title={t("songs.sectionRemove", { label: section.label })}
                   disabled={song.sections.length <= 1}
@@ -475,7 +475,8 @@ export function SongEditor({
               {SECTION_KINDS.slice(0, 4).map((k) => (
                 <Button
                   key={k}
-                  variant="accent"
+                  variant="soft"
+                  size="sm"
                   icon={<IconPlus />}
                   aria-label={t("songs.newSectionOf", { kind: t(`songs.kinds.${k}`) })}
                   onClick={() => {
@@ -521,9 +522,7 @@ export function SongEditor({
           onClose={() => setDialog(null)}
           footer={
             <>
-              <Button variant="ghost" onClick={() => setDialog(null)}>
-                {t("common.cancel")}
-              </Button>
+              <Button onClick={() => setDialog(null)}>{t("common.cancel")}</Button>
               <Button variant="danger" onClick={() => void remove()}>
                 {t("common.delete")}
               </Button>

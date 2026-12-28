@@ -97,7 +97,7 @@ export function ServiceOrderPanel() {
           )}
         </div>
         <IconButton
-          className="is-quiet"
+          variant="ghost"
           aria-label={t("common.undo")}
           title={`${t("common.undo")} (${MOD}Z)`}
           disabled={!op.canUndo}
@@ -106,7 +106,7 @@ export function ServiceOrderPanel() {
           <IconUndo />
         </IconButton>
         <IconButton
-          className="is-quiet"
+          variant="ghost"
           aria-label={t("common.redo")}
           title={`${t("common.redo")} (${SHIFT_MOD}Z)`}
           disabled={!op.canRedo}
@@ -234,6 +234,8 @@ export function ServiceOrderPanel() {
               </button>
               <span className="order-item__actions">
                 <IconButton
+                  variant="ghost"
+                  size="sm"
                   aria-label={t("service.moveUp", { title: it.title })}
                   disabled={i === 0}
                   onClick={() => editPlaylist((pl) => moveItem(pl, i, i - 1))}
@@ -241,6 +243,8 @@ export function ServiceOrderPanel() {
                   <IconUp size={14} />
                 </IconButton>
                 <IconButton
+                  variant="ghost"
+                  size="sm"
                   aria-label={t("service.moveDown", { title: it.title })}
                   disabled={i === items.length - 1}
                   onClick={() => editPlaylist((pl) => moveItem(pl, i, i + 1))}
@@ -248,18 +252,24 @@ export function ServiceOrderPanel() {
                   <IconDown size={14} />
                 </IconButton>
                 <IconButton
+                  variant="ghost"
+                  size="sm"
                   aria-label={t("service.edit", { title: it.title })}
                   onClick={() => setDialog({ edit: it.id })}
                 >
                   <IconEdit size={14} />
                 </IconButton>
                 <IconButton
+                  variant="ghost"
+                  size="sm"
                   aria-label={t("service.duplicate", { title: it.title })}
                   onClick={() => editPlaylist((pl) => duplicateItem(pl, it.id))}
                 >
                   <IconCopy size={14} />
                 </IconButton>
                 <IconButton
+                  variant="ghost"
+                  size="sm"
                   aria-label={t("service.remove", { title: it.title })}
                   disabled={live && locked}
                   onClick={() => editPlaylist((pl) => removeItem(pl, it.id))}
@@ -272,20 +282,21 @@ export function ServiceOrderPanel() {
         })}
       </ul>
 
-      <div className="service-tools">
-        <Button
-          variant="accent"
-          icon={<IconPlus />}
-          aria-label={t("service.addItem")}
-          onClick={() => setDialog("add")}
-          disabled={!playlist}
-        >
-          {t("service.add")}
-        </Button>
-        <Button variant="ghost" icon={<IconCalendar />} onClick={() => setDialog("template")}>
-          {t("service.templates")}
-        </Button>
-      </div>
+      {playlist && (
+        <div className="service-tools">
+          <Button
+            variant="soft"
+            icon={<IconPlus />}
+            aria-label={t("service.addItem")}
+            onClick={() => setDialog("add")}
+          >
+            {t("service.add")}
+          </Button>
+          <Button icon={<IconCalendar />} onClick={() => setDialog("template")}>
+            {t("service.templates")}
+          </Button>
+        </div>
+      )}
 
       {dialog === "add" && <AddItemDialog onClose={() => setDialog(null)} />}
       {dialog === "template" && <TemplateDialog onClose={() => setDialog(null)} />}

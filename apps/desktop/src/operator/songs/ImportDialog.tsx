@@ -73,9 +73,7 @@ export function ImportDialog({
       width={620}
       footer={
         <>
-          <Button variant="ghost" onClick={onClose}>
-            {t("common.cancel")}
-          </Button>
+          <Button onClick={onClose}>{t("common.cancel")}</Button>
           <Button
             icon={<IconDownload />}
             variant="primary"

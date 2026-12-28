@@ -1,4 +1,13 @@
-import { Button, Field, IconCheck, Modal, TextInput } from "@hollyshow/ui";
+import {
+  Button,
+  EmptyState,
+  Field,
+  IconCalendar,
+  IconCheck,
+  IconService,
+  Modal,
+  TextInput,
+} from "@hollyshow/ui";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useToasts } from "../hooks/useToasts";
@@ -59,7 +68,11 @@ export function TemplateDialog({ onClose }: { onClose: () => void }) {
             )}
           </Field>
         </div>
-        {templates.length === 0 && <p className="muted">{t("service.noTemplates")}</p>}
+        {templates.length === 0 && (
+          <EmptyState row icon={<IconCalendar />}>
+            {t("service.noTemplates")}
+          </EmptyState>
+        )}
         <ul className="picklist">
           {templates.map((tp) => (
             <li key={tp.id}>
@@ -101,7 +114,13 @@ export function TemplateDialog({ onClose }: { onClose: () => void }) {
               </button>
             </li>
           ))}
-          {services.length === 0 && <li className="muted pad">{t("service.noSaved")}</li>}
+          {services.length === 0 && (
+            <li>
+              <EmptyState row icon={<IconService />}>
+                {t("service.noSaved")}
+              </EmptyState>
+            </li>
+          )}
         </ul>
       </section>
 

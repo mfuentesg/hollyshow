@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import { Button, Chip, Modal, SwitchRow } from "./index";
+import { Button, ButtonGroup, Chip, EmptyState, IconButton, Modal, SwitchRow } from "./index";
 
 describe("ui components", () => {
   it("Button forwards clicks and variants", () => {
@@ -14,6 +14,31 @@ describe("ui components", () => {
     expect(b).toHaveClass("hs-btn", "hs-btn--primary");
     fireEvent.click(b);
     expect(onClick).toHaveBeenCalledOnce();
+  });
+
+  it("ButtonGroup names what its keys do together", () => {
+    render(
+      <ButtonGroup label="Move">
+        <Button>Back</Button>
+        <IconButton aria-label="On" variant="ghost" size="sm" />
+      </ButtonGroup>,
+    );
+    expect(screen.getByRole("group", { name: "Move" })).toHaveClass("hs-group");
+    expect(screen.getByRole("button", { name: "On" })).toHaveClass(
+      "hs-iconbtn",
+      "hs-btn--ghost",
+      "hs-iconbtn--sm",
+    );
+  });
+
+  it("EmptyState offers the way out", () => {
+    render(
+      <EmptyState row icon={null} action={<Button>Add</Button>}>
+        Nothing yet
+      </EmptyState>,
+    );
+    expect(screen.getByText("Nothing yet")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Add" })).toBeInTheDocument();
   });
 
   it("Chip exposes aria-pressed", () => {

@@ -56,21 +56,21 @@ export function TimersPanel() {
     toggle.current?.focus();
   };
 
+  const idle = p.view.timers.length === 0 && !adding;
+
   return (
     <section className="timers-panel" aria-label={t("timers.title")}>
-      <div className="timers__head">
-        <IconTimer />
-        <h2 className="timers__title">
-          {p.view.timers.length === 0 && !adding ? t("timers.none") : t("timers.title")}
-        </h2>
+      <div className={`timers__head${idle ? " is-idle" : ""}`}>
+        <h2 className={idle ? "hs-sr-only" : "timers__title"}>{t("timers.title")}</h2>
         <Button
           ref={toggle}
-          variant={adding ? "ghost" : "accent"}
-          icon={adding ? <IconClose /> : <IconPlus />}
+          variant={adding ? "secondary" : "soft"}
+          size={idle ? "md" : "sm"}
+          icon={adding ? <IconClose /> : idle ? <IconTimer /> : <IconPlus />}
           aria-expanded={adding}
           onClick={() => setAdding(!adding)}
         >
-          {adding ? t("common.cancel") : t("timers.stopwatch")}
+          {adding ? t("common.cancel") : t(idle ? "timers.addOne" : "timers.add")}
         </Button>
       </div>
       {p.view.timers.length > 0 && (
@@ -91,7 +91,7 @@ export function TimersPanel() {
                   </output>
                 </span>
                 <IconButton
-                  className="is-quiet"
+                  size="sm"
                   onClick={() => void send(running ? cmd.pauseTimer(tm.id) : cmd.startTimer(tm.id))}
                   aria-label={t(running ? "timers.pause" : "timers.start", { label: tm.label })}
                   title={t(running ? "timers.pauseShort" : "timers.startShort")}
@@ -99,7 +99,8 @@ export function TimersPanel() {
                   {running ? <IconPause size={15} /> : <IconPlay size={15} />}
                 </IconButton>
                 <IconButton
-                  className="is-quiet"
+                  size="sm"
+                  variant="ghost"
                   onClick={() => void send(cmd.resetTimer(tm.id))}
                   aria-label={t("timers.reset", { label: tm.label })}
                   title={t("timers.resetShort")}
@@ -107,7 +108,8 @@ export function TimersPanel() {
                   <IconReset size={15} />
                 </IconButton>
                 <IconButton
-                  className="is-quiet"
+                  size="sm"
+                  variant="ghost"
                   aria-label={t("timers.remove", { label: tm.label })}
                   onClick={() => void send(cmd.removeTimer(tm.id))}
                 >
@@ -159,7 +161,9 @@ export function TimersPanel() {
               <span className="muted small">min</span>
             </label>
           )}
-          <Button type="submit">{t("timers.add")}</Button>
+          <Button type="submit" variant="primary">
+            {t("timers.add")}
+          </Button>
         </form>
       )}
     </section>

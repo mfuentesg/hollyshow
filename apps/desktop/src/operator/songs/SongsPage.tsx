@@ -107,14 +107,15 @@ export function SongsPage() {
         <header className="library-head">
           <h1>{t("nav.songs")}</h1>
           <Button
-            variant="accent"
+            variant="soft"
+            size="sm"
             icon={<IconPlus />}
             aria-label={t("songs.newSong")}
             onClick={() => nav("/operator/songs/new")}
           >
             {t("songs.newShort")}
           </Button>
-          <Button variant="ghost" icon={<IconDownload />} onClick={() => setImporting(true)}>
+          <Button size="sm" onClick={() => setImporting(true)}>
             {t("songs.import")}
           </Button>
         </header>
@@ -147,33 +148,49 @@ export function SongsPage() {
             </button>
           )}
         </div>
-        <ul className="song-list">
-          {list.map((s) => (
-            <li key={s.id}>
-              <NavLink to={`/operator/songs/${encodeURIComponent(s.id)}`} className="song-row">
-                <span className="song-row__text">
-                  <span className="song-row__title">{s.title}</span>
-                  {(s.author || s.snippet) && (
-                    <span className="song-row__sub">
-                      {[s.author, s.snippet ? `…${s.snippet}…` : null].filter(Boolean).join(" · ")}
+        {results && list.length === 0 ? (
+          <EmptyState
+            row
+            icon={<IconSearch size={18} />}
+            action={
+              <Button size="sm" onClick={() => setQ("")}>
+                {t("songs.clearSearch")}
+              </Button>
+            }
+          >
+            {t("songs.noMatch", { q })}
+          </EmptyState>
+        ) : (
+          <ul className="song-list">
+            {list.map((s) => (
+              <li key={s.id}>
+                <NavLink to={`/operator/songs/${encodeURIComponent(s.id)}`} className="song-row">
+                  <span className="song-row__text">
+                    <span className="song-row__title">{s.title}</span>
+                    {(s.author || s.snippet) && (
+                      <span className="song-row__sub">
+                        {[s.author, s.snippet ? `…${s.snippet}…` : null]
+                          .filter(Boolean)
+                          .join(" · ")}
+                      </span>
+                    )}
+                  </span>
+                  {toFix.has(s.title) && (
+                    <span
+                      className="song-row__fix"
+                      role="img"
+                      aria-label={t("songs.sync.toFixOne")}
+                      title={toFix.get(s.title)}
+                    >
+                      <IconWarning />
                     </span>
                   )}
-                </span>
-                {toFix.has(s.title) && (
-                  <span
-                    className="song-row__fix"
-                    role="img"
-                    aria-label={t("songs.sync.toFixOne")}
-                    title={toFix.get(s.title)}
-                  >
-                    <IconWarning />
-                  </span>
-                )}
-                {s.key && <span className="song-row__key">{s.key}</span>}
-              </NavLink>
-            </li>
-          ))}
-        </ul>
+                  {s.key && <span className="song-row__key">{s.key}</span>}
+                </NavLink>
+              </li>
+            ))}
+          </ul>
+        )}
       </aside>
       <main className="song-page" aria-label={t("songs.editor")}>
         {song ? (

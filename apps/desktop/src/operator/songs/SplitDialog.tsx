@@ -19,9 +19,7 @@ export function SplitDialog({
       onClose={onClose}
       footer={
         <>
-          <Button variant="ghost" onClick={onClose}>
-            {t("common.cancel")}
-          </Button>
+          <Button onClick={onClose}>{t("common.cancel")}</Button>
           <Button variant="primary" disabled={!text.trim()} onClick={() => onApply(text)}>
             {t("songs.splitApply")}
           </Button>

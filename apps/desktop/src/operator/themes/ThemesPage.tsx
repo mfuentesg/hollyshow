@@ -192,8 +192,7 @@ export function ThemesPage() {
     <div className="songs-page">
       <aside className="panel panel--left" aria-label={t("themes.library")}>
         <Button
-          variant="primary"
-          size="sm"
+          variant="soft"
           style={{ flex: "none" }}
           onClick={() => {
             const th = newTheme(t("themes.newName"));

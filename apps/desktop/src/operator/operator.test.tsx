@@ -52,6 +52,34 @@ describe("operator: service screen", () => {
     await waitFor(() => expect(backend.state.live?.slideIndex).toBe(1));
   });
 
+  it("with nothing prepared, offers what comes next one click away", async () => {
+    const user = userEvent.setup();
+    const { backend } = renderApp();
+    const preview = await screen.findByRole("region", { name: "Preparada" });
+    expect(within(preview).getByRole("button", { name: "Anterior" })).toBeDisabled();
+    expect(within(preview).getByRole("button", { name: "Siguiente" })).toBeEnabled();
+    const order = await screen.findByRole("list", { name: "Orden del culto" });
+    await user.click(await within(order).findByText("Santo, santo, santo"));
+    expect(await within(preview).findByText(/^Santo, santo, santo · Verso 1$/)).toBeInTheDocument();
+    await user.click(within(preview).getByRole("button", { name: "Preparar" }));
+    await waitFor(() => expect(backend.state.preview?.slideIndex).toBe(0));
+    expect(backend.state.live).toBeNull();
+    await waitFor(() =>
+      expect(within(preview).queryByRole("button", { name: "Preparar" })).not.toBeInTheDocument(),
+    );
+  });
+
+  it("sends a message to the platform only when there is something new to send", async () => {
+    const user = userEvent.setup();
+    const { backend } = renderApp();
+    const send = await screen.findByRole("button", { name: "Enviar mensaje al escenario" });
+    expect(send).toBeDisabled();
+    await user.type(screen.getByLabelText("Mensaje al escenario"), "Un minuto más");
+    await user.click(send);
+    await waitFor(() => expect(backend.state.stageMessage?.text).toBe("Un minuto más"));
+    await waitFor(() => expect(send).toBeDisabled());
+  });
+
   it("says on the live screen why there is nothing to read and how to come back", async () => {
     const user = userEvent.setup();
     renderApp();

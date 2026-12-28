@@ -110,7 +110,13 @@
     },
     "stage": "Screen and prepared slide",
     "sendMessage": "Send stage message",
-    "clearMessage": "Clear stage message"
+    "clearMessage": "Clear stage message",
+    "move": "Forward and back",
+    "upNext": "Up next",
+    "prepare": "Get ready",
+    "lastOne": "This is the end of the service: nothing left to get ready.",
+    "nothingYet": "Choose a song to see it here before you show it.",
+    "emptyHint": "Press “Next” or double-click a slide to show it."
   },
   "stage": {
     "now": "Now",
@@ -247,8 +253,8 @@
   },
   "timers": {
     "title": "Timers",
-    "none": "No timers",
     "add": "Add",
+    "addOne": "Add timer",
     "kind": "Type",
     "label": "Name",
     "minutes": "Minutes",
@@ -299,7 +305,8 @@
     "missingVerse": "(missing)",
     "import": "Manage versions",
     "versificationNote": "Versions with different numbering are aligned by verse equivalence.",
-    "added": "{{ref}} added to the service"
+    "added": "{{ref}} added to the service",
+    "verses": "Verses"
   },
   "songs": {
     "library": "Song library",
@@ -445,7 +452,10 @@
     "lyricsPlaceholder": "Write or paste the lyrics here",
     "newSection": "New section",
     "newSectionOf": "New section: {{kind}}",
-    "previewEmpty": "Write the lyrics and their slides show here."
+    "previewEmpty": "Write the lyrics and their slides show here.",
+    "noMatch": "Nothing for “{{q}}”. Try the title, the author or a few words of the lyrics.",
+    "clearSearch": "Clear search",
+    "noneYet": "No songs yet. Create or import one in Songs."
   },
   "themes": {
     "title": "Themes",

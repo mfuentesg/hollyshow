@@ -63,7 +63,7 @@ export function CapoSync() {
         </div>
         {config.connected ? (
           <Button
-            variant="outline"
+            variant="secondary"
             icon={<IconSync />}
             busy={busy}
             aria-label={busy ? t("settings.capo.syncing") : undefined}
@@ -73,7 +73,7 @@ export function CapoSync() {
             {!busy && t("songs.sync.action")}
           </Button>
         ) : (
-          <Button variant="outline" aria-label={t("songs.sync.connect")} onClick={toSettings}>
+          <Button variant="secondary" aria-label={t("songs.sync.connect")} onClick={toSettings}>
             {t("follow.main.connect")}
           </Button>
         )}

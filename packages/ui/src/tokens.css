@@ -34,12 +34,19 @@
   --hs-surface: #1f2226;
   --hs-card: #2a2d31;
   --hs-elevated: #3f434c;
+  /* A key: what is pressed. Lighter than any surface, with an edge that says where it ends. */
+  --hs-key: #31353e;
+  --hs-key-hover: #3d424d;
+  --hs-key-press: #262a31;
+  --hs-key-edge: rgb(255 255 255 / 14%);
   --hs-control-hover: #474c56;
   --hs-selected: #4e525a;
   --hs-border: rgb(255 255 255 / 9%);
   --hs-border-strong: rgb(255 255 255 / 18%);
   /* Edge of a field: 3:1 against the surfaces it sits on. */
   --hs-edge: #7a8296;
+  /* Edge of a text field: 3:1 as well, but no louder than the keys next to it. */
+  --hs-field-edge: #70768a;
   /* Wash of what is under the pointer. */
   --hs-hover: rgb(255 255 255 / 6%);
   --hs-hover-strong: rgb(255 255 255 / 12%);
@@ -58,7 +65,9 @@
   --hs-accent: #8c7bff;
   --hs-accent-hover: #a194ff;
   --hs-on-accent: #0f0b26;
+  --hs-accent-press: #7867f0;
   --hs-accent-tint: #35314f;
+  --hs-accent-tint-hover: #403b61;
   --hs-accent-text: #c9c1ff;
 
   /* Amber: something waits or needs attention. */
@@ -129,11 +138,16 @@
   --hs-surface: #ffffff;
   --hs-card: #efece8;
   --hs-elevated: #ded9d0;
+  --hs-key: #ffffff;
+  --hs-key-hover: #f6f4f0;
+  --hs-key-press: #e4dfd5;
+  --hs-key-edge: rgb(26 23 20 / 26%);
   --hs-control-hover: #d2ccc1;
   --hs-selected: #ffffff;
   --hs-border: rgb(26 23 20 / 12%);
   --hs-border-strong: rgb(26 23 20 / 24%);
   --hs-edge: #7a7367;
+  --hs-field-edge: #857d71;
   --hs-hover: rgb(26 23 20 / 6%);
   --hs-hover-strong: rgb(26 23 20 / 12%);
   --hs-shadow: rgb(26 23 20 / 18%);
@@ -145,7 +159,9 @@
   --hs-accent: #1a1714;
   --hs-accent-hover: #3b352e;
   --hs-on-accent: #ffffff;
+  --hs-accent-press: #000000;
   --hs-accent-tint: #e4dfd5;
+  --hs-accent-tint-hover: #d9d3c7;
   --hs-accent-text: #1a1714;
 
   --hs-amber-tint: #fbebc8;
@@ -170,7 +186,7 @@
   --hs-text-bible-alt: #3b352e;
   --hs-danger-text: #b3261e;
   --hs-danger-tint: #f8dedc;
-  --hs-danger-hover: #f1c9c6;
+  --hs-danger-hover: #f4d3d0;
   /* Not a black key: on paper it would be the twin of "Next", which is ink. */
   --hs-black: #ffffff;
   --hs-on-black: #1a1714;
