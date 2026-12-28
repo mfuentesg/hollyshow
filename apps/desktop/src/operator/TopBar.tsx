@@ -1,26 +1,30 @@
 import {
   IconBook,
-  IconList,
   IconLock,
   IconMusic,
   IconPalette,
   IconSearch,
+  IconService,
   IconSettings,
   IconUnlock,
+  IconWarning,
   Kbd,
   Logo,
   StatusDot,
 } from "@hollyshow/ui";
 import { useTranslation } from "react-i18next";
-import { NavLink, useNavigate } from "react-router-dom";
+import { NavLink, useLocation, useNavigate } from "react-router-dom";
 import { cmd } from "../lib/cmd";
+import { Clock } from "./Clock";
 import { useOperator } from "./OperatorContext";
 import { RemoteButton } from "./remote/RemoteButton";
+import { UpdateIndicator } from "./update";
+import { useOutputProblem } from "./useOutputProblem";
 
 const isMac = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform);
 
 const NAV = [
-  { to: "/operator", key: "nav.service", end: true, Icon: IconList },
+  { to: "/operator", key: "nav.service", end: true, Icon: IconService },
   { to: "/operator/songs", key: "nav.songs", end: false, Icon: IconMusic },
   { to: "/operator/bible", key: "nav.bible", end: false, Icon: IconBook },
   { to: "/operator/themes", key: "nav.themes", end: false, Icon: IconPalette },
@@ -31,66 +35,84 @@ export function TopBar() {
   const { t } = useTranslation();
   const op = useOperator();
   const nav = useNavigate();
+  const onService = useLocation().pathname.replace(/\/$/, "") === "/operator";
   const { view } = op.p;
   const outputs = Object.entries(view.outputs);
+  const problem = useOutputProblem();
+  const trouble =
+    problem &&
+    (problem.kind === "dropped"
+      ? {
+          short: t("outputs.dropped", { count: problem.count }),
+          long: t("outputs.droppedHint", { count: problem.count }),
+        }
+      : {
+          short: t("outputs.slow", { fps: problem.fps }),
+          long: t("outputs.slowHint", { fps: problem.fps }),
+        });
 
   return (
     <header className={`topbar${view.serviceMode ? " is-locked" : ""}`}>
       <div className="brand">
-        <Logo size={22} />
+        <Logo size={26} />
         <span className="brand__name">{t("app.name")}</span>
       </div>
 
-      <nav aria-label={t("nav.sections")} className="hs-tabs">
+      <nav aria-label={t("nav.sections")} className="tabs">
         {NAV.map((n) => (
           <NavLink
             key={n.to}
             to={n.to}
             end={n.end}
-            className="hs-tab"
+            className="tab"
             title={
               n.to.endsWith("settings") ? `${t(n.key)} (${isMac ? "⌘," : "Ctrl ,"})` : undefined
             }
           >
-            <n.Icon size={15} />
+            <n.Icon />
             {t(n.key)}
           </NavLink>
         ))}
       </nav>
 
-      <button
-        type="button"
-        className="searchbox searchbox--button"
-        aria-haspopup="dialog"
-        aria-label={t("palette.open")}
-        onClick={() => op.setPaletteOpen(true)}
-      >
-        <IconSearch />
-        <span className="searchbox__ph" data-short={t("topbar.searchShort")}>
-          <span>{t("topbar.searchPlaceholder")}</span>
-        </span>
-        <Kbd>{isMac ? "⌘K" : "Ctrl K"}</Kbd>
-      </button>
-
       <div className="status" role="group" aria-label={t("topbar.status")}>
-        <div className="outputs">
-          {outputs.map(([id, look]) => (
+        <UpdateIndicator />
+        <button
+          type="button"
+          className="tb-btn"
+          aria-haspopup="dialog"
+          aria-label={t("palette.open")}
+          title={t("topbar.searchPlaceholder")}
+          onClick={() => op.setPaletteOpen(true)}
+        >
+          <IconSearch />
+          <span className="tb-btn__text">{t("topbar.searchShort")}</span>
+          <Kbd>{isMac ? "⌘K" : "Ctrl K"}</Kbd>
+        </button>
+        {outputs.map(([id, look]) => {
+          const warn = look.kind === "main" ? trouble : null;
+          return (
             <button
               key={id}
               type="button"
-              className={`outputs__item${look.enabled ? " is-on" : ""}`}
+              className={`tb-btn${look.enabled ? " is-on" : ""}${warn ? " is-warn" : ""}`}
               onClick={() => nav("/operator/settings/outputs")}
-              title={t("settings.outputs.title")}
+              title={warn ? warn.long : t("settings.outputs.title")}
             >
-              <StatusDot state={look.enabled ? "ok" : "off"} />
+              {warn ? <IconWarning /> : <StatusDot state={look.enabled ? "ok" : "off"} />}
               {t(`outputs.kind.${look.kind}`, { defaultValue: id })}
               <span className="hs-sr-only">
                 {look.enabled ? t("outputs.on") : t("outputs.off")}
               </span>
+              {warn && <strong>{warn.short}</strong>}
             </button>
-          ))}
-        </div>
+          );
+        })}
+        <span className="hs-sr-only" role="status">
+          {trouble?.long}
+        </span>
         <RemoteButton />
+        {!onService && <Clock />}
       </div>
 
       <button
@@ -100,7 +122,7 @@ export function TopBar() {
         title={t("topbar.serviceModeHint")}
         onClick={() => void op.send(cmd.serviceMode(!view.serviceMode))}
       >
-        {view.serviceMode ? <IconLock size={14} /> : <IconUnlock size={14} />}
+        {view.serviceMode ? <IconLock /> : <IconUnlock />}
         {t("operator.serviceMode")}
       </button>
     </header>

@@ -16,17 +16,17 @@ import { percent, releaseOf, releaseUrl } from "./state";
 import { useUpdate } from "./UpdateContext";
 import type { UpdateChannel } from "./types";
 
-/** Discreet footer indicator: download progress, "ready" or "installs on exit". Renders nothing otherwise. */
-export function UpdateFooterIndicator() {
+/** Discreet mark in the top bar: download progress, "ready" or "installs on exit". Renders nothing otherwise. */
+export function UpdateIndicator() {
   const { t } = useTranslation(UPDATE_NS);
   const { state, busy, openNotes } = useUpdate();
   if (state.state === "checking") {
-    return <span className="upd-footer">{t("checking")}</span>;
+    return <span className="upd-mark">{t("checking")}</span>;
   }
   if (state.state === "downloading") {
     const pct = percent(state.downloaded, state.total);
     return (
-      <span className="upd-footer">
+      <span className="upd-mark">
         {pct === null
           ? t("downloading", { version: state.version })
           : t("downloadingPercent", { version: state.version, percent: pct })}
@@ -41,7 +41,7 @@ export function UpdateFooterIndicator() {
   }
   if (state.state === "ready") {
     return (
-      <button type="button" className="upd-footer upd-footer--link" onClick={openNotes}>
+      <button type="button" className="upd-mark upd-mark--link" onClick={openNotes}>
         {busy ? `${t("installOnExit")} · ${state.version}` : t("ready", { version: state.version })}
       </button>
     );
@@ -126,7 +126,7 @@ export function ReleaseNotesModal() {
   );
 }
 
-/** Mount once inside `UpdateProvider`, e.g. next to the operator footer. */
+/** Mount once inside `UpdateProvider`, e.g. next to the top bar. */
 export function UpdateOverlay() {
   return (
     <>

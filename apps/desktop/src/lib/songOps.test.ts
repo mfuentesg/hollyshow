@@ -2,10 +2,13 @@ import { describe, expect, it } from "vitest";
 import {
   addArrangement,
   addSection,
+  moveBlock,
   moveInSequence,
   moveSection,
+  orderOf,
   removeSection,
   songSlides,
+  unusedSections,
 } from "./songOps";
 import { emptySong } from "./songText";
 
@@ -66,5 +69,46 @@ describe("song ops", () => {
     });
     expect(slides[0]!.chart[0]).toBe("[A]uno");
     expect(slides[0]!.sizeGroup).toBeNull();
+  });
+});
+
+describe("the ribbon of the editor", () => {
+  const base = () => {
+    const s = emptySong("x");
+    const a = addSection(s, "chorus");
+    return addSection(a.song, "bridge").song;
+  };
+  it("adds a new section to the arrangement on screen, not always to the first", () => {
+    const two = addArrangement(base(), "Corto");
+    const r = addSection(two.song, "verse", two.arrangement.id);
+    const [first, second] = r.song.arrangements;
+    expect(second!.sequence.at(-1)).toBe(r.section.id);
+    expect(first!.sequence).not.toContain(r.section.id);
+  });
+  it("orders the arrangement, or the sections themselves when there is none", () => {
+    const s = base();
+    const [v, c, b] = s.sections.map((x) => x.id);
+    expect(orderOf(moveBlock(s, s.arrangements[0]!.id, 2, 0), s.arrangements[0]!.id)).toEqual([
+      b,
+      v,
+      c,
+    ]);
+    const none = { ...s, arrangements: [] };
+    expect(moveBlock(none, null, 0, 1).sections.map((x) => x.id)).toEqual([c, v, b]);
+    expect(orderOf(none, null)).toEqual([v, c, b]);
+  });
+  it("does nothing past either end", () => {
+    const s = base();
+    const arr = s.arrangements[0]!.id;
+    expect(moveBlock(s, arr, 0, -1)).toBe(s);
+    expect(moveBlock(s, arr, 2, 3)).toBe(s);
+  });
+  it("finds the sections the arrangement leaves out", () => {
+    const s = base();
+    const arr = { ...s.arrangements[0]!, sequence: [s.sections[0]!.id] };
+    expect(unusedSections({ ...s, arrangements: [arr] }, arr.id).map((x) => x.kind)).toEqual([
+      "chorus",
+      "bridge",
+    ]);
   });
 });

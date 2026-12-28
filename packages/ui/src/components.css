@@ -80,7 +80,9 @@
   color: var(--hs-edge);
   cursor: not-allowed;
 }
-.hs-btn--ghost:disabled {
+.hs-btn--ghost:disabled,
+.hs-btn--outline:disabled,
+.hs-btn--accent:disabled {
   background: transparent;
 }
 .hs-btn--primary:not(:disabled) {
@@ -99,6 +101,22 @@
 .hs-btn--ghost:hover:not(:disabled) {
   background: var(--hs-hover);
   color: var(--hs-text);
+}
+/* A choice next to the main action. */
+.hs-btn--outline {
+  background: transparent;
+  border-color: var(--hs-border-strong);
+}
+.hs-btn--outline:hover:not(:disabled) {
+  background: var(--hs-hover);
+}
+/* Adding something: only its words, in the accent. */
+.hs-btn--accent {
+  background: transparent;
+  color: var(--hs-accent-text);
+}
+.hs-btn--accent:hover:not(:disabled) {
+  background: var(--hs-accent-tint);
 }
 .hs-btn--danger:not(:disabled) {
   background: var(--hs-danger-tint);
@@ -226,6 +244,11 @@
   background: var(--hs-chrome);
   color: var(--hs-text);
   font: 500 13px var(--hs-font-ui);
+}
+.hs-input::placeholder,
+.hs-textarea::placeholder {
+  color: var(--hs-text-secondary);
+  opacity: 1;
 }
 .hs-select {
   appearance: none;

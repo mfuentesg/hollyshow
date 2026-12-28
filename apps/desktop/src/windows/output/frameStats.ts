@@ -1,5 +1,5 @@
 /**
- * Frame pacing of the projector window, reported to the operator footer ("60 fps · 0 caídos").
+ * Frame pacing of the projector window, reported to the operator (Settings > Outputs, and the top bar if frames are lost).
  * Pure so it can be tested without a browser: feed it `requestAnimationFrame` timestamps.
  */
 export class FrameStats {

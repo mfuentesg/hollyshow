@@ -7,7 +7,7 @@ import { Markdown, parseBlocks } from "./markdown";
 import { applyEvent, percent, releaseUrl } from "./state";
 import type { ReleaseInfo, UpdateState } from "./types";
 import { UpdateProvider } from "./UpdateContext";
-import { UpdateFooterIndicator, UpdateOverlay, UpdateSettings } from "./UpdateUi";
+import { UpdateIndicator, UpdateOverlay, UpdateSettings } from "./UpdateUi";
 import { createMemoryUpdateApi } from "./updateApi";
 import "./index";
 
@@ -26,7 +26,7 @@ function setup(opts: Parameters<typeof createMemoryUpdateApi>[0] = {}, busy = fa
   render(
     <ToastProvider>
       <UpdateProvider api={mem.api} busy={busy}>
-        <UpdateFooterIndicator />
+        <UpdateIndicator />
         <UpdateOverlay />
         <UpdateSettings />
       </UpdateProvider>
@@ -121,7 +121,7 @@ describe("update UI", () => {
     );
   });
 
-  it("'Más tarde' hides the banner but the footer keeps the pending update", async () => {
+  it("'Más tarde' hides the banner but the top bar keeps the pending update", async () => {
     const user = userEvent.setup();
     setup();
     await user.click(screen.getByRole("button", { name: "Buscar actualizaciones…" }));
@@ -162,7 +162,7 @@ describe("update UI", () => {
     expect(mem.state.installed).toBe(false);
   });
 
-  it("shows download progress in the footer", async () => {
+  it("shows download progress in the top bar", async () => {
     setup();
     const mem = setup();
     await act(async () => {

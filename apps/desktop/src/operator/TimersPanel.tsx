@@ -7,10 +7,11 @@ import {
   IconPlay,
   IconPlus,
   IconReset,
+  IconTimer,
   Select,
   TextInput,
 } from "@hollyshow/ui";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNow } from "../hooks/useNow";
 import { cmd } from "../lib/cmd";
@@ -29,6 +30,12 @@ export function TimersPanel() {
   const [adding, setAdding] = useState(false);
   const toggle = useRef<HTMLButtonElement>(null);
   const [kind, setKind] = useState<TimerKind>("countdown");
+
+  const form = useRef<HTMLFormElement>(null);
+  // In a short window the form opens below the fold.
+  useEffect(() => {
+    if (adding) form.current?.scrollIntoView?.({ block: "end" });
+  }, [adding]);
 
   const add = () => {
     const timer: Timer = {
@@ -50,21 +57,20 @@ export function TimersPanel() {
   };
 
   return (
-    <section className="side-section" aria-label={t("timers.title")}>
-      <div className="side-section__head">
-        <h3 className="section-label">{t("timers.title")}</h3>
-        {p.view.timers.length === 0 && !adding && (
-          <span className="muted small">{t("timers.none")}</span>
-        )}
+    <section className="timers-panel" aria-label={t("timers.title")}>
+      <div className="timers__head">
+        <IconTimer />
+        <h2 className="timers__title">
+          {p.view.timers.length === 0 && !adding ? t("timers.none") : t("timers.title")}
+        </h2>
         <Button
           ref={toggle}
-          size="sm"
-          variant="ghost"
+          variant={adding ? "ghost" : "accent"}
+          icon={adding ? <IconClose /> : <IconPlus />}
           aria-expanded={adding}
           onClick={() => setAdding(!adding)}
         >
-          {adding ? <IconClose size={15} /> : <IconPlus size={15} />}
-          {adding ? t("common.cancel") : t("timers.add")}
+          {adding ? t("common.cancel") : t("timers.stopwatch")}
         </Button>
       </div>
       {p.view.timers.length > 0 && (
@@ -85,6 +91,7 @@ export function TimersPanel() {
                   </output>
                 </span>
                 <IconButton
+                  className="is-quiet"
                   onClick={() => void send(running ? cmd.pauseTimer(tm.id) : cmd.startTimer(tm.id))}
                   aria-label={t(running ? "timers.pause" : "timers.start", { label: tm.label })}
                   title={t(running ? "timers.pauseShort" : "timers.startShort")}
@@ -92,6 +99,7 @@ export function TimersPanel() {
                   {running ? <IconPause size={15} /> : <IconPlay size={15} />}
                 </IconButton>
                 <IconButton
+                  className="is-quiet"
                   onClick={() => void send(cmd.resetTimer(tm.id))}
                   aria-label={t("timers.reset", { label: tm.label })}
                   title={t("timers.resetShort")}
@@ -112,6 +120,7 @@ export function TimersPanel() {
       )}
       {adding && (
         <form
+          ref={form}
           className="timer-form"
           onSubmit={(e) => {
             e.preventDefault();

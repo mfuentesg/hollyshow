@@ -1,6 +1,15 @@
 import type { ParallelLayout, Passage, Verse } from "@hollyshow/protocol";
 import { SlideView } from "@hollyshow/slide-renderer";
-import { Button, Chip, IconLeft, IconPlay, IconPlus, IconRight, SwitchRow } from "@hollyshow/ui";
+import {
+  Button,
+  Chip,
+  IconEye,
+  IconLeft,
+  IconPlay,
+  IconPlus,
+  IconRight,
+  SwitchRow,
+} from "@hollyshow/ui";
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate, useSearchParams } from "react-router-dom";
@@ -470,8 +479,9 @@ export function BiblePage() {
       <aside className="panel panel--right" aria-label={t("operator.preview")}>
         <section className="monitor monitor--preview">
           <div className="monitor__head">
-            <span className="hs-badge hs-badge--preview">
-              {t("operator.preview").toUpperCase()}
+            <span className="monitor__state">
+              <IconEye size={18} />
+              {t("operator.preview")}
             </span>
             <span className="monitor__cue">{current ? shortPassage(current, lang) : ""}</span>
             {total > 1 && (

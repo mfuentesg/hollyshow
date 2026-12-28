@@ -1,4 +1,4 @@
-import { IconQrCode, StatusDot } from "@hollyshow/ui";
+import { IconPhone, StatusDot } from "@hollyshow/ui";
 import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { useOperator } from "../OperatorContext";
@@ -42,14 +42,14 @@ export function RemoteButton() {
       <button
         ref={button}
         type="button"
-        className={`hs-pill hs-pill--button remote__button${look}`}
+        className={`tb-btn remote__button${look}`}
         aria-haspopup="dialog"
         aria-expanded={open}
         aria-label={`${t("remote.title")}: ${status}`}
         title={`${t("remote.title")}: ${status}`}
         onClick={() => (open ? closePanel() : openPanel())}
       >
-        <IconQrCode size={14} />
+        <IconPhone />
         <span>{t("remote.short")}</span>
         {request ? (
           <span className="remote__count">1</span>

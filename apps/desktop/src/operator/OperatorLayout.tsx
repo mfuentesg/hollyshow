@@ -8,7 +8,6 @@ import { THEME_KEY, isAppearance, setAppearance } from "../lib/appearance";
 import { CapoProvider } from "./capo/CapoContext";
 import { CommandPalette } from "./CommandPalette";
 import { FollowProvider } from "./follow/FollowContext";
-import { Footer } from "./Footer";
 import { ReassignOutput } from "./ReassignOutput";
 import { OperatorProvider, useOperator } from "./OperatorContext";
 import { ShortcutsHelp } from "./ShortcutsHelp";
@@ -111,9 +110,8 @@ function Shell() {
       .catch(() => {});
   }, [host, i18n]);
   useHostNotices();
-  const [help, setHelp] = useState(false);
   const [templates, setTemplates] = useState(false);
-  useOperatorKeys(op, () => setHelp(true));
+  useOperatorKeys(op, () => op.setHelpOpen(true));
   return (
     <div className="op-shell">
       <TopBar />
@@ -121,22 +119,21 @@ function Shell() {
       <div className="op-body">
         <Outlet />
       </div>
-      <Footer />
       <PairingRequests />
       {op.paletteOpen && (
         <CommandPalette
           onClose={() => op.setPaletteOpen(false)}
-          onOpenHelp={() => setHelp(true)}
+          onOpenHelp={() => op.setHelpOpen(true)}
           onOpenTemplates={() => setTemplates(true)}
         />
       )}
-      {help && <ShortcutsHelp onClose={() => setHelp(false)} />}
+      {op.helpOpen && <ShortcutsHelp onClose={() => op.setHelpOpen(false)} />}
       {templates && <TemplateDialog onClose={() => setTemplates(false)} />}
     </div>
   );
 }
 
-/** Operator window: providers + chrome (top bar, footer) around the active screen. */
+/** Operator window: providers + the top bar over the active screen. */
 export function OperatorLayout() {
   return (
     <ToastProvider>

@@ -62,6 +62,9 @@ export interface OperatorCtx {
   savedAt: number | null;
   paletteOpen: boolean;
   setPaletteOpen: (open: boolean) => void;
+  /** The list of keyboard shortcuts. */
+  helpOpen: boolean;
+  setHelpOpen: (open: boolean) => void;
   devices: RemoteDevice[];
   pairing: PairingInfo | null;
   health: HealthInfo | null;
@@ -96,6 +99,7 @@ export function OperatorProvider({ children }: { children: ReactNode }) {
   const [startSecs, setStartSecs] = useState(10 * 3600);
   const [savedAt, setSavedAt] = useState<number | null>(null);
   const [paletteOpen, setPaletteOpen] = useState(false);
+  const [helpOpen, setHelpOpen] = useState(false);
   const [devices, setDevices] = useState<RemoteDevice[]>([]);
   const [pairing, setPairing] = useState<PairingInfo | null>(null);
   const [health, setHealth] = useState<HealthInfo | null>(null);
@@ -356,6 +360,8 @@ export function OperatorProvider({ children }: { children: ReactNode }) {
             savedAt,
             paletteOpen,
             setPaletteOpen,
+            helpOpen,
+            setHelpOpen,
             devices,
             pairing,
             health,
@@ -387,6 +393,7 @@ export function OperatorProvider({ children }: { children: ReactNode }) {
       setStartTime,
       savedAt,
       paletteOpen,
+      helpOpen,
       devices,
       pairing,
       health,

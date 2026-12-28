@@ -37,11 +37,13 @@ Propuestas de la revisión de experiencia, sin aplicar:
 
 ## Textos e interfaz
 
-- [ ] El control remoto del celular todavía dice «Preview» y «Slides» en español.
+- [x] El control remoto del celular decía «Preview» y «Slides» en español: ahora «Preparada» y «Diapositivas».
+- [x] Culto y Canciones con aspecto apagado: se recompusieron alrededor de una cinta de secciones (dirección A del canvas).
+- [ ] Recomponer Biblia, Temas y Ajustes con el mismo lenguaje. Por ahora comparten la barra superior y los controles.
 - [ ] Algunos textos generados por Rust («Sin título», créditos de imágenes) están solo en español.
 - [ ] El celular no recibió el aire ni las animaciones nuevas.
 - [ ] La barra de título de macOS no sigue el tema de la app.
-- [ ] Canvas de diseño sin tableros para: medios, importación, «por revisar», elección de letras para Holly Tracks y parte del tema claro.
+- [ ] Canvas de diseño sin tableros para: medios, importación, elección de letras para Holly Tracks y parte del tema claro.
 
 ## Distribución y seguridad
 

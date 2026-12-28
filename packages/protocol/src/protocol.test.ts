@@ -61,3 +61,19 @@ describe("mock adapter", () => {
     expect(r.items).toEqual([]);
   });
 });
+
+describe("the mock moves like the host", () => {
+  it("after showing the prepared slide, the one that follows is prepared", async () => {
+    const api = createMockApi();
+    await api.dispatch(commands.goTo("item-1", 1, "preview"));
+    await api.dispatch(commands.takePreview());
+    expect(api.state.live?.slide.id).toBe("item-1:1");
+    expect(api.state.preview?.slide.id).toBe("item-1:2");
+  });
+  it("with nothing live, «next» shows the prepared slide", async () => {
+    const api = createMockApi();
+    await api.dispatch(commands.goTo("item-1", 1, "preview"));
+    await api.dispatch(commands.next());
+    expect(api.state.live?.slide.id).toBe("item-1:1");
+  });
+});

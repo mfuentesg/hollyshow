@@ -9,7 +9,7 @@ import {
 } from "react";
 import { IconCheck, IconError, IconInfo, IconWarning } from "./icons";
 
-export type ButtonVariant = "primary" | "secondary" | "ghost" | "danger";
+export type ButtonVariant = "primary" | "secondary" | "ghost" | "outline" | "accent" | "danger";
 
 const cx = (...parts: (string | false | null | undefined)[]) => parts.filter(Boolean).join(" ");
 

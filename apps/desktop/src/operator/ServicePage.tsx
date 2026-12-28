@@ -1,18 +1,17 @@
-import { FollowBar } from "./follow/FollowBar";
-import { MonitorsColumn } from "./MonitorsColumn";
 import { ServiceOrderPanel } from "./ServiceOrderPanel";
-import { SlideGrid } from "./SlideGrid";
+import { ServiceRibbon } from "./ribbon/ServiceRibbon";
+import { Stage } from "./Stage";
+import { useSelectedItem } from "./useSelectedItem";
 
-/** «Culto en vivo» (docs/design/Operator.dc.html): order, slide grid and monitors. */
+/** «Culto»: the service as a line of time, what is on screen and what comes next, and under them
+    the whole song as a ribbon. */
 export function ServicePage() {
+  const sel = useSelectedItem();
   return (
     <div className="service-page">
       <ServiceOrderPanel />
-      <div className="slides-area">
-        <FollowBar />
-        <SlideGrid />
-      </div>
-      <MonitorsColumn />
+      <Stage sel={sel} />
+      <ServiceRibbon sel={sel} />
     </div>
   );
 }

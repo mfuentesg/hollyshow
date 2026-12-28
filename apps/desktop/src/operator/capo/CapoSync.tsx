@@ -1,62 +1,83 @@
-import { Button, IconCloud, IconSync, Modal, Notice } from "@hollyshow/ui";
-import { useEffect, useState } from "react";
+import {
+  Button,
+  IconCloud,
+  IconCloudOff,
+  IconSync,
+  IconSynced,
+  IconWarning,
+  Notice,
+} from "@hollyshow/ui";
+import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
 import { useNow } from "../../hooks/useNow";
 import { ago } from "../../lib/ago";
 import { useCapo } from "./CapoContext";
-import { CapoIssues, useSyncSummary } from "./CapoReport";
+import { useSyncSummary } from "./CapoReport";
 
-/** Bringing songs and corrected lyrics from Capo, on the screen where songs are worked on. */
+/** Bringing songs and corrected lyrics from Capo, on the screen where songs are worked on: one row
+    that says how things are, and its one action. */
 export function CapoSync() {
   const { t, i18n } = useTranslation();
   const nav = useNavigate();
   const now = useNow(30_000);
   const { config, busy, report, failure, refresh, sync } = useCapo();
   const summary = useSyncSummary();
-  const [issues, setIssues] = useState(false);
   useEffect(() => void refresh(), [refresh]);
   if (!config) return null;
 
   const toSettings = () => nav("/operator/settings/capo");
-  const count = report ? report.failed.length + report.warnings.length : 0;
-  const last = config.lastSync
+  const when = config.lastSync
     ? (ago(config.lastSync, now, i18n.language) ?? t("songs.sync.justNow"))
-    : t("songs.sync.never");
+    : null;
+  const state = !config.connected
+    ? "off"
+    : busy
+      ? "busy"
+      : failure
+        ? "failed"
+        : when
+          ? "ok"
+          : "never";
+  const look = {
+    off: { Icon: IconCloudOff, sub: t("songs.sync.intro") },
+    busy: { Icon: IconCloud, sub: t("songs.sync.busyHint") },
+    failed: { Icon: IconWarning, sub: when ? t("songs.sync.last", { when }) : null },
+    ok: { Icon: IconSynced, sub: when },
+    never: { Icon: IconCloud, sub: t("songs.sync.never") },
+  }[state];
 
   return (
-    <section className="capo-sync" aria-label={t("songs.sync.title")}>
-      <div className="capo-sync__text">
-        <strong>{t("songs.sync.title")}</strong>
-        <span className="muted small">
-          {config.connected ? t("songs.sync.last", { when: last }) : t("songs.sync.intro")}
+    <section className={`capo-sync capo-sync--${state}`} aria-label={t("songs.sync.title")}>
+      <div className="capo-sync__row">
+        <span className="capo-sync__icon" aria-hidden="true">
+          <look.Icon size={22} />
         </span>
+        <div className="capo-sync__text">
+          <strong>{t(`songs.sync.state.${state}`)}</strong>
+          {report && state === "ok" ? (
+            <span role="status">{summary(report)}</span>
+          ) : (
+            look.sub && <span>{look.sub}</span>
+          )}
+        </div>
+        {config.connected ? (
+          <Button
+            variant="outline"
+            icon={<IconSync />}
+            busy={busy}
+            aria-label={busy ? t("settings.capo.syncing") : undefined}
+            title={t("songs.sync.hint")}
+            onClick={() => void sync()}
+          >
+            {!busy && t("songs.sync.action")}
+          </Button>
+        ) : (
+          <Button variant="outline" aria-label={t("songs.sync.connect")} onClick={toSettings}>
+            {t("follow.main.connect")}
+          </Button>
+        )}
       </div>
-      {config.connected ? (
-        <Button
-          icon={<IconSync />}
-          size="sm"
-          busy={busy}
-          title={t("songs.sync.hint")}
-          onClick={() => void sync()}
-        >
-          {t(busy ? "settings.capo.syncing" : "songs.sync.action")}
-        </Button>
-      ) : (
-        <Button icon={<IconCloud />} size="sm" onClick={toSettings}>
-          {t("songs.sync.connect")}
-        </Button>
-      )}
-      {report && (
-        <p className="capo-sync__result" role="status">
-          {summary(report)}
-        </p>
-      )}
-      {count > 0 && (
-        <Button size="sm" onClick={() => setIssues(true)}>
-          {t("songs.sync.review", { count })}
-        </Button>
-      )}
       {failure && (
         <>
           <Notice tone="error" title={t("alerts.capo.syncFailed")}>
@@ -68,16 +89,6 @@ export function CapoSync() {
             </Button>
           )}
         </>
-      )}
-      {issues && report && (
-        <Modal
-          title={t("songs.sync.issuesTitle")}
-          closeLabel={t("common.close")}
-          onClose={() => setIssues(false)}
-        >
-          <p className="muted">{t("songs.sync.issuesHint")}</p>
-          <CapoIssues report={report} />
-        </Modal>
       )}
     </section>
   );

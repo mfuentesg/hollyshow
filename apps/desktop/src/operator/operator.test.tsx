@@ -10,7 +10,7 @@ beforeEach(async () => {
 });
 
 describe("operator: service screen", () => {
-  it("shows the order, header status and footer health", async () => {
+  it("shows the order, the clock and the state of the outputs", async () => {
     renderApp();
     expect(
       await screen.findByRole("complementary", { name: "Orden del culto" }),
@@ -19,8 +19,8 @@ describe("operator: service screen", () => {
       "aria-pressed",
       "false",
     );
-    expect(await screen.findByText(/Salida 60 fps/)).toBeInTheDocument();
-    expect(screen.getByText(/PIN/)).toBeInTheDocument();
+    expect(screen.getByLabelText(/^Hora: \d\d:\d\d$/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Proyector/ })).toBeInTheDocument();
   });
 
   it("selects an item, previews a slide and sends it live with Enter", async () => {
@@ -122,6 +122,85 @@ describe("operator: service screen", () => {
     await waitFor(() => expect(backend.state.serviceMode).toBe(true));
     await act(async () => {});
     expect(btn).toHaveAttribute("aria-pressed", "true");
+  });
+});
+
+describe("what is on its way to the screen", () => {
+  const tile = (n: number) =>
+    screen.findAllByRole("button", { name: new RegExp(`^Diapositiva ${n},`) }).then((x) => x[0]!);
+  const open = async () => {
+    const user = userEvent.setup();
+    const r = renderApp();
+    const order = await screen.findByRole("list", { name: "Orden del culto" });
+    await user.click(await within(order).findByText("Santo, santo, santo"));
+    return { user, ...r };
+  };
+
+  it("offers «Mostrar en pantalla» only when «Siguiente» would show another slide", async () => {
+    const { user, backend } = await open();
+    const take = () => screen.queryByRole("button", { name: "Mostrar en pantalla" });
+    await user.dblClick(await tile(1));
+    await waitFor(() => expect(backend.state.live?.slideIndex).toBe(0));
+    await waitFor(() => expect(backend.state.preview?.slideIndex).toBe(1));
+    await waitFor(() => expect(take()).not.toBeInTheDocument());
+    await user.click(await tile(4));
+    await user.click(await screen.findByRole("button", { name: "Mostrar en pantalla" }));
+    await waitFor(() => expect(backend.state.live?.slideIndex).toBe(3));
+    await waitFor(() => expect(take()).not.toBeInTheDocument());
+  });
+
+  it("draws the song as one block per section", async () => {
+    await open();
+    await tile(1);
+    const ribbon = screen.getByRole("list", { name: "Diapositivas" });
+    const names = within(ribbon)
+      .getAllByRole("listitem")
+      .map((li) => li.querySelector(".blk__name")?.textContent);
+    expect(names[0]).toBe("Verso 1");
+    expect(names.length).toBeLessThan(within(ribbon).getAllByRole("button").length);
+  });
+
+  it("says who «Siguiente» acts on while another item is being looked at", async () => {
+    const { user } = await open();
+    await user.dblClick(await tile(1));
+    const order = screen.getByRole("list", { name: "Orden del culto" });
+    await user.click(within(order).getByText("Amazing Grace"));
+    expect(await screen.findByText("«Siguiente» sigue en Santo, santo, santo")).toBeInTheDocument();
+  });
+
+  it("opens the shortcuts from their button", async () => {
+    const { user } = await open();
+    await user.click(screen.getByRole("button", { name: "Atajos de teclado" }));
+    expect(await screen.findByRole("dialog", { name: "Atajos de teclado" })).toBeInTheDocument();
+  });
+});
+
+describe("the health of the output", () => {
+  it("raises lost frames in the top bar of any screen and keeps the numbers in Settings", async () => {
+    const user = userEvent.setup();
+    const { backend } = renderApp("/operator/songs");
+    const health = { fps: 41, droppedFrames: 0, cpuPercent: 14, ramMb: 310 };
+    backend.host.health = async () => ({ ...health });
+    const button = await screen.findByRole("button", { name: /Proyector/ });
+    expect(button).not.toHaveTextContent(/perdidos/);
+    await new Promise((r) => setTimeout(r, 5200));
+    health.droppedFrames = 7;
+    await waitFor(() => expect(button).toHaveTextContent("7 perdidos"), { timeout: 6000 });
+    expect(screen.getByText(/La salida perdió 7 fotogramas/)).toHaveAttribute("role", "status");
+    await user.click(button);
+    const card = await screen.findByRole("region", { name: "Estado de la salida" });
+    expect(card).toHaveTextContent(/Fotogramas por segundo41/);
+    expect(card).toHaveTextContent(/Fotogramas perdidos7/);
+    expect(card).toHaveTextContent(/310 MB/);
+  }, 20_000);
+
+  it("keeps the address and the PIN in the remote panel", async () => {
+    const user = userEvent.setup();
+    renderApp();
+    await user.click(await screen.findByRole("button", { name: /^Control remoto:/ }));
+    const panel = await screen.findByRole("dialog", { name: "Control remoto" });
+    expect(within(panel).getByText("418 266")).toBeInTheDocument();
+    expect(within(panel).getByText(/:7420/)).toBeInTheDocument();
   });
 });
 

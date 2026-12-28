@@ -61,7 +61,7 @@ export function FollowBar() {
           <Button
             key="fix"
             icon={fix === "add" ? <IconPlus /> : <IconEdit />}
-            variant={main === "hold" ? "primary" : "secondary"}
+            variant={main === "hold" ? "primary" : "outline"}
             onClick={() => (fix === "add" ? void addSong() : nav("/operator/settings/tracks"))}
           >
             {t(`follow.fix.${v.kind === "unlinked" ? "choose" : fix}`)}
@@ -71,7 +71,7 @@ export function FollowBar() {
         <Button
           key="main"
           icon={MAIN_ICON[main]}
-          variant={main === "follow" || main === "resume" ? "primary" : "secondary"}
+          variant={main === "follow" || main === "resume" ? "primary" : "outline"}
           onClick={() =>
             main === "connect" ? openPanel("tracks") : void setState(NEXT_STATE[main])
           }

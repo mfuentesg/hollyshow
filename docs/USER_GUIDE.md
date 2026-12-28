@@ -17,10 +17,19 @@ HollyShow proyecta letras, versículos y medios durante el culto, y se controla 
 
 **La pantalla del operador**
 
-- **Izquierda, el orden del culto:** el nombre del culto y si está guardado, «Plantillas» y «Agregar», y cada momento con su hora. Abajo están la hora de inicio, el total y la hora de término.
-- **Centro, las diapositivas:** un clic prepara una diapositiva (azul, «PREPARADA») y doble clic la muestra en pantalla (rojo, «EN VIVO»). Con el teclado: Tab hasta la diapositiva, Enter para prepararla y Enter otra vez para mostrarla. Encima, una franja dice si la letra sigue a Holly Tracks.
-- **Derecha, lo que se proyecta:** En vivo arriba, con Negro, Sin texto y Logo (púlsalos otra vez para volver); luego Anterior y Siguiente; luego la diapositiva preparada con su botón «Mostrar en pantalla». Debajo están el mensaje al escenario y los cronómetros: pulsa «Agregar» para crear uno.
-- **Arriba a la derecha:** las salidas, el botón **Remoto** y **Modo culto**, que se pone ámbar mientras está activo.
+- **Arriba:** las pestañas, la búsqueda, las salidas, el botón **Remoto** y **Modo culto**, que se pone ámbar mientras está activo. Si el proyector pierde fotogramas, «Proyector» se pone ámbar y dice cuántos; el detalle está en Ajustes > Salidas y monitores.
+- **Izquierda, el orden del culto:** el reloj, a qué hora empieza (pulsa la hora para cambiarla) y a qué hora termina, y cada momento sobre una línea de tiempo. El que está en vivo muestra cuánto lleva. Pasa el ratón sobre un momento para editarlo, duplicarlo o quitarlo, y arrástralo (o usa Alt+↑ y Alt+↓) para moverlo. Abajo, «Agregar» y «Plantillas».
+- **Centro, lo que se ve:** En vivo en grande, con Negro, Sin texto y Logo debajo (púlsalos otra vez para volver). A su lado, la diapositiva preparada con Anterior y Siguiente. Si preparas una que no es la siguiente, sobre ella aparece «Mostrar en pantalla». Debajo están el mensaje al escenario y los cronómetros.
+- **Abajo, la cinta:** la canción completa, sección por sección, en el orden en que se canta. Un clic prepara una diapositiva (azul) y doble clic la muestra en pantalla (rojo). Con el teclado: Tab hasta la diapositiva, Enter para prepararla y Enter otra vez para mostrarla. Si la canción es larga, la cinta se desplaza sola con la diapositiva en vivo. Encima están el aviso de Holly Tracks, el arreglo, el tema y el botón de atajos de teclado.
+
+**El editor de canciones**
+
+La misma cinta sirve para ordenar la canción. Elige una sección para escribir su letra debajo; a la derecha se ve cómo queda en pantalla.
+
+- **Cambiar el orden:** arrastra una sección, usa sus flechas o, con el teclado, Alt+← y Alt+→. Supr la quita del arreglo sin borrar su letra.
+- **Repetir o recuperar una sección:** pulsa «+» al final de la cinta. Las que quedaron sin usar aparecen en «Fuera de este arreglo».
+- **Arreglos:** son las pestañas sobre la cinta. El lápiz renombra el arreglo abierto y el basurero lo borra.
+- **Diapositivas:** una línea en blanco empieza otra.
 
 ## 3. Conectar el proyector
 
@@ -38,7 +47,7 @@ HollyShow proyecta letras, versículos y medios durante el culto, y se controla 
    - **Conectar Holly Tracks**: la letra sigue lo que toca Holly Tracks (ver «Seguir a Holly Tracks»).
    - **Otro rol, con PIN** (en Ajustes > Control remoto): pastor, músico, escenario u operador desde el navegador del celular, sin instalar nada. Elige el rol y escanea el QR con la cámara, o abre la dirección que se muestra y escribe el PIN.
 
-El botón **Remoto** muestra el estado: un círculo vacío si está apagado, un punto verde si está encendido, el número de equipos conectados, o ámbar cuando un equipo pide conectarse.
+El panel **Remoto** muestra también la dirección y el PIN mientras está encendido. El botón muestra el estado: un círculo vacío si está apagado, un punto verde si está encendido, el número de equipos conectados, o ámbar cuando un equipo pide conectarse.
 
 Sobre los códigos:
 
@@ -67,7 +76,7 @@ Si usas Capo para mantener tu repertorio, HollyShow puede traer esas canciones a
 
 1. **Crea un token en Capo:** entra a Capo, abre Configuración, elige la pestaña «API» (Tokens de API), escribe un nombre y pulsa «Crear token». Cópialo en el momento: solo se muestra una vez.
 2. **Conecta HollyShow:** abre Ajustes > Capo, escribe la **URL de Capo** (por ejemplo `https://capo.example.com`) y pega el **Token de acceso**; pulsa «Conectar». Al terminar verás cuántas canciones llegaron o se actualizaron, y cuáles no se pudieron importar.
-3. **Sincronizar:** en **Canciones**, arriba de la lista, pulsa «Sincronizar» cuando quieras traer canciones nuevas o letras corregidas. Ahí mismo verás cuándo fue la última vez, qué cambió y, en «Ver … por revisar», qué canciones conviene corregir en Capo. Si la canción abierta cambió, se actualiza sola; si tiene cambios sin guardar, se conservan y se avisa. HollyShow también sincroniza solo, en segundo plano, cada vez que arranca.
+3. **Sincronizar:** en **Canciones**, arriba de la lista, pulsa «Sincronizar» cuando quieras traer canciones nuevas o letras corregidas. Ahí mismo verás cuándo fue la última vez, qué cambió y, en «… por revisar», qué canciones conviene corregir en Capo. Si la canción abierta cambió, se actualiza sola; si tiene cambios sin guardar, se conservan y se avisa. HollyShow también sincroniza solo, en segundo plano, cada vez que arranca.
 4. **Desconectar:** borra la URL y el token de este equipo. Las canciones ya importadas se conservan.
 
 **Qué se sincroniza**
@@ -130,9 +139,9 @@ Si usas Capo para mantener tu repertorio, HollyShow puede traer esas canciones a
 
 HollyShow puede mover la letra sola cuando Holly Tracks cambia de canción o de sección.
 
-1. En **Culto**, sobre las diapositivas, pulsa **Conectar** (o **Remoto**, arriba a la derecha), enciende el control remoto si está apagado y pulsa **Conectar Holly Tracks**.
+1. En **Culto**, sobre la cinta de diapositivas, pulsa **Conectar** (o **Remoto**, arriba a la derecha), enciende el control remoto si está apagado y pulsa **Conectar Holly Tracks**.
 2. En Holly Tracks, abre el panel de control remoto del reproductor, toca **Escanear el QR de HollyShow** y apunta al código. En un Mac, escribe la dirección y el PIN en Ajustes > Control remoto.
-3. Pulsa «Seguir la música». La franja sobre las diapositivas dice qué suena, si la letra lo sigue y, si no, por qué.
+3. Pulsa «Seguir la música». La franja sobre la cinta dice qué suena, si la letra lo sigue y, si no, por qué.
 4. Las canciones con el mismo título se reconocen solas y se agregan al culto al sonar. Si no encuentra la letra, pulsa «Elegir letra», revisa qué muestra cada parte y pulsa «Guardar».
 
 - Si avanzas, retrocedes o usas Negro, Sin texto, Logo o la Biblia, el seguimiento queda **en pausa** hasta que pulses «Retomar».

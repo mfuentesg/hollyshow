@@ -137,6 +137,16 @@ export function RemotePanel({ onClose }: { onClose: () => void }) {
           <section className="stack gap-8">
             <h3 className="subhead">{t("remote.connect")}</h3>
             <Connect targets={TARGETS} target={target} onTarget={setTarget} />
+            <dl className="remote-address">
+              <div>
+                <dt>{t("remote.address")}</dt>
+                <dd>{pairing!.url.replace(/^https?:\/\//, "")}</dd>
+              </div>
+              <div>
+                <dt>PIN</dt>
+                <dd className="num">{pairing!.pin.replace(/^(\d{3})(\d{3})$/, "$1 $2")}</dd>
+              </div>
+            </dl>
           </section>
         )
       )}

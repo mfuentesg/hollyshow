@@ -8,7 +8,7 @@ export { UpdateProvider, useUpdate, type UpdateCtx } from "./UpdateContext";
 export {
   ReleaseNotesModal,
   UpdateBanner,
-  UpdateFooterIndicator,
+  UpdateIndicator,
   UpdateOverlay,
   UpdateSettings,
 } from "./UpdateUi";

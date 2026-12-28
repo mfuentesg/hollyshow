@@ -36,7 +36,13 @@
       "stage": "Escenario",
       "lowerThird": "Tercio inferior",
       "secondary": "Pantalla secundaria"
-    }
+    },
+    "dropped_one": "{{count}} perdido",
+    "dropped_other": "{{count}} perdidos",
+    "droppedHint_one": "La salida perdió {{count}} fotograma en el último minuto. Abre Ajustes, Salidas para ver el detalle.",
+    "droppedHint_other": "La salida perdió {{count}} fotogramas en el último minuto. Abre Ajustes, Salidas para ver el detalle.",
+    "slow": "{{fps}} fps",
+    "slowHint": "La salida va lenta: {{fps}} fotogramas por segundo. Abre Ajustes, Salidas para ver el detalle."
   },
   "remote": {
     "paired": "{{name}} conectado",
@@ -52,7 +58,8 @@
     "connected_one": "{{count}} equipo conectado",
     "connected_other": "{{count}} equipos conectados",
     "connect": "Conectar un equipo",
-    "more": "Otros roles, PIN y ajustes"
+    "more": "Otros roles, PIN y ajustes",
+    "address": "Dirección"
   },
   "connectTracks": {
     "title": "Conectar Holly Tracks",
@@ -80,13 +87,6 @@
     "allow": "Permitir",
     "deny": "Rechazar"
   },
-  "footer": {
-    "output": "Salida {{fps}} fps · {{dropped}} perdidos",
-    "noHealth": "Salida: sin datos",
-    "system": "CPU {{cpu}}% · RAM {{ram}} MB",
-    "remote": "Remoto",
-    "clock": "Hora"
-  },
   "operator": {
     "live": "En vivo",
     "preview": "Preparada",
@@ -97,11 +97,9 @@
     "logo": "Logo",
     "serviceMode": "Modo culto",
     "empty": "Nada en pantalla",
-    "monitors": "Monitores",
     "panic": "Controles de pantalla",
     "takePreview": "Mostrar en pantalla",
     "stageMessage": "Mensaje al escenario",
-    "stageMessagePlaceholder": "Ej.: Un minuto más",
     "send": "Enviar",
     "mock": "Modo demostración (sin Tauri)",
     "emptyPreview": "Nada preparado",
@@ -109,7 +107,10 @@
       "blackout": "Pantalla en negro. Pulsa «Negro» otra vez para volver.",
       "clear": "Texto oculto. Pulsa «Sin texto» otra vez para volver.",
       "logo": "Se ve el logo. Pulsa «Logo» otra vez para volver."
-    }
+    },
+    "stage": "Pantalla y diapositiva preparada",
+    "sendMessage": "Enviar mensaje al escenario",
+    "clearMessage": "Borrar mensaje del escenario"
   },
   "stage": {
     "now": "Ahora",
@@ -173,7 +174,7 @@
     "templateTag": "Plantilla",
     "notEdited": "sin cambios",
     "saved": "guardado hace {{secs}} s",
-    "startsAt": "Inicio",
+    "startsAt": "Empieza",
     "templates": "Plantillas",
     "newFromTemplate": "Nuevo culto desde plantilla",
     "serviceName": "Nombre del culto",
@@ -196,7 +197,7 @@
     "remove": "Quitar {{title}}",
     "moveUp": "Subir {{title}}",
     "moveDown": "Bajar {{title}}",
-    "total": "Total {{time}}",
+    "total": "Dura {{time}}",
     "ends": "Termina {{time}}",
     "reading": "Lectura: {{ref}}",
     "body": "Texto",
@@ -221,26 +222,28 @@
       "header": "Sección"
     },
     "quickName": "Proyección rápida",
-    "pickSong": "Proyectar una canción"
+    "pickSong": "Proyectar una canción",
+    "startsAtHint": "Hora de inicio: de aquí salen las horas de cada momento",
+    "liveClock": "En vivo, {{time}} de {{planned}}",
+    "liveOver": "En vivo, {{time}} de más"
   },
   "slides": {
     "title": "Diapositivas",
     "empty": "Selecciona un ítem del orden del culto.",
+    "noService": "Aquí aparece la letra de lo que elijas.",
     "noSlides": "Este ítem no tiene diapositivas.",
-    "arrangement": "Arreglo: {{name}}",
-    "theme": "Tema: {{name}}",
-    "slideN": "Diapositiva {{n}}",
-    "stateLive": "EN VIVO",
+    "arrangement": "Arreglo {{name}}",
+    "theme": "Tema {{name}}",
     "tileLabel": "Diapositiva {{n}}, {{section}}: {{text}}. {{state}}",
-    "browsing": "Estás viendo «{{name}}»",
-    "actingOn": "Las teclas actúan sobre: {{name}}",
+    "actingOn": "«Siguiente» sigue en {{name}}",
     "loadPreview": "Preparar esta",
     "liveEdit": "Editar en vivo",
     "liveEditHint": "Corrige el texto de esta diapositiva sin interrumpir la proyección",
     "liveEditNote": "El cambio solo afecta a este culto; la canción de la biblioteca no se modifica.",
     "text": "Texto",
     "apply": "Aplicar",
-    "howTo": "Un clic prepara la diapositiva; doble clic la muestra en pantalla."
+    "howTo": "Un clic prepara, doble clic muestra",
+    "position": "{{n}} de {{total}}"
   },
   "timers": {
     "title": "Cronómetros",
@@ -306,7 +309,6 @@
     "search": "Buscar",
     "searchLabel": "Buscar en la biblioteca",
     "searchPlaceholder": "Título, letra, autor…",
-    "accentInsensitive": "sin distinguir acentos",
     "results_one": "{{count}} resultado",
     "results_other": "{{count}} resultados",
     "noResults": "Sin resultados",
@@ -314,7 +316,7 @@
     "title": "Título",
     "key": "Tono",
     "author": "Autor",
-    "copyright": "Derechos / Licencia",
+    "copyright": "Derechos",
     "ccli": "CCLI",
     "theme": "Tema",
     "titleRequired": "La canción necesita un título.",
@@ -323,19 +325,19 @@
     "transposeUp": "Transponer un semitono arriba",
     "transposeDown": "Transponer un semitono abajo",
     "arrangement": "Arreglo",
-    "arrangementHint": "Arrastra las secciones para reordenarlas; abajo, las que puedes sumar.",
+    "arrangementHint": "Arrastra las secciones para cambiar el orden",
     "arrangementPick": "Arreglo activo",
     "arrangementNameLabel": "Nombre del arreglo",
     "arrangementName": "Arreglo {{n}}",
     "newArrangement": "Nuevo arreglo",
-    "noArrangement": "Esta canción aún no tiene arreglos.",
+    "noArrangement": "Sin arreglos: se canta en el orden de sus secciones",
     "sequence": "Secuencia del arreglo",
     "chipLeft": "Mover {{label}} a la izquierda",
     "chipRight": "Mover {{label}} a la derecha",
     "chipRemove": "Quitar {{label}} de la secuencia",
     "chipAdd": "Agregar {{label}} a la secuencia",
     "sections": "Secciones",
-    "breakHint": "Una línea «---» fuerza un salto de diapositiva. Acordes en formato [G]. Una línea en blanco también separa.",
+    "breakHint": "Deja una línea en blanco (o escribe ---) para empezar otra diapositiva. Los acordes van entre corchetes, como [G], y no se proyectan.",
     "sectionLabel": "Nombre de la sección",
     "sectionKind": "Tipo de sección",
     "sectionUp": "Subir {{label}}",
@@ -345,7 +347,7 @@
     "lyricsOf": "Letra de {{label}}",
     "slideCount_one": "{{count}} diapositiva",
     "slideCount_other": "{{count}} diapositivas",
-    "preview": "Vista previa",
+    "preview": "Así se ve en pantalla",
     "splitText": "Dividir texto en secciones",
     "splitLabel": "Letra completa",
     "splitHint": "Pega la letra; los bloques repetidos se detectan como coro y se ordenan en el arreglo. Reemplaza las secciones actuales.",
@@ -392,8 +394,8 @@
       "hint": "Trae de Capo las canciones nuevas y las letras corregidas",
       "last": "Última vez: {{when}}",
       "justNow": "hace un momento",
-      "never": "nunca",
-      "intro": "Trae tus canciones y sus letras corregidas.",
+      "never": "Aún sin sincronizar",
+      "intro": "Trae tus canciones y letras",
       "connect": "Conectar Capo",
       "checkConnection": "Revisar conexión",
       "nothing": "Todo está al día",
@@ -406,8 +408,44 @@
       "issuesTitle": "Canciones por revisar en Capo",
       "issuesHint": "Corrígelas en Capo y vuelve a sincronizar.",
       "openChanged": "Esta canción cambió en Capo",
-      "openChangedDetail": "Tus cambios sin guardar siguen aquí. Si los guardas, reemplazan la letra de Capo."
-    }
+      "openChangedDetail": "Tus cambios sin guardar siguen aquí. Si los guardas, reemplazan la letra de Capo.",
+      "busyHint": "Puedes seguir trabajando",
+      "toFix_one": "{{count}} por revisar",
+      "toFix_other": "{{count}} por revisar",
+      "toFixOne": "Por revisar en Capo",
+      "state": {
+        "ok": "Al día con Capo",
+        "busy": "Trayendo canciones",
+        "failed": "No se pudo sincronizar",
+        "never": "Capo conectado",
+        "off": "Capo sin conectar"
+      }
+    },
+    "newShort": "Nueva",
+    "titlePlaceholder": "Título de la canción",
+    "addFact": "Agregar",
+    "themeDefault": "Predeterminado",
+    "splitShort": "Dividir texto",
+    "arrangementRename": "Cambiar el nombre de {{name}}",
+    "arrangementRenameShort": "Cambiar nombre",
+    "arrangementRemove": "Eliminar el arreglo {{name}}",
+    "arrangementRemoveShort": "Eliminar arreglo",
+    "emptyArrangement": "Este arreglo está vacío. Suma secciones con el botón +.",
+    "addToArrangement": "Sumar al arreglo",
+    "sectionOrderHint": "Orden de la canción: es el que toma un arreglo nuevo",
+    "block": "{{label}}, {{n}} de {{total}}",
+    "blockHint": "Arrastra para mover, o Alt con las flechas",
+    "moved": "{{label}} pasa al lugar {{n}} de {{total}}",
+    "dropped": "{{label}} ya no está en el arreglo",
+    "noLyrics": "Sin letra",
+    "unused": "Fuera de este arreglo",
+    "usedTimes_one": "Se canta {{count}} vez",
+    "usedTimes_other": "Se canta {{count}} veces",
+    "newSlide": "diapositiva nueva",
+    "lyricsPlaceholder": "Escribe o pega aquí la letra",
+    "newSection": "Sección nueva",
+    "newSectionOf": "Sección nueva: {{kind}}",
+    "previewEmpty": "Escribe la letra y aquí verás sus diapositivas."
   },
   "themes": {
     "title": "Temas",
@@ -502,7 +540,14 @@
       "open": "Abrir ventana",
       "reopen": "Mover / reabrir en el monitor",
       "close": "Cerrar ventana",
-      "addTitle": "Agregar salida"
+      "addTitle": "Agregar salida",
+      "healthTitle": "Estado de la salida",
+      "fps": "Fotogramas por segundo",
+      "dropped": "Fotogramas perdidos",
+      "cpu": "CPU",
+      "ram": "Memoria",
+      "noHealth": "Sin datos: abre una salida para medirla.",
+      "healthHint": "Si se pierden fotogramas, «Proyector» se pone ámbar en la barra superior."
     },
     "bible": {
       "title": "Versiones de la Biblia",
@@ -806,5 +851,8 @@
       "choose": "Elegir letra",
       "add": "Agregar al culto"
     }
+  },
+  "clock": {
+    "now": "Hora"
   }
 }

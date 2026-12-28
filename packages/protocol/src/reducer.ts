@@ -15,13 +15,14 @@ function cueAt(s: PresentationState, [ei, si]: Pos): Cue {
   return { itemId: e.itemId, slideIndex: si, slide: e.slides[si]! };
 }
 
-function livePos(s: PresentationState): Pos | null {
-  const live = s.live;
-  if (!live || live.itemId === null) return null;
-  const ei = s.show.findIndex((e) => e.itemId === live.itemId);
-  if (ei < 0 || live.slideIndex >= s.show[ei]!.slides.length) return null;
-  return [ei, live.slideIndex];
+function posOf(s: PresentationState, cue: Cue | null): Pos | null {
+  if (!cue || cue.itemId === null) return null;
+  const ei = s.show.findIndex((e) => e.itemId === cue.itemId);
+  if (ei < 0 || cue.slideIndex >= s.show[ei]!.slides.length) return null;
+  return [ei, cue.slideIndex];
 }
+
+const livePos = (s: PresentationState): Pos | null => posOf(s, s.live);
 
 function after(s: PresentationState, pos: Pos | null): Pos | null {
   if (!pos) {
@@ -76,7 +77,8 @@ export function mockApply(state: PresentationState, cmd: Command): MockResult {
         return fail("version_mismatch", `expected ${cmd.expectedVersion}, at ${state.version}`);
       }
       const cur = livePos(state);
-      const target = cmd.kind === "next" ? after(state, cur) : before(state, cur);
+      const prepared = cur ? null : posOf(state, state.preview);
+      const target = cmd.kind === "next" ? (prepared ?? after(state, cur)) : before(state, cur);
       return done(target ? goLive(state, target) : state);
     }
     case "goTo": {
@@ -97,6 +99,8 @@ export function mockApply(state: PresentationState, cmd: Command): MockResult {
       });
     case "takePreview": {
       if (!state.preview) return fail("nothing_in_preview", "");
+      const pos = posOf(state, state.preview);
+      if (pos) return done(goLive(state, pos));
       return done({ ...state, live: state.preview, clear: false, logo: false });
     }
     case "blackout":

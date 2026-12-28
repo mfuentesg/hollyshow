@@ -1,5 +1,14 @@
 import type { Song, SongSummary } from "@hollyshow/protocol";
-import { Button, EmptyState, IconDownload, IconMusic, IconPlus, IconSearch } from "@hollyshow/ui";
+import {
+  Button,
+  EmptyState,
+  IconDownload,
+  IconMusic,
+  IconPlus,
+  IconSearch,
+  IconWarning,
+  Modal,
+} from "@hollyshow/ui";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { NavLink, useNavigate, useParams } from "react-router-dom";
@@ -7,6 +16,7 @@ import { useApi } from "../../api/context";
 import { useToasts } from "../../hooks/useToasts";
 import { emptySong } from "../../lib/songText";
 import { useCapo } from "../capo/CapoContext";
+import { CapoIssues } from "../capo/CapoReport";
 import { CapoSync } from "../capo/CapoSync";
 import { useOperator } from "../OperatorContext";
 import { ImportDialog } from "./ImportDialog";
@@ -19,7 +29,7 @@ export function SongsPage() {
   const nav = useNavigate();
   const op = useOperator();
   const toasts = useToasts();
-  const { synced } = useCapo();
+  const { synced, report } = useCapo();
   const dirty = useRef(false);
   const setDirty = useCallback((d: boolean) => {
     dirty.current = d;
@@ -30,6 +40,7 @@ export function SongsPage() {
   const [results, setResults] = useState<SongSummary[] | null>(null);
   const [song, setSong] = useState<Song | null>(null);
   const [importing, setImporting] = useState(false);
+  const [issues, setIssues] = useState(false);
   const isNew = id === "new";
 
   useEffect(() => {
@@ -83,19 +94,30 @@ export function SongsPage() {
   }, [api, synced, song, isNew, toasts, t]);
 
   const list = useMemo(() => results ?? op.songs, [results, op.songs]);
+  // Capo names the songs with something to fix by their title.
+  const toFix = useMemo(
+    () => new Map([...(report?.failed ?? []), ...(report?.warnings ?? [])]),
+    [report],
+  );
+  const fixCount = report ? report.failed.length + report.warnings.length : 0;
 
   return (
     <div className="songs-page">
-      <aside className="panel panel--left" aria-label={t("songs.library")}>
-        <div className="list-actions">
-          <Button variant="primary" size="sm" onClick={() => nav("/operator/songs/new")}>
-            <IconPlus />
-            {t("songs.newSong")}
+      <aside className="panel panel--left library" aria-label={t("songs.library")}>
+        <header className="library-head">
+          <h1>{t("nav.songs")}</h1>
+          <Button
+            variant="accent"
+            icon={<IconPlus />}
+            aria-label={t("songs.newSong")}
+            onClick={() => nav("/operator/songs/new")}
+          >
+            {t("songs.newShort")}
           </Button>
-          <Button icon={<IconDownload />} size="sm" onClick={() => setImporting(true)}>
+          <Button variant="ghost" icon={<IconDownload />} onClick={() => setImporting(true)}>
             {t("songs.import")}
           </Button>
-        </div>
+        </header>
         <CapoSync />
         <label className="searchbox">
           <IconSearch />
@@ -107,28 +129,53 @@ export function SongsPage() {
             aria-label={t("songs.searchLabel")}
           />
         </label>
-        <span className="muted small" aria-live="polite">
-          {results
-            ? `${t("songs.results", { count: list.length })} · ${t("songs.accentInsensitive")}`
-            : t("songs.count", { count: list.length })}
-        </span>
+        <div className="library-count">
+          <span className="muted" aria-live="polite">
+            {results
+              ? t("songs.results", { count: list.length })
+              : t("songs.count", { count: list.length })}
+          </span>
+          {fixCount > 0 && (
+            <button
+              type="button"
+              className="to-fix"
+              aria-label={t("songs.sync.review", { count: fixCount })}
+              onClick={() => setIssues(true)}
+            >
+              <IconWarning />
+              {t("songs.sync.toFix", { count: fixCount })}
+            </button>
+          )}
+        </div>
         <ul className="song-list">
           {list.map((s) => (
             <li key={s.id}>
               <NavLink to={`/operator/songs/${encodeURIComponent(s.id)}`} className="song-row">
                 <span className="song-row__text">
                   <span className="song-row__title">{s.title}</span>
-                  <span className="song-row__sub">
-                    {[s.author, s.snippet ? `…${s.snippet}…` : null].filter(Boolean).join(" · ")}
-                  </span>
+                  {(s.author || s.snippet) && (
+                    <span className="song-row__sub">
+                      {[s.author, s.snippet ? `…${s.snippet}…` : null].filter(Boolean).join(" · ")}
+                    </span>
+                  )}
                 </span>
+                {toFix.has(s.title) && (
+                  <span
+                    className="song-row__fix"
+                    role="img"
+                    aria-label={t("songs.sync.toFixOne")}
+                    title={toFix.get(s.title)}
+                  >
+                    <IconWarning />
+                  </span>
+                )}
                 {s.key && <span className="song-row__key">{s.key}</span>}
               </NavLink>
             </li>
           ))}
         </ul>
       </aside>
-      <main className="center" aria-label={t("songs.editor")}>
+      <main className="song-page" aria-label={t("songs.editor")}>
         {song ? (
           <SongEditor
             key={isNew ? "new" : `${song.id}:${song.updatedAt}`}
@@ -156,6 +203,16 @@ export function SongsPage() {
           </EmptyState>
         )}
       </main>
+      {issues && report && (
+        <Modal
+          title={t("songs.sync.issuesTitle")}
+          closeLabel={t("common.close")}
+          onClose={() => setIssues(false)}
+        >
+          <p className="muted">{t("songs.sync.issuesHint")}</p>
+          <CapoIssues report={report} />
+        </Modal>
+      )}
       {importing && (
         <ImportDialog
           onClose={() => setImporting(false)}

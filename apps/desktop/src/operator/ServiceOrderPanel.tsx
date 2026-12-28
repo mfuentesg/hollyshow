@@ -1,52 +1,38 @@
-import type { ServiceItem } from "@hollyshow/protocol";
 import {
   Button,
   EmptyState,
-  IconBook,
   IconButton,
   IconCalendar,
   IconCopy,
   IconDown,
   IconEdit,
   IconGrip,
-  IconHeading,
-  IconImage,
   IconMusic,
   IconPlus,
   IconRedo,
-  IconText,
-  IconTimer,
   IconTrash,
   IconUndo,
   IconUp,
 } from "@hollyshow/ui";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
 import { useNow } from "../hooks/useNow";
 import { duplicateItem, moveItem, removeItem } from "../lib/playlistOps";
 import { formatClock, formatDuration, schedule, totalDuration } from "../lib/schedule";
 import { cmd } from "../lib/cmd";
+import { Clock } from "./Clock";
 import { AddItemDialog } from "./AddItemDialog";
 import { describeItem } from "./describe";
 import { ItemEditDialog } from "./ItemEditDialog";
 import { useOperator } from "./OperatorContext";
 import { TemplateDialog } from "./TemplateDialog";
 
-const KIND_ICON: Record<ServiceItem["content"]["kind"], typeof IconMusic> = {
-  song: IconMusic,
-  bible: IconBook,
-  media: IconImage,
-  text: IconText,
-  countdown: IconTimer,
-  header: IconHeading,
-};
-
 const isMac = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform);
 const MOD = isMac ? "⌘" : "Ctrl+";
 const SHIFT_MOD = isMac ? "⇧⌘" : "Ctrl+Shift+";
 
-/** «Orden del culto»: times, drag and drop reorder, templates, per-item actions. */
+/** «Orden del culto», as a line of time under the clock: start and end, drag and drop reorder, per-item actions. */
 export function ServiceOrderPanel() {
   const { t } = useTranslation();
   const op = useOperator();
@@ -59,6 +45,7 @@ export function ServiceOrderPanel() {
   const items = playlist?.items ?? [];
   const rows = schedule(items, op.startSecs);
   const liveId = p.view.live?.itemId ?? null;
+  const liveAt = items.findIndex((i) => i.id === liveId);
   const clock = p.view.itemClock;
   const overtimeMs = clock ? Math.max(0, now - clock.startedAtMs - clock.plannedSecs * 1000) : 0;
   const elapsedSecs = clock ? Math.max(0, (now - clock.startedAtMs) / 1000) : 0;
@@ -66,24 +53,51 @@ export function ServiceOrderPanel() {
   const locked = p.view.serviceMode;
   const savedAgo = op.savedAt ? Math.max(0, Math.round((now - op.savedAt) / 1000)) : null;
 
+  // The moment on air stays in sight of a long service.
+  const list = useRef<HTMLUListElement>(null);
+  useEffect(() => {
+    list.current?.children[liveAt]?.scrollIntoView?.({ block: "nearest" });
+  }, [liveAt]);
+
   const editing =
     typeof dialog === "object" && dialog !== null
       ? items.find((i) => i.id === dialog.edit)
       : undefined;
 
   return (
-    <aside className="panel panel--left" aria-label={t("service.title")}>
+    <aside className="panel panel--left timeline" aria-label={t("service.title")}>
+      <div className="now">
+        <Clock className="now__clock" />
+        <div className="now__plan">
+          <label>
+            <span>{t("service.startsAt")}</span>
+            <input
+              type="time"
+              className="now__start num"
+              value={formatClock(op.startSecs)}
+              onChange={(e) => e.target.value && op.setStartTime(e.target.value)}
+              title={t("service.startsAtHint")}
+            />
+          </label>
+          {playlist && (
+            <span>{t("service.ends", { time: formatClock(op.startSecs + total) })}</span>
+          )}
+        </div>
+      </div>
+
       <div className="service-head">
         <div className="service-head__title">
           <h2>{playlist?.name ?? t("service.title")}</h2>
           {playlist && (
             <span className="muted small">
               {playlist.isTemplate ? `${t("service.templateTag")} · ` : ""}
+              {t("service.total", { time: formatDuration(total) })} ·{" "}
               {savedAgo === null ? t("service.notEdited") : t("service.saved", { secs: savedAgo })}
             </span>
           )}
         </div>
         <IconButton
+          className="is-quiet"
           aria-label={t("common.undo")}
           title={`${t("common.undo")} (${MOD}Z)`}
           disabled={!op.canUndo}
@@ -92,6 +106,7 @@ export function ServiceOrderPanel() {
           <IconUndo />
         </IconButton>
         <IconButton
+          className="is-quiet"
           aria-label={t("common.redo")}
           title={`${t("common.redo")} (${SHIFT_MOD}Z)`}
           disabled={!op.canRedo}
@@ -99,21 +114,6 @@ export function ServiceOrderPanel() {
         >
           <IconRedo />
         </IconButton>
-      </div>
-
-      <div className="service-tools">
-        <Button icon={<IconCalendar />} size="sm" onClick={() => setDialog("template")}>
-          {t("service.templates")}
-        </Button>
-        <Button
-          size="sm"
-          aria-label={t("service.addItem")}
-          onClick={() => setDialog("add")}
-          disabled={!playlist}
-        >
-          <IconPlus size={14} />
-          {t("service.add")}
-        </Button>
       </div>
 
       {!playlist && (
@@ -134,13 +134,12 @@ export function ServiceOrderPanel() {
         </EmptyState>
       )}
 
-      <ul className="order" aria-label={t("service.title")}>
+      <ul ref={list} className="order" aria-label={t("service.title")}>
         {items.map((it, i) => {
           const live = it.id === liveId;
           const sel = it.id === selectedItemId;
           const row = rows[i]!;
           const isHeader = it.content.kind === "header";
-          const KindIcon = KIND_ICON[it.content.kind];
           const timed = live && clock && clock.itemId === it.id;
           return (
             <li
@@ -148,6 +147,7 @@ export function ServiceOrderPanel() {
               className={[
                 "order-item",
                 live && "is-live",
+                i < liveAt && "is-past",
                 sel && "is-selected",
                 isHeader && "is-header",
                 drag?.over === i &&
@@ -186,9 +186,6 @@ export function ServiceOrderPanel() {
                 }
               }}
             >
-              <span className="order-item__grip" aria-hidden="true">
-                <IconGrip size={14} />
-              </span>
               <button
                 type="button"
                 className="order-item__main"
@@ -199,30 +196,33 @@ export function ServiceOrderPanel() {
                   void send(cmd.showItem(it.id, "live"));
                 }}
               >
-                {!isHeader && (
-                  <span className="order-item__time num">{formatClock(row.startSecs)}</span>
-                )}
-                <span className="order-item__icon">
-                  <KindIcon size={14} />
+                <span className="order-item__time num">
+                  {!isHeader && formatClock(row.startSecs)}
+                </span>
+                <span className="order-item__node" aria-hidden="true">
+                  <IconGrip size={14} />
                 </span>
                 <span className="order-item__text">
                   <span className="order-item__title">{it.title}</span>
-                  <span className="order-item__sub">{describeItem(it, songs, t)}</span>
-                  {live && (
+                  {live ? (
                     <span className="order-item__live">
-                      <span className="live-tag">● {t("operator.live")}</span>
-                      {timed && (
-                        <span className={`num${overtimeMs > 0 ? " overtime" : ""}`}>
-                          {overtimeMs > 0
-                            ? `+${formatDuration(overtimeMs / 1000)}`
-                            : formatDuration(elapsedSecs)}{" "}
-                          / {formatDuration(clock.plannedSecs)}
-                        </span>
-                      )}
+                      {timed
+                        ? t(overtimeMs > 0 ? "service.liveOver" : "service.liveClock", {
+                            time: formatDuration(overtimeMs > 0 ? overtimeMs / 1000 : elapsedSecs),
+                            planned: formatDuration(clock.plannedSecs),
+                          })
+                        : t("operator.live")}
+                    </span>
+                  ) : (
+                    <span className="order-item__sub">
+                      {describeItem(it, songs, t).replace(`${it.title} · `, "")}
                     </span>
                   )}
                   {timed && clock.plannedSecs > 0 && (
-                    <span className="order-item__bar" aria-hidden="true">
+                    <span
+                      className={`order-item__bar${overtimeMs > 0 ? " is-over" : ""}`}
+                      aria-hidden="true"
+                    >
                       <span
                         style={{
                           transform: `scaleX(${Math.min(1, elapsedSecs / clock.plannedSecs)})`,
@@ -272,25 +272,19 @@ export function ServiceOrderPanel() {
         })}
       </ul>
 
-      <div className="order-total">
-        <label>
-          <span>{t("service.startsAt")}</span>
-          <input
-            type="time"
-            className="order-total__start num"
-            value={formatClock(op.startSecs)}
-            onChange={(e) => e.target.value && op.setStartTime(e.target.value)}
-            aria-label={t("service.startsAt")}
-          />
-        </label>
-        {playlist && (
-          <span className="order-total__sums">
-            <span className="num">{t("service.total", { time: formatDuration(total) })}</span>
-            <span className="num strong">
-              {t("service.ends", { time: formatClock(op.startSecs + total) })}
-            </span>
-          </span>
-        )}
+      <div className="service-tools">
+        <Button
+          variant="accent"
+          icon={<IconPlus />}
+          aria-label={t("service.addItem")}
+          onClick={() => setDialog("add")}
+          disabled={!playlist}
+        >
+          {t("service.add")}
+        </Button>
+        <Button variant="ghost" icon={<IconCalendar />} onClick={() => setDialog("template")}>
+          {t("service.templates")}
+        </Button>
       </div>
 
       {dialog === "add" && <AddItemDialog onClose={() => setDialog(null)} />}

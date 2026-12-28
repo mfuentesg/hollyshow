@@ -1,0 +1,105 @@
+import type { Cue, ShowEntry, Slide } from "@hollyshow/protocol";
+
+/** One section of a song as it is sung: its slides, together. */
+export interface Block {
+  id: string;
+  /** Name of the section; none for text, images and countdowns. */
+  label: string | null;
+  /** Index of its first slide in the item. */
+  start: number;
+  slides: Slide[];
+}
+
+const words = (s: Slide) => JSON.stringify([s.lines, s.bible]);
+
+/** Slides as the blocks of the ribbon. A section sung twice in a row is two blocks. */
+export function blocksOf(slides: Slide[]): Block[] {
+  const out: Block[] = [];
+  slides.forEach((s, i) => {
+    const last = out.at(-1);
+    const again = last && s.label !== null && words(last.slides[0]!) === words(s);
+    if (last && last.label === s.label && !again) last.slides.push(s);
+    else out.push({ id: `${i}:${s.label ?? ""}`, label: s.label, start: i, slides: [s] });
+  });
+  return out;
+}
+
+/** Where «Next» goes: the same rule as the host (`next_target` in `crates/core/src/reducer.rs`). */
+function nextSlide(show: ShowEntry[], live: Cue | null, preview: Cue | null) {
+  const at = (c: Cue | null) => {
+    const e = c?.itemId ? show.findIndex((x) => x.itemId === c.itemId) : -1;
+    return e >= 0 && c!.slideIndex < show[e]!.slides.length ? { e, s: c!.slideIndex } : null;
+  };
+  const from = at(live);
+  if (!from) {
+    const prepared = at(preview);
+    if (prepared) return prepared;
+  }
+  if (from && from.s + 1 < show[from.e]!.slides.length) return { e: from.e, s: from.s + 1 };
+  const e = show.findIndex((x, i) => i > (from?.e ?? -1) && x.slides.length > 0);
+  return e < 0 ? null : { e, s: 0 };
+}
+
+/** Whether the prepared slide needs its own button: it does unless «Next» already shows it, or it
+    is the one on screen. */
+export function takeOffered(
+  show: ShowEntry[],
+  { live, preview }: { live: Cue | null; preview: Cue | null },
+): boolean {
+  if (!preview) return false;
+  if (live?.itemId && live.itemId === preview.itemId && live.slideIndex === preview.slideIndex)
+    return false;
+  const next = nextSlide(show, live, preview);
+  return !(next && show[next.e]!.itemId === preview.itemId && next.s === preview.slideIndex);
+}
+
+/** Under this a slide cannot be read. */
+export const THUMB_MIN = 138;
+/** Size when they do not all fit: the ribbon scrolls, so they need not be squeezed. */
+export const THUMB_SCROLL = 164;
+export const THUMB_MAX = 176;
+/** The same measures as `.blk` in ribbon.css. */
+const PAD = 12;
+const GAP = 8;
+const BLOCK_GAP = 6;
+
+/** Width of a slide in the ribbon: as wide as they fit, or a legible one and a scroll. */
+export function thumbWidth(available: number, slides: number, blocks: number, extra = 0): number {
+  if (slides === 0) return THUMB_MAX;
+  const fixed = blocks * PAD + (slides - blocks) * GAP + (blocks - 1) * BLOCK_GAP + extra;
+  const w = Math.floor((available - fixed) / slides);
+  return w < THUMB_MIN ? THUMB_SCROLL : Math.min(w, THUMB_MAX);
+}
+
+/** Room left before what is brought into sight, so that it shows there is more behind. */
+const PEEK = 40;
+
+/** Where to scroll so that `from`–`to` is in sight, or null if it already is. */
+export function scrollToShow(
+  view: { left: number; width: number },
+  from: number,
+  to: number,
+): number | null {
+  if (from >= view.left && to <= view.left + view.width) return null;
+  return Math.max(0, from - PEEK);
+}
+
+/** Words of a passage that still read at the size of the ribbon. */
+const PASSAGE_CHARS = 64;
+
+/** What a slide says when it is this small: no licence, and of a passage only how its first
+    version begins. Two columns of verses would be specks. */
+export function thumbSlide(slide: Slide): Slide {
+  const first = slide.bible[0];
+  if (!first) return { ...slide, footer: null };
+  const cut = first.text.slice(0, PASSAGE_CHARS + 1).lastIndexOf(" ");
+  const text = first.text.length > PASSAGE_CHARS ? `${first.text.slice(0, cut)}…` : first.text;
+  return {
+    ...slide,
+    kind: "lyrics",
+    lines: [text],
+    bible: [],
+    footer: null,
+    sizeGroup: null,
+  };
+}

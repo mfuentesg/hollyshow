@@ -1,11 +1,15 @@
 /* Auto update UI. Tokens only (--hs-*). */
-.upd-footer {
+.upd-mark {
+  flex: 0 1 auto;
+  min-width: 0;
+  padding: 0 10px;
+  white-space: nowrap;
   display: inline-flex;
   align-items: center;
   gap: 8px;
   color: var(--hs-text-secondary);
 }
-.upd-footer--link {
+.upd-mark--link {
   background: none;
   border: 0;
   padding: 0;
@@ -13,7 +17,7 @@
   color: var(--hs-accent-text);
   cursor: pointer;
 }
-.upd-footer--link:focus-visible {
+.upd-mark--link:focus-visible {
   outline: 2px solid var(--hs-accent);
   outline-offset: 2px;
 }
@@ -22,22 +26,16 @@
   height: 6px;
   accent-color: var(--hs-accent);
 }
+/* A strip under the top bar: it pushes the screen down instead of covering it. */
 .upd-banner {
-  position: fixed;
-  left: 50%;
-  bottom: 46px;
-  transform: translateX(-50%);
-  z-index: 90;
+  flex: none;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 10px 14px;
-  max-width: min(720px, calc(100vw - 32px));
-  padding: 10px 12px 10px 16px;
-  border-radius: var(--hs-radius-md);
-  background: var(--hs-card);
-  border: 1px solid var(--hs-accent);
-  font-size: 13px;
+  gap: 8px 12px;
+  padding: 8px 20px;
+  background: var(--hs-accent-tint);
+  font-size: 14px;
 }
 .upd-banner__text {
   flex: 1 1 240px;

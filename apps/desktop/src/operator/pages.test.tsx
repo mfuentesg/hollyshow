@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import i18n from "../i18n";
@@ -35,14 +35,73 @@ describe("songs", () => {
     });
   });
 
-  it("adds a section and reflects it in the arrangement chips and preview", async () => {
+  const order = (seq: HTMLElement) =>
+    within(seq)
+      .getAllByRole("listitem")
+      .map((li) => li.querySelector(".blk__name")?.textContent);
+
+  it("adds a section to the ribbon, and once more from its menu", async () => {
     const user = userEvent.setup();
     renderApp("/operator/songs/song-santo");
     const seq = await screen.findByRole("list", { name: "Secuencia del arreglo" });
-    const before = seq.querySelectorAll(".seq-chip").length;
-    await user.click(screen.getByRole("button", { name: "+ Coro" }));
-    await user.click(screen.getAllByRole("button", { name: /^Agregar Coro/ })[0]!);
-    expect(seq.querySelectorAll(".seq-chip").length).toBe(before + 2);
+    const before = order(seq);
+    await user.click(screen.getByRole("button", { name: "Sección nueva: Coro" }));
+    // The new section is open, ready to be written.
+    expect(screen.getByLabelText("Letra de Coro")).toHaveValue("");
+    await user.click(screen.getByRole("button", { name: "Sumar al arreglo" }));
+    await user.click(screen.getByRole("button", { name: "Agregar Coro a la secuencia" }));
+    expect(order(seq)).toEqual([...before, "Coro", "Coro"]);
+  });
+
+  it("orders the sections with the keyboard and says where they went", async () => {
+    const user = userEvent.setup();
+    renderApp("/operator/songs/song-santo");
+    const seq = await screen.findByRole("list", { name: "Secuencia del arreglo" });
+    const [first, second, ...rest] = order(seq);
+    const block = within(seq).getAllByRole("button", { pressed: true })[0]!;
+    block.focus();
+    await user.keyboard("{Alt>}{ArrowRight}{/Alt}");
+    expect(order(seq)).toEqual([second, first, ...rest]);
+    expect(screen.getByText(`${first} pasa al lugar 2 de ${rest.length + 2}`)).toHaveAttribute(
+      "role",
+      "status",
+    );
+    // It keeps the focus where it landed, so the next arrow moves the same one.
+    await user.keyboard("{Alt>}{ArrowLeft}{/Alt}");
+    expect(order(seq)).toEqual([first, second, ...rest]);
+    await user.keyboard("{Delete}");
+    expect(order(seq)).toEqual([second, ...rest]);
+  });
+
+  it("keeps a section the arrangement leaves out within reach", async () => {
+    const user = userEvent.setup();
+    renderApp("/operator/songs/song-santo");
+    const seq = await screen.findByRole("list", { name: "Secuencia del arreglo" });
+    const last = order(seq).at(-1)!;
+    await user.click(
+      within(seq)
+        .getAllByRole("button", { name: new RegExp(`^${last},`) })
+        .at(-1)!,
+    );
+    await user.click(screen.getByRole("button", { name: `Quitar ${last} de la secuencia` }));
+    expect(screen.getByText("Fuera de este arreglo")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: new RegExp(`${last}$`) }));
+    expect(screen.getByLabelText(`Letra de ${last}`)).toBeInTheDocument();
+  });
+
+  it("names and removes an arrangement", async () => {
+    const user = userEvent.setup();
+    renderApp("/operator/songs/song-santo");
+    await user.click(await screen.findByRole("button", { name: "Nuevo arreglo" }));
+    const tabs = screen.getByRole("group", { name: "Arreglo activo" });
+    await user.click(within(tabs).getByRole("button", { name: /^Cambiar el nombre/ }));
+    await user.keyboard("Vigilia{Enter}");
+    expect(within(tabs).getByRole("button", { name: "Vigilia" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    await user.click(within(tabs).getByRole("button", { name: "Eliminar el arreglo Vigilia" }));
+    expect(within(tabs).queryByRole("button", { name: "Vigilia" })).not.toBeInTheDocument();
   });
 
   it("creates a new song and requires a title", async () => {

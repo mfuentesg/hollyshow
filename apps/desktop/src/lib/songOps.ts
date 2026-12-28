@@ -16,10 +16,19 @@ export function updateSection(s: Song, id: string, patch: Partial<Section>): Son
   };
 }
 
-export function addSection(s: Song, kind: SectionKind): { song: Song; section: Section } {
+/** Adds a section at the end of an arrangement: the given one, else the first. */
+export function addSection(
+  s: Song,
+  kind: SectionKind,
+  arrangementId: string | null = null,
+): { song: Song; section: Section } {
   const section = newSection(kind, s.sections, defaultLabel(kind, s.sections));
+  const at = Math.max(
+    0,
+    s.arrangements.findIndex((a) => a.id === arrangementId),
+  );
   const arrangements = s.arrangements.length
-    ? s.arrangements.map((a, i) => (i === 0 ? { ...a, sequence: [...a.sequence, section.id] } : a))
+    ? s.arrangements.map((a, i) => (i === at ? { ...a, sequence: [...a.sequence, section.id] } : a))
     : [{ id: uid("arr"), name: "Original", sequence: [section.id] }];
   return { song: { ...s, sections: [...s.sections, section], arrangements }, section };
 }
@@ -77,6 +86,28 @@ export function moveInSequence(seq: string[], from: number, to: number): string[
   const [x] = out.splice(from, 1);
   out.splice(target, 0, x!);
   return out;
+}
+
+/** Section ids in the order they are sung; without an arrangement, the order of the song. */
+export function orderOf(s: Song, arrangementId: string | null): string[] {
+  const a = s.arrangements.find((x) => x.id === arrangementId) ?? s.arrangements[0];
+  return a ? a.sequence : s.sections.map((x) => x.id);
+}
+
+/** Moves one block of that order. Past either end nothing changes. */
+export function moveBlock(s: Song, arrangementId: string | null, from: number, to: number): Song {
+  const order = orderOf(s, arrangementId);
+  if (from === to || to < 0 || to >= order.length) return s;
+  const a = s.arrangements.find((x) => x.id === arrangementId) ?? s.arrangements[0];
+  return a
+    ? updateArrangement(s, a.id, { sequence: moveInSequence(order, from, to) })
+    : moveSection(s, from, to);
+}
+
+/** Sections of the song that the arrangement does not sing. */
+export function unusedSections(s: Song, arrangementId: string | null): Section[] {
+  const order = new Set(orderOf(s, arrangementId));
+  return s.sections.filter((x) => !order.has(x.id));
 }
 
 export interface SongSlideOptions {

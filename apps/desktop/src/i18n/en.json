@@ -36,7 +36,13 @@
       "stage": "Stage",
       "lowerThird": "Lower third",
       "secondary": "Secondary screen"
-    }
+    },
+    "dropped_one": "{{count}} dropped",
+    "dropped_other": "{{count}} dropped",
+    "droppedHint_one": "The output dropped {{count}} frame in the last minute. Open Settings, Outputs for details.",
+    "droppedHint_other": "The output dropped {{count}} frames in the last minute. Open Settings, Outputs for details.",
+    "slow": "{{fps}} fps",
+    "slowHint": "The output is slow: {{fps}} frames per second. Open Settings, Outputs for details."
   },
   "remote": {
     "paired": "{{name}} connected",
@@ -52,7 +58,8 @@
     "connected_one": "{{count}} device connected",
     "connected_other": "{{count}} devices connected",
     "connect": "Connect a device",
-    "more": "Other roles, PIN and settings"
+    "more": "Other roles, PIN and settings",
+    "address": "Address"
   },
   "connectTracks": {
     "title": "Connect Holly Tracks",
@@ -80,13 +87,6 @@
     "allow": "Allow",
     "deny": "Refuse"
   },
-  "footer": {
-    "output": "Output {{fps}} fps · {{dropped}} dropped",
-    "noHealth": "Output: no data",
-    "system": "CPU {{cpu}}% · RAM {{ram}} MB",
-    "remote": "Remote",
-    "clock": "Clock"
-  },
   "operator": {
     "live": "Live",
     "preview": "Preview",
@@ -97,11 +97,9 @@
     "logo": "Logo",
     "serviceMode": "Service mode",
     "empty": "Nothing on screen",
-    "monitors": "Monitors",
     "panic": "Screen controls",
     "takePreview": "Show on screen",
     "stageMessage": "Stage message",
-    "stageMessagePlaceholder": "E.g. One more minute",
     "send": "Send",
     "mock": "Demo mode (no Tauri)",
     "emptyPreview": "Nothing ready",
@@ -109,7 +107,10 @@
       "blackout": "Screen is black. Press “Black” again to come back.",
       "clear": "Text is hidden. Press “No text” again to come back.",
       "logo": "The logo is showing. Press “Logo” again to come back."
-    }
+    },
+    "stage": "Screen and prepared slide",
+    "sendMessage": "Send stage message",
+    "clearMessage": "Clear stage message"
   },
   "stage": {
     "now": "Now",
@@ -173,7 +174,7 @@
     "templateTag": "Template",
     "notEdited": "no changes",
     "saved": "saved {{secs}} s ago",
-    "startsAt": "Start",
+    "startsAt": "Starts",
     "templates": "Templates",
     "newFromTemplate": "New service from a template",
     "serviceName": "Service name",
@@ -196,7 +197,7 @@
     "remove": "Remove {{title}}",
     "moveUp": "Move {{title}} up",
     "moveDown": "Move {{title}} down",
-    "total": "Total {{time}}",
+    "total": "Lasts {{time}}",
     "ends": "Ends {{time}}",
     "reading": "Reading: {{ref}}",
     "body": "Text",
@@ -221,26 +222,28 @@
       "header": "Heading"
     },
     "quickName": "Quick projection",
-    "pickSong": "Project a song"
+    "pickSong": "Project a song",
+    "startsAtHint": "Start time: the time of every item comes from here",
+    "liveClock": "Live, {{time}} of {{planned}}",
+    "liveOver": "Live, {{time}} over"
   },
   "slides": {
     "title": "Slides",
     "empty": "Select an item from the service order.",
+    "noService": "The lyrics of what you choose show up here.",
     "noSlides": "This item has no slides.",
-    "arrangement": "Arrangement: {{name}}",
-    "theme": "Theme: {{name}}",
-    "slideN": "Slide {{n}}",
-    "stateLive": "LIVE",
+    "arrangement": "Arrangement {{name}}",
+    "theme": "Theme {{name}}",
     "tileLabel": "Slide {{n}}, {{section}}: {{text}}. {{state}}",
-    "browsing": "Browsing “{{name}}”",
-    "actingOn": "Keys act on: {{name}}",
+    "actingOn": "“Next” is still on {{name}}",
     "loadPreview": "Get this ready",
     "liveEdit": "Live edit",
     "liveEditHint": "Fix this slide's text without interrupting the projection",
     "liveEditNote": "The change only affects this service; the library song is not modified.",
     "text": "Text",
     "apply": "Apply",
-    "howTo": "Click a slide to get it ready; double-click to show it on screen."
+    "howTo": "Click to prepare, double click to show",
+    "position": "{{n}} of {{total}}"
   },
   "timers": {
     "title": "Timers",
@@ -306,7 +309,6 @@
     "search": "Search",
     "searchLabel": "Search the library",
     "searchPlaceholder": "Title, lyrics, author…",
-    "accentInsensitive": "accent-insensitive",
     "results_one": "{{count}} result",
     "results_other": "{{count}} results",
     "noResults": "No results",
@@ -314,7 +316,7 @@
     "title": "Title",
     "key": "Key",
     "author": "Author",
-    "copyright": "Copyright / License",
+    "copyright": "Rights",
     "ccli": "CCLI",
     "theme": "Theme",
     "titleRequired": "The song needs a title.",
@@ -323,19 +325,19 @@
     "transposeUp": "Transpose up one semitone",
     "transposeDown": "Transpose down one semitone",
     "arrangement": "Arrangement",
-    "arrangementHint": "Drag the sections to reorder them; below, the ones you can add.",
+    "arrangementHint": "Drag the sections to change the order",
     "arrangementPick": "Active arrangement",
     "arrangementNameLabel": "Arrangement name",
     "arrangementName": "Arrangement {{n}}",
     "newArrangement": "New arrangement",
-    "noArrangement": "This song has no arrangements yet.",
+    "noArrangement": "No arrangements: sung in the order of its sections",
     "sequence": "Arrangement sequence",
     "chipLeft": "Move {{label}} left",
     "chipRight": "Move {{label}} right",
     "chipRemove": "Remove {{label}} from the sequence",
     "chipAdd": "Add {{label}} to the sequence",
     "sections": "Sections",
-    "breakHint": "A “---” line forces a slide break. Chords use [G] notation. A blank line also separates.",
+    "breakHint": "Leave a blank line (or write ---) to start another slide. Chords go in brackets, like [G], and are not projected.",
     "sectionLabel": "Section name",
     "sectionKind": "Section type",
     "sectionUp": "Move {{label}} up",
@@ -345,7 +347,7 @@
     "lyricsOf": "Lyrics of {{label}}",
     "slideCount_one": "{{count}} slide",
     "slideCount_other": "{{count}} slides",
-    "preview": "Preview",
+    "preview": "How it looks on screen",
     "splitText": "Split text into sections",
     "splitLabel": "Full lyrics",
     "splitHint": "Paste the lyrics; repeated blocks are detected as the chorus and ordered in the arrangement. Replaces the current sections.",
@@ -392,8 +394,8 @@
       "hint": "Brings new songs and corrected lyrics from Capo",
       "last": "Last time: {{when}}",
       "justNow": "just now",
-      "never": "never",
-      "intro": "Bring in your songs and their corrected lyrics.",
+      "never": "Not synced yet",
+      "intro": "Bring your songs and lyrics",
       "connect": "Connect Capo",
       "checkConnection": "Check connection",
       "nothing": "Everything is up to date",
@@ -406,8 +408,44 @@
       "issuesTitle": "Songs to review in Capo",
       "issuesHint": "Correct them in Capo and sync again.",
       "openChanged": "This song changed in Capo",
-      "openChangedDetail": "Your unsaved changes are still here. Saving them replaces the lyrics from Capo."
-    }
+      "openChangedDetail": "Your unsaved changes are still here. Saving them replaces the lyrics from Capo.",
+      "busyHint": "You can keep working",
+      "toFix_one": "{{count}} to review",
+      "toFix_other": "{{count}} to review",
+      "toFixOne": "To review in Capo",
+      "state": {
+        "ok": "Up to date with Capo",
+        "busy": "Bringing songs",
+        "failed": "Could not sync",
+        "never": "Capo connected",
+        "off": "Capo not connected"
+      }
+    },
+    "newShort": "New",
+    "titlePlaceholder": "Song title",
+    "addFact": "Add",
+    "themeDefault": "Default",
+    "splitShort": "Split text",
+    "arrangementRename": "Rename {{name}}",
+    "arrangementRenameShort": "Rename",
+    "arrangementRemove": "Delete arrangement {{name}}",
+    "arrangementRemoveShort": "Delete arrangement",
+    "emptyArrangement": "This arrangement is empty. Add sections with the + button.",
+    "addToArrangement": "Add to arrangement",
+    "sectionOrderHint": "Order of the song: a new arrangement starts from it",
+    "block": "{{label}}, {{n}} of {{total}}",
+    "blockHint": "Drag to move, or Alt with the arrows",
+    "moved": "{{label}} moves to place {{n}} of {{total}}",
+    "dropped": "{{label}} is no longer in the arrangement",
+    "noLyrics": "No lyrics",
+    "unused": "Not in this arrangement",
+    "usedTimes_one": "Sung {{count}} time",
+    "usedTimes_other": "Sung {{count}} times",
+    "newSlide": "new slide",
+    "lyricsPlaceholder": "Write or paste the lyrics here",
+    "newSection": "New section",
+    "newSectionOf": "New section: {{kind}}",
+    "previewEmpty": "Write the lyrics and their slides show here."
   },
   "themes": {
     "title": "Themes",
@@ -502,7 +540,14 @@
       "open": "Open window",
       "reopen": "Move / reopen on the monitor",
       "close": "Close window",
-      "addTitle": "Add output"
+      "addTitle": "Add output",
+      "healthTitle": "Output status",
+      "fps": "Frames per second",
+      "dropped": "Dropped frames",
+      "cpu": "CPU",
+      "ram": "Memory",
+      "noHealth": "No data: open an output to measure it.",
+      "healthHint": "If frames are dropped, “Projector” turns amber in the top bar."
     },
     "bible": {
       "title": "Bible versions",
@@ -806,5 +851,8 @@
       "choose": "Choose lyrics",
       "add": "Add to service"
     }
+  },
+  "clock": {
+    "now": "Time"
   }
 }

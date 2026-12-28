@@ -34,6 +34,7 @@ export function OutputsSettings() {
   const { t } = useTranslation();
   const host = useHost();
   const op = useOperator();
+  const { health } = op;
   const toasts = useToasts();
   const [monitors, setMonitors] = useState<MonitorInfo[]>([]);
   const [assigned, setAssigned] = useState<Record<string, number | null>>({});
@@ -73,6 +74,32 @@ export function OutputsSettings() {
       </header>
 
       {monitors.length === 0 && <p className="muted">{t("settings.outputs.noMonitors")}</p>}
+
+      <section className="card" aria-labelledby="out-health">
+        <h2 id="out-health" className="card__title">
+          {t("settings.outputs.healthTitle")}
+        </h2>
+        {health ? (
+          <dl className="health">
+            {(
+              [
+                ["fps", Math.round(health.fps)],
+                ["dropped", health.droppedFrames],
+                ["cpu", `${Math.round(health.cpuPercent)}%`],
+                ["ram", `${Math.round(health.ramMb)} MB`],
+              ] as const
+            ).map(([k, v]) => (
+              <div key={k}>
+                <dt>{t(`settings.outputs.${k}`)}</dt>
+                <dd className="num">{v}</dd>
+              </div>
+            ))}
+          </dl>
+        ) : (
+          <p className="muted">{t("settings.outputs.noHealth")}</p>
+        )}
+        <p className="muted small">{t("settings.outputs.healthHint")}</p>
+      </section>
 
       {outputs.map(([id, look]) => {
         const win = assigned[id];

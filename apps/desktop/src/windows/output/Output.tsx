@@ -19,7 +19,7 @@ function useTransparentPage(on: boolean) {
   }, [on]);
 }
 
-/** Tells the host how smoothly this window renders (shown in the operator footer). */
+/** Tells the host how smoothly this window renders (shown in Settings > Outputs). */
 function useFrameReporter() {
   useEffect(() => {
     if (!inTauri()) return;

@@ -7,6 +7,7 @@ import {
   AudioLines as LucideAudioLines,
   BookOpenText as LucideBookOpenText,
   Calendar as LucideCalendar,
+  CaptionsOff as LucideCaptionsOff,
   ChartColumn as LucideChartColumn,
   Check as LucideCheck,
   ChevronDown as LucideChevronDown,
@@ -15,19 +16,26 @@ import {
   ChevronUp as LucideChevronUp,
   CircleAlert as LucideCircleAlert,
   Cloud as LucideCloud,
+  CloudCheck as LucideCloudCheck,
+  CloudOff as LucideCloudOff,
   Copy as LucideCopy,
   Download as LucideDownload,
+  Eye as LucideEye,
   Flag as LucideFlag,
   Globe as LucideGlobe,
   GripVertical as LucideGripVertical,
   Image as LucideImage,
   Info as LucideInfo,
+  Keyboard as LucideKeyboard,
   Library as LucideLibrary,
   List as LucideList,
+  ListMusic as LucideListMusic,
+  ListOrdered as LucideListOrdered,
   Lock as LucideLock,
   LockOpen as LucideLockOpen,
   LogOut as LucideLogOut,
   MessageSquare as LucideMessageSquare,
+  Minus as LucideMinus,
   Monitor as LucideMonitor,
   Moon as LucideMoon,
   Music as LucideMusic,
@@ -38,6 +46,7 @@ import {
   Plus as LucidePlus,
   Presentation as LucidePresentation,
   QrCode as LucideQrCode,
+  Radio as LucideRadio,
   Redo2 as LucideRedo2,
   RefreshCw as LucideRefreshCw,
   RotateCcw as LucideRotateCcw,
@@ -46,8 +55,10 @@ import {
   SeparatorHorizontal as LucideSeparatorHorizontal,
   Settings as LucideSettings,
   Smartphone as LucideSmartphone,
+  Square as LucideSquare,
   Sun as LucideSun,
   TextAlignStart as LucideTextAlignStart,
+  TextCursorInput as LucideTextCursorInput,
   Timer as LucideTimer,
   Trash2 as LucideTrash2,
   TriangleAlert as LucideTriangleAlert,
@@ -115,3 +126,14 @@ export const IconChat = icon(LucideMessageSquare);
 export const IconSun = icon(LucideSun);
 export const IconMoon = icon(LucideMoon);
 export const IconAlert = icon(LucideTriangleAlert);
+export const IconLive = icon(LucideRadio);
+export const IconEye = icon(LucideEye);
+export const IconService = icon(LucideListMusic);
+export const IconOrder = icon(LucideListOrdered);
+export const IconSynced = icon(LucideCloudCheck);
+export const IconCloudOff = icon(LucideCloudOff);
+export const IconNoText = icon(LucideCaptionsOff);
+export const IconBlack = icon(LucideSquare);
+export const IconKeyboard = icon(LucideKeyboard);
+export const IconFixText = icon(LucideTextCursorInput);
+export const IconMinus = icon(LucideMinus);
