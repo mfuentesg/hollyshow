@@ -42,6 +42,33 @@ export function TemplateDialog({ onClose }: { onClose: () => void }) {
       onClose={onClose}
       width={640}
     >
+      <section className="stack" aria-labelledby="tpl-open">
+        <h3 id="tpl-open" className="subhead">
+          {t("service.openSaved")}
+        </h3>
+        <ul className="picklist">
+          {services.map((s) => (
+            <li key={s.id}>
+              <button
+                type="button"
+                className="picklist__row"
+                onClick={() => void run(() => op.openPlaylist(s.id))}
+              >
+                <span>{s.name}</span>
+                <span className="muted">{s.date ? shortDate(s.date, i18n.language) : ""}</span>
+              </button>
+            </li>
+          ))}
+          {services.length === 0 && (
+            <li>
+              <EmptyState row icon={<IconService />}>
+                {t("service.noSaved")}
+              </EmptyState>
+            </li>
+          )}
+        </ul>
+      </section>
+
       <section className="stack" aria-labelledby="tpl-new">
         <h3 id="tpl-new" className="subhead">
           {t("service.newFromTemplate")}
@@ -95,33 +122,6 @@ export function TemplateDialog({ onClose }: { onClose: () => void }) {
               </button>
             </li>
           ))}
-        </ul>
-      </section>
-
-      <section className="stack" aria-labelledby="tpl-open">
-        <h3 id="tpl-open" className="subhead">
-          {t("service.openSaved")}
-        </h3>
-        <ul className="picklist">
-          {services.map((s) => (
-            <li key={s.id}>
-              <button
-                type="button"
-                className="picklist__row"
-                onClick={() => void run(() => op.openPlaylist(s.id))}
-              >
-                <span>{s.name}</span>
-                <span className="muted">{s.date ? shortDate(s.date, i18n.language) : ""}</span>
-              </button>
-            </li>
-          ))}
-          {services.length === 0 && (
-            <li>
-              <EmptyState row icon={<IconService />}>
-                {t("service.noSaved")}
-              </EmptyState>
-            </li>
-          )}
         </ul>
       </section>
 

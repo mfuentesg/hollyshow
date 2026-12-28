@@ -36,9 +36,9 @@ Actualizado el 28 de diciembre de 2026.
 **Nombres y comportamiento**, propuestas de la revisión de experiencia sin aplicar:
 
 - [ ] «Proyectar» solo prepara la canción: que muestre la primera diapositiva en pantalla.
-- [ ] «Modo culto» bloquea ediciones: llamarlo «Bloquear».
-- [ ] «Plantillas» también abre cultos guardados: llamarlo «Cultos».
-- [ ] «Editar» y «Editar en vivo» se confunden: llamar al segundo «Corregir diapositiva».
+- [x] «Modo culto» ahora es «Bloquear» (y «Bloqueado» mientras lo está): dice lo que hace.
+- [x] «Plantillas» ahora es «Cultos», y abre primero los guardados.
+- [x] «Editar en vivo» ahora es «Corregir diapositiva»: ya no se confunde con «Editar».
 - [ ] Reanudar el seguimiento solo al quitar Negro, sin pulsar «Retomar».
 - [ ] Ocultar la franja de Holly Tracks a quien no lo usa.
 - [ ] Atajo de teclado para «Retomar».

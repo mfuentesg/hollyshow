@@ -17,9 +17,9 @@ HollyShow proyecta letras, versículos y medios durante el culto, y se controla 
 
 **La pantalla del operador**
 
-- **Arriba:** las pestañas, la búsqueda, las salidas, el botón **Remoto** y **Modo culto**, que se pone ámbar mientras está activo. El punto verde de «Proyector» dice que la salida está abierta en una pantalla. Si dice «Proyector sin abrir», nadie la ve: púlsalo para abrirla. Si el proyector pierde fotogramas, «Proyector» se pone ámbar y dice cuántos; el detalle está en Ajustes > Salidas y monitores.
-- **Izquierda, el orden del culto:** el reloj, a qué hora empieza (pulsa la hora para cambiarla) y a qué hora termina, y cada momento sobre una línea de tiempo. El que está en vivo muestra cuánto lleva. Pasa el ratón sobre un momento (o llega con Tab) para editarlo, duplicarlo o quitarlo, y arrástralo (o usa Alt+↑ y Alt+↓) para moverlo. Abajo, «Agregar» y «Plantillas».
-- **Centro, lo que se ve:** En vivo en grande, con Negro, Sin texto y Logo debajo (púlsalos otra vez para volver). A su lado, la diapositiva preparada con Anterior y Siguiente. Si preparas una que no es la siguiente, sobre ella aparece «Mostrar en pantalla». Si no hay nada preparado, ahí ves lo próximo: «Preparar» lo deja listo sin mostrarlo y, con la pantalla vacía, «Siguiente» lo muestra. Debajo están el mensaje al escenario, con su botón Enviar, y «Agregar cronómetro».
+- **Arriba:** las pestañas, la búsqueda, las salidas, el botón **Remoto** y **Bloquear**: evita que alguien edite o cierre HollyShow por accidente durante el culto. Mientras está puesto dice **Bloqueado**, en ámbar, y se proyecta igual que siempre; púlsalo otra vez para quitarlo. El punto verde de «Proyector» dice que la salida está abierta en una pantalla. Si dice «Proyector sin abrir», nadie la ve: púlsalo para abrirla. Si el proyector pierde fotogramas, «Proyector» se pone ámbar y dice cuántos; el detalle está en Ajustes > Salidas y monitores.
+- **Izquierda, el orden del culto:** el reloj, a qué hora empieza (pulsa la hora para cambiarla) y a qué hora termina, y cada momento sobre una línea de tiempo. El que está en vivo muestra cuánto lleva. Pasa el ratón sobre un momento (o llega con Tab) para editarlo, duplicarlo o quitarlo, y arrástralo (o usa Alt+↑ y Alt+↓) para moverlo. Abajo, «Agregar» y «Cultos», donde abres un culto guardado, creas otro desde una plantilla o guardas el actual como plantilla.
+- **Centro, lo que se ve:** En vivo en grande, con Negro, Sin texto y Logo debajo (púlsalos otra vez para volver). A su lado, la diapositiva preparada con Anterior y Siguiente. Si preparas una que no es la siguiente, sobre ella aparece «Mostrar en pantalla». Si no hay nada preparado, ahí ves lo próximo: «Preparar» lo deja listo sin mostrarlo y, con la pantalla vacía, «Siguiente» lo muestra. Debajo están el mensaje al escenario, con su botón Enviar, y «Agregar cronómetro». «Corregir diapositiva» arregla el texto de esa diapositiva solo en este culto; «Editar» abre la canción de la biblioteca.
 - **Abajo, la cinta:** la canción completa, sección por sección, en el orden en que se canta. Un clic prepara una diapositiva (azul) y doble clic la muestra en pantalla (rojo). Con el teclado: Tab hasta la diapositiva, Enter para prepararla y Enter otra vez para mostrarla. Si la canción es larga, la cinta se desplaza sola con la diapositiva en vivo. Encima están el aviso de Holly Tracks, el arreglo, el tema y el botón de atajos de teclado.
 
 **El editor de canciones**
@@ -40,7 +40,7 @@ A la derecha, la vista previa muestra cómo se verá el pasaje. «Preparar» lo 
 
 1. Conecta el proyector o pantalla por HDMI y configúralo como pantalla extendida (no duplicada) en el sistema.
 2. En Ajustes > Salidas, asigna la pantalla a la salida principal; puedes añadir una segunda salida (por ejemplo el stage display para el escenario).
-3. Usa «Probar salida» para ver el patrón; el modo culto oculta distracciones del operador durante el culto.
+3. Usa «Probar salida» para ver el patrón; «Bloquear» evita ediciones y cierres por accidente durante el culto.
 4. Si la salida aparece en la pantalla equivocada, reasígnala en Ajustes > Salidas.
 
 ### Pantallas por Wi-Fi (sin cable) — experimental
@@ -125,7 +125,7 @@ Si usas Capo para mantener tu repertorio, HollyShow puede traer esas canciones a
 - La sincronización de cada arranque solo trae lo que cambió. No detecta borrados, salidas de un equipo ni cambios solo de etiquetas hechos en Capo; editar la canción en Capo o desconectar y volver a conectar (sincronización completa) lo actualiza.
 - El token se guarda en este equipo, en la base de datos local, **en texto plano** (no se usa el llavero del sistema). No se incluye en la exportación ni en la importación de la biblioteca, pero **sí queda dentro de las copias de seguridad automáticas** (diarias y horarias, carpeta `backups` del directorio de datos de HollyShow), porque son copias completas de la base de datos: trátalas como datos sensibles. Protege el equipo y revoca el token en Capo si se pierde.
 - Por seguridad, la URL debe ser `https://` (se admite `http://` solo para `localhost` o una red privada), sin usuario ni contraseña en la dirección, y no se siguen redirecciones.
-- **Modo culto:** mientras está activo no se puede sincronizar (aparece un aviso de bloqueo); desactívalo y vuelve a intentarlo.
+- **Bloqueado:** mientras HollyShow está bloqueado no se puede sincronizar (aparece un aviso); pulsa «Bloqueado» para quitarlo y vuelve a intentarlo.
 - Si ves «El token no es válido o fue revocado», crea un token nuevo en Capo y vuelve a conectar; tus canciones locales no se tocan.
 
 ## 7. Avisos del firewall

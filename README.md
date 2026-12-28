@@ -7,7 +7,7 @@ con control remoto desde el móvil por la red local. Hecha con Tauri 2, React y 
 
 - Biblioteca de canciones con búsqueda de texto completo (SQLite FTS5), acordes y transposición.
 - Varias versiones de la Biblia de dominio público, búsqueda por referencia o por texto.
-- Orden del culto con plantillas, modo culto (bloquea cierres accidentales), temporizadores y edición en vivo.
+- Orden del culto con plantillas, bloqueo (evita ediciones y cierres accidentales), temporizadores y corrección de diapositivas en vivo.
 - Varias salidas (proyector, escenario) y temas configurables; paleta de comandos con Ctrl/Cmd+K.
 - Control remoto web para móvil con emparejamiento por PIN/QR de un solo uso (caduca en minutos) y HTTPS opcional con certificado autofirmado; desactivado por defecto.
 - Sincronización opcional de canciones desde Capo (se conecta en Ajustes > Capo y se sincroniza en Canciones): se importan por token, Capo manda y nunca se borra nada.

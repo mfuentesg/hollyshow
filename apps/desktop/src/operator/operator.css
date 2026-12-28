@@ -107,8 +107,11 @@
   position: relative;
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 8px;
   flex: none;
+  /* As wide locked as unlocked. */
+  min-width: 124px;
   height: 34px;
   margin-left: 6px;
   padding: 0 14px 0 12px;

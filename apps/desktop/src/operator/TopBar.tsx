@@ -155,11 +155,11 @@ export function TopBar() {
         type="button"
         className="lock-toggle"
         aria-pressed={view.serviceMode}
-        title={t("topbar.serviceModeHint")}
+        title={t(view.serviceMode ? "topbar.unlockHint" : "topbar.lockHint")}
         onClick={() => void op.send(cmd.serviceMode(!view.serviceMode))}
       >
         {view.serviceMode ? <IconLock /> : <IconUnlock />}
-        {t("operator.serviceMode")}
+        {t(view.serviceMode ? "operator.locked" : "operator.lock")}
       </button>
     </header>
   );

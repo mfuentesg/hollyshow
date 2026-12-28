@@ -16,7 +16,7 @@ describe("operator: service screen", () => {
     expect(
       await screen.findByRole("complementary", { name: "Orden del culto" }),
     ).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /Modo culto/ })).toHaveAttribute(
+    expect(screen.getByRole("button", { name: /^Bloque/ })).toHaveAttribute(
       "aria-pressed",
       "false",
     );
@@ -211,14 +211,15 @@ describe("operator: service screen", () => {
     await waitFor(() => expect(backend.state.preview?.slide.kind).toBe("bible"));
   });
 
-  it("toggles service mode from the header", async () => {
+  it("locks and unlocks from the header, and says which", async () => {
     const user = userEvent.setup();
     const { backend } = renderApp();
-    const btn = await screen.findByRole("button", { name: /Modo culto/ });
+    const btn = await screen.findByRole("button", { name: /^Bloque/ });
     await user.click(btn);
     await waitFor(() => expect(backend.state.serviceMode).toBe(true));
     await act(async () => {});
     expect(btn).toHaveAttribute("aria-pressed", "true");
+    expect(btn).toHaveTextContent("Bloqueado");
   });
 });
 

@@ -25,7 +25,8 @@
   "topbar": {
     "searchPlaceholder": "Buscar canción, versículo (Jn 3:16) o acción…",
     "status": "Estado de salidas y remotos",
-    "serviceModeHint": "Modo culto: bloquea ediciones y comandos destructivos mientras se proyecta",
+    "lockHint": "Evita ediciones y cierres por accidente durante el culto. La proyección se sigue manejando igual.",
+    "unlockHint": "HollyShow está bloqueado: púlsalo para volver a editar",
     "searchShort": "Buscar…"
   },
   "outputs": {
@@ -100,7 +101,8 @@
     "blackout": "Negro",
     "clear": "Sin texto",
     "logo": "Logo",
-    "serviceMode": "Modo culto",
+    "lock": "Bloquear",
+    "locked": "Bloqueado",
     "empty": "Nada en pantalla",
     "panic": "Controles de pantalla",
     "takePreview": "Mostrar en pantalla",
@@ -155,15 +157,15 @@
     "goRemote": "Ajustes: control remoto",
     "goLanguage": "Ajustes: idioma",
     "newSong": "Nueva canción",
-    "templates": "Plantillas y cultos guardados",
+    "templates": "Cultos guardados y plantillas",
     "blackoutOn": "Pantalla en negro",
     "blackoutOff": "Quitar negro",
     "clearOn": "Ocultar el texto",
     "clearOff": "Mostrar el texto",
     "logoOn": "Mostrar logo",
     "logoOff": "Quitar logo",
-    "serviceModeOn": "Activar modo culto",
-    "serviceModeOff": "Desactivar modo culto"
+    "serviceModeOn": "Bloquear ediciones y cierre",
+    "serviceModeOff": "Desbloquear ediciones y cierre"
   },
   "shortcuts": {
     "title": "Atajos de teclado",
@@ -186,7 +188,7 @@
     "notEdited": "sin cambios",
     "saved": "guardado hace {{secs}} s",
     "startsAt": "Empieza",
-    "templates": "Plantillas",
+    "templates": "Cultos",
     "newFromTemplate": "Nuevo culto desde plantilla",
     "serviceName": "Nombre del culto",
     "serviceNamePlaceholder": "Domingo · Culto principal",
@@ -248,7 +250,7 @@
     "tileLabel": "Diapositiva {{n}}, {{section}}: {{text}}. {{state}}",
     "actingOn": "«Siguiente» sigue en {{name}}",
     "loadPreview": "Preparar esta",
-    "liveEdit": "Editar en vivo",
+    "liveEdit": "Corregir diapositiva",
     "liveEditHint": "Corrige el texto de esta diapositiva sin interrumpir la proyección",
     "liveEditNote": "El cambio solo afecta a este culto; la canción de la biblioteca no se modifica.",
     "text": "Texto",
@@ -760,12 +762,12 @@
     "reassignMenu": "Elegir pantalla para la salida",
     "thisScreen": "Esta pantalla",
     "reassigned": "Salida movida a la pantalla {{n}}.",
-    "closeBlocked": "Desactívalo en la barra superior para cerrar HollyShow.",
+    "closeBlocked": "Pulsa «Bloqueado» en la barra superior y vuelve a cerrar.",
     "monitorsChanged": "Revisa las salidas: las que perdieron su pantalla quedaron en negro.",
     "crashedTitle": "Se restauró tu sesión",
     "dbRecoveredTitle": "Biblioteca restaurada",
     "outputPausedTitle": "Salida en pausa",
-    "closeBlockedTitle": "Modo culto activo",
+    "closeBlockedTitle": "HollyShow está bloqueado",
     "monitorsChangedTitle": "Cambiaron las pantallas"
   },
   "alerts": {
@@ -776,8 +778,8 @@
       "detail": "Inténtalo de nuevo. Si se repite, cierra y vuelve a abrir HollyShow."
     },
     "locked": {
-      "title": "Modo culto activo",
-      "detail": "Esta acción está bloqueada. Desactiva el modo culto en la barra superior para hacerla."
+      "title": "HollyShow está bloqueado",
+      "detail": "Esta acción está apagada para evitar cambios por accidente. Pulsa «Bloqueado» en la barra superior para hacerla."
     },
     "notFound": {
       "title": "Ese elemento ya no existe",

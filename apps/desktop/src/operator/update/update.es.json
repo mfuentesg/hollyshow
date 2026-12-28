@@ -1,6 +1,6 @@
 {
   "title": "Actualizaciones",
-  "intro": "HollyShow se actualiza solo, sin interrumpir el culto: nunca se reinicia con el modo culto activo ni con una salida en vivo.",
+  "intro": "HollyShow se actualiza solo, sin interrumpir el culto: nunca se reinicia mientras esté bloqueado ni con una salida en vivo.",
   "currentVersion": "Versión instalada: {{version}}",
   "checkNow": "Buscar actualizaciones…",
   "checking": "Buscando actualizaciones…",

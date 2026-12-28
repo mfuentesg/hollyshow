@@ -106,7 +106,7 @@ describe("CapoSettings", () => {
     ["capo_not_connected", "Capo no está conectado."],
     [
       "locked",
-      "Esta acción está bloqueada. Desactiva el modo culto en la barra superior para hacerla.",
+      "Esta acción está apagada para evitar cambios por accidente. Pulsa «Bloqueado» en la barra superior para hacerla.",
     ],
     ["capo_network", "No se pudo contactar con Capo. Revisa la URL y tu conexión."],
   ])("localizes the %s error", async (code, text) => {

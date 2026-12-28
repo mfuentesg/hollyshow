@@ -6,8 +6,8 @@ describe("describeError", () => {
   it("explains a known code without the raw text", async () => {
     await i18n.changeLanguage("es");
     expect(describeError({ code: "locked", message: "service mode" }, i18n.t)).toEqual({
-      title: "Modo culto activo",
-      detail: expect.stringContaining("Desactiva el modo culto"),
+      title: "HollyShow está bloqueado",
+      detail: expect.stringContaining("Pulsa «Bloqueado»"),
     });
   });
 

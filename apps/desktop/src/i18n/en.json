@@ -25,7 +25,8 @@
   "topbar": {
     "searchPlaceholder": "Search a song, verse (John 3:16) or action…",
     "status": "Output and remote status",
-    "serviceModeHint": "Service mode: locks edits and destructive commands while projecting",
+    "lockHint": "Prevents accidental edits and closing during the service. Projecting works as always.",
+    "unlockHint": "HollyShow is locked: press to edit again",
     "searchShort": "Search…"
   },
   "outputs": {
@@ -100,7 +101,8 @@
     "blackout": "Black",
     "clear": "No text",
     "logo": "Logo",
-    "serviceMode": "Service mode",
+    "lock": "Lock",
+    "locked": "Locked",
     "empty": "Nothing on screen",
     "panic": "Screen controls",
     "takePreview": "Show on screen",
@@ -155,15 +157,15 @@
     "goRemote": "Settings: remote control",
     "goLanguage": "Settings: language",
     "newSong": "New song",
-    "templates": "Templates and saved services",
+    "templates": "Saved services and templates",
     "blackoutOn": "Black out the screen",
     "blackoutOff": "Remove black",
     "clearOn": "Hide the text",
     "clearOff": "Show the text",
     "logoOn": "Show logo",
     "logoOff": "Remove logo",
-    "serviceModeOn": "Turn on service mode",
-    "serviceModeOff": "Turn off service mode"
+    "serviceModeOn": "Lock edits and closing",
+    "serviceModeOff": "Unlock edits and closing"
   },
   "shortcuts": {
     "title": "Keyboard shortcuts",
@@ -186,7 +188,7 @@
     "notEdited": "no changes",
     "saved": "saved {{secs}} s ago",
     "startsAt": "Starts",
-    "templates": "Templates",
+    "templates": "Services",
     "newFromTemplate": "New service from a template",
     "serviceName": "Service name",
     "serviceNamePlaceholder": "Sunday · Main service",
@@ -248,7 +250,7 @@
     "tileLabel": "Slide {{n}}, {{section}}: {{text}}. {{state}}",
     "actingOn": "“Next” is still on {{name}}",
     "loadPreview": "Get this ready",
-    "liveEdit": "Live edit",
+    "liveEdit": "Fix slide",
     "liveEditHint": "Fix this slide's text without interrupting the projection",
     "liveEditNote": "The change only affects this service; the library song is not modified.",
     "text": "Text",
@@ -760,12 +762,12 @@
     "reassignMenu": "Choose a screen for the output",
     "thisScreen": "This screen",
     "reassigned": "Output moved to screen {{n}}.",
-    "closeBlocked": "Turn it off in the top bar to close HollyShow.",
+    "closeBlocked": "Press “Locked” in the top bar, then close it again.",
     "monitorsChanged": "Check your outputs: any that lost their screen were blacked out.",
     "crashedTitle": "Your session was restored",
     "dbRecoveredTitle": "Library restored",
     "outputPausedTitle": "Output paused",
-    "closeBlockedTitle": "Service mode is on",
+    "closeBlockedTitle": "HollyShow is locked",
     "monitorsChangedTitle": "The screens changed"
   },
   "alerts": {
@@ -776,8 +778,8 @@
       "detail": "Try again. If it keeps happening, close HollyShow and open it again."
     },
     "locked": {
-      "title": "Service mode is on",
-      "detail": "This action is locked. Turn service mode off in the top bar to do it."
+      "title": "HollyShow is locked",
+      "detail": "This action is off to prevent accidental changes. Press “Locked” in the top bar to do it."
     },
     "notFound": {
       "title": "That item no longer exists",

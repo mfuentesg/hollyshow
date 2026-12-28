@@ -1,6 +1,6 @@
 {
   "title": "Updates",
-  "intro": "HollyShow updates itself without interrupting the service: it never restarts while service mode is on or an output is live.",
+  "intro": "HollyShow updates itself without interrupting the service: it never restarts while it is locked or an output is live.",
   "currentVersion": "Installed version: {{version}}",
   "checkNow": "Check for updates…",
   "checking": "Checking for updates…",
