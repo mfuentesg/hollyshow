@@ -586,7 +586,7 @@
     },
     "follow": {
       "title": "Holly Tracks",
-      "intro": "La letra proyectada sigue la canción y la sección que toca Holly Tracks. Conéctalo una vez con su código y pulsa «Seguir».",
+      "intro": "La letra proyectada sigue la canción y la sección que toca Holly Tracks. Las canciones con el mismo título se vinculan solas; aquí puedes corregirlo.",
       "status": "Estado",
       "connected": "Holly Tracks conectado",
       "disconnected": "Holly Tracks no está conectado",
@@ -606,9 +606,9 @@
         "stopped": "Holly Tracks está detenido: la letra no cambia."
       },
       "states": {
-        "off": "Seguimiento apagado",
         "following": "Siguiendo",
-        "held": "En pausa"
+        "held": "En pausa",
+        "off": "Sin seguir"
       },
       "problems": {
         "unlinked": "Esta canción aún no está vinculada.",

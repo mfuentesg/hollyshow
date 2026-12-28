@@ -586,7 +586,7 @@
     },
     "follow": {
       "title": "Holly Tracks",
-      "intro": "The projected lyrics follow the song and section Holly Tracks plays. Connect it once with its code and press “Follow”.",
+      "intro": "The projected lyrics follow the song and section Holly Tracks plays. Songs with the same title link by themselves; correct them here.",
       "status": "Status",
       "connected": "Holly Tracks connected",
       "disconnected": "Holly Tracks is not connected",
@@ -606,9 +606,9 @@
         "stopped": "Holly Tracks is stopped: the lyrics stay."
       },
       "states": {
-        "off": "Not following",
         "following": "Following",
-        "held": "On hold"
+        "held": "Paused",
+        "off": "Not following"
       },
       "problems": {
         "unlinked": "This song is not linked yet.",

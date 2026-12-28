@@ -28,28 +28,78 @@ fn published() -> String {
     "published".into()
 }
 
-/// A line whose every word reads as a chord (`C Bm7 D`): nobody sings it.
-fn is_chord_line(line: &str) -> bool {
-    let mut words = line.split_whitespace().peekable();
+/// The line without its written chords: `None` when nothing sung is left.
+fn without_chords(line: &str) -> Option<String> {
+    let clean = line.replace('\u{200b}', " ");
+    // Parenthesised groups that hold only chords go; `(recibe)` and other notes stay.
+    let mut words = String::new();
+    let mut rest = clean.as_str();
+    let mut removed = false;
+    while let Some(open) = rest.find('(') {
+        let group = &rest[open + 1..];
+        match group.find(')') {
+            Some(close) if only_chords(&group[..close]) => {
+                words.push_str(&rest[..open]);
+                rest = &group[close + 1..];
+                removed = true;
+            }
+            _ => {
+                words.push_str(&rest[..=open]);
+                rest = group;
+            }
+        }
+    }
+    words.push_str(rest);
+    if only_chords(&words) || (removed && words.trim().is_empty()) {
+        return None;
+    }
+    Some(if removed {
+        words.split_whitespace().collect::<Vec<_>>().join(" ")
+    } else {
+        line.to_string()
+    })
+}
+
+/// At least one chord and nothing else but bar lines and dashes.
+fn only_chords(text: &str) -> bool {
+    let mut words = text
+        .split_whitespace()
+        .map(|w| w.trim_matches(['.', ',', ':', '|', '-']))
+        .filter(|w| !w.is_empty())
+        .peekable();
     words.peek().is_some() && words.all(is_chord)
 }
 
+/// `C`, `F#m7`, `E11+`, `A7M(9)`, `Eb7(4/9)`, `D/F#`.
 fn is_chord(word: &str) -> bool {
-    let (chord, bass) = word.split_once('/').unwrap_or((word, ""));
-    let note = |s: &str| -> Option<String> {
+    fn note(s: &str) -> Option<&str> {
         let rest = s.strip_prefix(['A', 'B', 'C', 'D', 'E', 'F', 'G'])?;
-        Some(rest.strip_prefix(['#', 'b']).unwrap_or(rest).to_string())
-    };
-    let Some(mut quality) = note(chord) else {
+        Some(rest.strip_prefix(['#', 'b']).unwrap_or(rest))
+    }
+    let Some(mut rest) = note(word) else {
         return false;
     };
-    for part in ["maj", "min", "sus", "dim", "aug", "add", "m"] {
-        quality = quality.replace(part, "");
+    while !rest.is_empty() {
+        if let Some(bass) = rest.strip_prefix('/') {
+            // A bass note ends the chord; `4/9` inside parentheses goes on.
+            if let Some(after) = note(bass) {
+                return after.is_empty();
+            }
+            rest = bass;
+            continue;
+        }
+        let quality = ["maj", "min", "sus", "dim", "aug", "add", "m", "M", "°", "º"]
+            .iter()
+            .find_map(|q| rest.strip_prefix(q));
+        rest = match quality {
+            Some(after) => after,
+            None => match rest.strip_prefix(|c: char| c.is_ascii_digit() || "+-#b()".contains(c)) {
+                Some(after) => after,
+                None => return false,
+            },
+        };
     }
-    quality
-        .chars()
-        .all(|c| c.is_ascii_digit() || c == '#' || c == 'b')
-        && (bass.is_empty() || note(bass).is_some_and(|r| r.is_empty()))
+    true
 }
 
 pub fn capo_song_id(capo_id: &str) -> SongId {
@@ -80,12 +130,12 @@ pub fn song_from_capo(
         .into_iter()
         .next()
         .ok_or_else(|| ImportError::Malformed("no se encontro ninguna cancion".into()))?;
-    // Capo's chord stripping can leave a chord line, or a section that was only chords.
+    // Capo strips `[C]` chords only: written ones (`( C G F )`, chord lines) stay in the words.
     for section in &mut song.sections {
         section.lyrics = section
             .lyrics
             .lines()
-            .filter(|l| !is_chord_line(l))
+            .filter_map(without_chords)
             .collect::<Vec<_>>()
             .join("\n");
     }
@@ -230,5 +280,34 @@ mod tests {
             song.sections[0].lyrics.trim(),
             "Una linea cantada\nA ti me rindo"
         );
+    }
+
+    #[test]
+    fn written_chords_are_removed_but_words_and_notes_stay() {
+        for chords in [
+            "( C  G  F )",
+            "( E  E11+  E )",
+            "( Cm7  Bb/D ) Eb            Gm",
+            "A7M(9)",
+            "D          G9  Eb7(4/9)",
+            "G.    A.           D",
+            "\u{200b}                 Em        C",
+            "C | G | Am F",
+        ] {
+            assert_eq!(without_chords(chords), None, "{chords:?}");
+        }
+        assert_eq!(
+            without_chords("A ti me rindo ( C  G  F )").as_deref(),
+            Some("A ti me rindo")
+        );
+        for words in [
+            "Precioso Hijo de Dios (recibe)",
+            "A Dios sea la gloria",
+            "Declaro hoy, que sano soy (Redoble x 5)",
+            "Da, da, da",
+            "",
+        ] {
+            assert_eq!(without_chords(words).as_deref(), Some(words));
+        }
     }
 }

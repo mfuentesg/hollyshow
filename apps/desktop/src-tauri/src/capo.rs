@@ -254,7 +254,7 @@ const KEY_TOKEN: &str = "capo.token";
 const KEY_LAST_SYNC: &str = "capo.last_sync";
 const KEY_IMPORTER: &str = "capo.importer_version";
 /// Bump when the importer reads Capo lyrics differently: the next sync then re-imports all songs.
-const IMPORTER_VERSION: &str = "3";
+const IMPORTER_VERSION: &str = "4";
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]

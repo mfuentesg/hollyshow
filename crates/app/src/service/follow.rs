@@ -141,6 +141,13 @@ impl AppService {
             return;
         }
         follower.source = Some(ctx.session.clone());
+        if follower.link(&state.song_id).is_none() {
+            if let Some(link) = self.automatic_link(&state) {
+                if let Err(e) = self.store_link(&mut follower, link) {
+                    log::warn!("follow: could not link automatically: {e}");
+                }
+            }
+        }
         follower.playback = Some(state);
         self.apply_playback(&mut follower);
     }
@@ -173,8 +180,55 @@ impl AppService {
         }
     }
 
+    /// The library song the player's song is, when at least one of its sections matches.
+    fn automatic_link(&self, playback: &PlaybackState) -> Option<SongLink> {
+        if playback.song_id.is_empty() {
+            return None;
+        }
+        let from_capo = playback
+            .capo_song_id
+            .as_ref()
+            .and_then(|id| self.song(&SongId::new(format!("capo:{id}"))));
+        let song = match from_capo {
+            Some(song) => song,
+            None => {
+                let found = self.repos.songs.search(&playback.title, 50).ok()?;
+                let id = suggest_song(&playback.title, playback.artist.as_deref(), &found)?;
+                self.song(&id)?
+            }
+        };
+        let found = suggest_sections(&playback.sections, &song);
+        if found.is_empty() {
+            return None;
+        }
+        let sections = playback
+            .sections
+            .iter()
+            .map(|s| {
+                let to = match found.get(&s.section_id) {
+                    Some(id) => SectionLink::Section { id: id.clone() },
+                    // Intros, solos and the like have no words: the slide stays.
+                    None => SectionLink::Hold,
+                };
+                (s.section_id.clone(), to)
+            })
+            .collect();
+        Some(SongLink {
+            tracks_song_id: playback.song_id.clone(),
+            song_id: song.id,
+            sections,
+        })
+    }
+
     pub(super) fn save_song_link(&self, link: SongLink) -> Result<(), String> {
         let mut follower = self.follower();
+        self.store_link(&mut follower, link)?;
+        follower.applied = None;
+        self.apply_playback(&mut follower);
+        Ok(())
+    }
+
+    fn store_link(&self, follower: &mut Follower, link: SongLink) -> Result<(), String> {
         let mut marks = follower.marks.clone();
         let song = self.song(&link.song_id);
         marks.insert(
@@ -205,8 +259,6 @@ impl AppService {
             .map_err(|e| e.to_string())?;
         follower.links = links;
         follower.marks = marks;
-        follower.applied = None;
-        self.apply_playback(&mut follower);
         Ok(())
     }
 
@@ -555,9 +607,11 @@ mod tests {
     fn follows_section_changes_once_linked() {
         let app = app(&store());
         app.playback(&source(), playing(Some(0)));
-        assert_eq!(live(&app), None, "a suggestion is never projected");
-        assert_eq!(status(&app).suggested_song, Some(SongId::new("s1")));
-        assert_eq!(status(&app).suggested_sections.len(), 2);
+        assert_eq!(
+            live(&app),
+            None,
+            "linking projects nothing until told to follow"
+        );
         follow(&app, "s1");
         assert_eq!(live(&app).as_deref(), Some("verso"));
         app.playback(&source(), playing(Some(1)));
@@ -608,6 +662,7 @@ mod tests {
         }
         let mut other = playing(Some(1));
         other.song_id = "U".into();
+        other.title = "Otra".into();
         app.playback(&source(), other);
         assert_eq!(live(&app).as_deref(), Some("verso"));
         assert_eq!(status(&app).problem, Some(FollowProblem::Unlinked));
@@ -811,5 +866,33 @@ mod tests {
         assert_eq!(status(&again).state, FollowState::Following);
         again.playback(&source(), playing(Some(1)));
         assert_eq!(live(&again).as_deref(), Some("coro"));
+    }
+
+    #[test]
+    fn a_song_with_the_same_title_is_linked_by_itself() {
+        let app = app(&store());
+        app.playback(&source(), playing(Some(1)));
+        let linked = status(&app).link.expect("linked");
+        assert_eq!(linked.song_id, SongId::new("s1"));
+        assert_eq!(linked.sections.len(), 2);
+        run(
+            &app,
+            Command::SetFollow {
+                state: FollowState::Following,
+            },
+        );
+        assert_eq!(live(&app).as_deref(), Some("coro"));
+    }
+
+    #[test]
+    fn nothing_is_linked_without_a_matching_section() {
+        let app = app(&store());
+        let mut state = playing(Some(0));
+        for section in &mut state.sections {
+            section.kind = "intro".into();
+            section.name = "Intro".into();
+        }
+        app.playback(&source(), state);
+        assert_eq!(status(&app).link, None);
     }
 }

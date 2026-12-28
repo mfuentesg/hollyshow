@@ -53,6 +53,8 @@ export interface OperatorCtx {
   createFromTemplate: (templateId: string, name: string, date: string | null) => Promise<void>;
   /** Puts a song on preview, creating a quick service if none is open. True when it is ready. */
   projectSong: (song: { id: string; title: string }) => Promise<boolean>;
+  /** Adds a song to the service (creating a quick one) without touching preview or live. */
+  addToService: (song: { id: string; title: string }) => Promise<string | null>;
   saveAsTemplate: (name: string) => Promise<void>;
   /** Service start (seconds since midnight) used for the schedule. */
   startSecs: number;
@@ -269,23 +271,34 @@ export function OperatorProvider({ children }: { children: ReactNode }) {
     [api, host, openPlaylist, toasts],
   );
 
-  const projectSong = useCallback(
+  const addToService = useCallback(
     async (song: { id: string; title: string }) => {
-      const r = withSong(plRef.current.value ?? null, song, t("service.quickName"));
+      const open = plRef.current.value ?? null;
+      const r = withSong(open, song, t("service.quickName"));
       try {
         if (r.changed) {
           await host.savePlaylist(r.playlist);
-          await openPlaylist(r.playlist.id);
+          if (open) plRef.current.set(r.playlist);
+          else await openPlaylist(r.playlist.id);
         }
       } catch (e) {
         toasts.error(e);
-        return false;
+        return null;
       }
-      setSelected(r.itemId);
-      await send(cmd.showItem(r.itemId, "preview"));
+      return r.itemId;
+    },
+    [host, openPlaylist, toasts, t],
+  );
+
+  const projectSong = useCallback(
+    async (song: { id: string; title: string }) => {
+      const itemId = await addToService(song);
+      if (!itemId) return false;
+      setSelected(itemId);
+      await send(cmd.showItem(itemId, "preview"));
       return true;
     },
-    [host, openPlaylist, send, toasts, t],
+    [addToService, send],
   );
 
   const saveAsTemplate = useCallback(
@@ -336,6 +349,7 @@ export function OperatorProvider({ children }: { children: ReactNode }) {
             openPlaylist,
             createFromTemplate,
             projectSong,
+            addToService,
             saveAsTemplate,
             startSecs,
             setStartTime,
@@ -367,6 +381,7 @@ export function OperatorProvider({ children }: { children: ReactNode }) {
       openPlaylist,
       createFromTemplate,
       projectSong,
+      addToService,
       saveAsTemplate,
       startSecs,
       setStartTime,

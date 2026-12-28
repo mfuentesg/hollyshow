@@ -1,5 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { useNow } from "../hooks/useNow";
+import { FollowChip } from "./FollowChip";
 import { useOperator } from "./OperatorContext";
 import { UpdateFooterIndicator } from "./update";
 
@@ -36,6 +37,7 @@ export function Footer() {
         </span>
       )}
       <UpdateFooterIndicator />
+      <FollowChip />
       <span className="push-right num strong" aria-label={t("footer.clock")}>
         {clock}
       </span>
