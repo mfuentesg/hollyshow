@@ -23,7 +23,7 @@ Propuestas de la revisión de experiencia, sin aplicar:
 - [ ] Reanudar el seguimiento solo al quitar Negro, sin pulsar «Retomar».
 - [ ] Ocultar la franja de Holly Tracks a quien no lo usa.
 - [ ] Atajo de teclado para «Retomar».
-- [ ] Tema claro: se usa *Daylight* (cálido); la alternativa de Holly Tracks es *Console claro* (gris frío).
+- [ ] Tema claro: se usa _Daylight_ (cálido); la alternativa de Holly Tracks es _Console claro_ (gris frío).
 
 ## Canciones y sincronización
 
