@@ -857,8 +857,9 @@ button.picklist__row:focus-visible {
 .duo {
   flex: 1;
   display: grid;
-  grid-template-columns: minmax(0, 1.7fr) minmax(270px, 1fr);
-  gap: 32px;
+  /* What a tall window has to spare goes to the live screen. */
+  grid-template-columns: minmax(0, 2.1fr) minmax(300px, 1fr);
+  gap: 24px;
   min-height: 0;
   container-type: size;
 }
@@ -868,7 +869,8 @@ button.picklist__row:focus-visible {
 .duo__next {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  /* One step between all its controls. */
+  gap: var(--hs-gap-tight);
   min-height: 0;
   margin: 0 -6px;
   padding: 0 6px;
@@ -883,7 +885,7 @@ button.picklist__row:focus-visible {
   align-items: center;
   gap: 10px;
   height: 28px;
-  margin-bottom: 10px;
+  margin-bottom: 8px;
   font-size: 14px;
   font-weight: 600;
 }
@@ -920,11 +922,12 @@ button.picklist__row:focus-visible {
   outline-offset: 3px;
 }
 .monitor--preview .monitor__screen {
-  width: min(100%, calc((100cqh - 190px) * 16 / 9));
+  /* The rest of the column: its head, three controls and what is between them. */
+  width: min(100%, calc((100cqh - 174px) * 16 / 9));
   min-width: 190px;
   border-radius: 8px;
   outline: 2px solid var(--hs-preview-border);
-  outline-offset: 3px;
+  outline-offset: 1px;
 }
 .monitor__transition {
   margin-left: auto;
@@ -962,7 +965,7 @@ button.picklist__row:focus-visible {
 .next-up__slide {
   position: relative;
   flex: 0 1 auto;
-  width: 46%;
+  width: 60%;
   min-height: 0;
   aspect-ratio: 16 / 9;
   overflow: hidden;
@@ -1016,7 +1019,7 @@ button.picklist__row:focus-visible {
   display: flex;
   align-items: center;
   height: 34px;
-  margin-top: 16px;
+  margin-top: 14px;
 }
 .panic .hs-btn[aria-pressed="true"] {
   --btn-bg: var(--hs-amber);
@@ -1042,7 +1045,7 @@ button.picklist__row:focus-visible {
 }
 /* Both keys as wide: the way back has to be found without looking, too. */
 .transport {
-  margin: 16px 0 10px;
+  margin-top: 10px;
 }
 .transport > .hs-btn {
   flex: 1 1 0;
@@ -3036,6 +3039,9 @@ button.picklist__row:focus-visible {
 
 /* ---------- Narrow and short windows (it goes down to 1024 x 640) ---------- */
 @media (max-width: 1360px) {
+  .timer-form > :nth-child(2) {
+    grid-column: 1 / -1;
+  }
   .panel {
     width: 276px;
   }
@@ -3065,9 +3071,6 @@ button.picklist__row:focus-visible {
   .library {
     width: 304px;
   }
-  .duo {
-    gap: 26px;
-  }
   .ribbon__hint {
     display: none;
   }
@@ -3094,9 +3097,6 @@ button.picklist__row:focus-visible {
   }
   .bible-actions > .hs-btn {
     padding: 0 8px;
-  }
-  .timer-form > :nth-child(2) {
-    grid-column: 1 / -1;
   }
   /* The eye and the blue say it; the name of the section is what is new. */
   .monitor__head:has(.monitor__take) .monitor__state > span {
@@ -3146,8 +3146,8 @@ button.picklist__row:focus-visible {
     padding-inline: 20px 16px;
   }
   .duo {
-    grid-template-columns: minmax(0, 1.5fr) minmax(256px, 1fr);
-    gap: 22px;
+    grid-template-columns: minmax(0, 1.6fr) minmax(256px, 1fr);
+    gap: 20px;
   }
   .monitor__transition {
     display: none;
@@ -3191,6 +3191,12 @@ button.picklist__row:focus-visible {
     max-width: 420px;
   }
 }
+/* Too small to be read: its name is enough. */
+@media (max-height: 700px) {
+  .next-up__slide {
+    display: none;
+  }
+}
 @media (max-height: 800px) {
   .timeline {
     gap: 10px;
@@ -3206,12 +3212,6 @@ button.picklist__row:focus-visible {
   .stage {
     gap: 8px;
     padding-block: 6px 10px;
-  }
-  .monitor__head {
-    margin-bottom: 8px;
-  }
-  .transport {
-    margin: 12px 0 4px;
   }
   .ribbon {
     gap: 8px;
