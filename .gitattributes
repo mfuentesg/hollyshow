@@ -1,0 +1,2 @@
+# Fixtures are compared byte by byte; Windows checkouts must not add CR.
+* text=auto eol=lf
