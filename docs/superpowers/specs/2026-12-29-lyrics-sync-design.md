@@ -1,7 +1,7 @@
 # Sincronizar letras: Capo, Holly Tracks y HollyShow
 
 Fecha: 2026-12-29. Estado: **aprobado** (2026-12-29); partes instrumentales, anticipación y «una sola gramática», añadidas
-ese día a pedido del usuario, por confirmar.
+ese día a pedido del usuario y confirmadas.
 
 ## Para qué
 
