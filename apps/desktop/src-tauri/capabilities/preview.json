@@ -1,0 +1,7 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "preview",
+  "description": "Windowed previews of an output or the stage display: they read the live state and nothing else (their frame rate is not the projector's).",
+  "windows": ["preview-*"],
+  "permissions": ["core:default", "allow-get-snapshot", "allow-query"]
+}

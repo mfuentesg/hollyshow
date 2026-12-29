@@ -47,8 +47,12 @@
     "closed": "not open",
     "closedHint": "No one sees the output yet. Click to open it on the projector.",
     "noMonitor": "no display",
-    "noMonitorTitle": "There is no second display",
-    "noMonitorHint": "The output is open, but not on a projector. Connect it as an extended display and pick it in Settings, Outputs."
+    "noMonitorTitle": "Connect a display",
+    "noMonitorHint": "Connect the projector or TV and the output will open there by itself.",
+    "extendWindows": "Already connected and showing the same as this computer? Press Windows + P and choose “Extend”.",
+    "extendMac": "Already connected and showing the same as this computer? In System Settings › Displays, turn off mirroring.",
+    "openedTitle": "{{name}} is on screen",
+    "openedDetail": "It opened on the display you connected."
   },
   "remote": {
     "paired": "{{name}} connected",
@@ -589,7 +593,6 @@
     "outputs": {
       "title": "Outputs and monitors",
       "intro": "Choose which screen each output opens on and how it looks (theme, blackout behavior).",
-      "noMonitors": "No monitors detected.",
       "monitor": "Monitor",
       "monitorLabel": "Screen {{n}} · {{name}} · {{w}}×{{h}}{{primary}}",
       "unnamed": "unnamed",
@@ -610,7 +613,10 @@
       "cpu": "CPU",
       "ram": "Memory",
       "noHealth": "No data: open an output to measure it.",
-      "healthHint": "If frames are dropped, “Projector” turns amber in the top bar."
+      "healthHint": "If frames are dropped, “Projector” turns amber in the top bar.",
+      "waiting": "Opens when you connect a display",
+      "preview": "View in a window",
+      "dontOpen": "Don't open"
     },
     "bible": {
       "title": "Bible versions",
@@ -803,7 +809,6 @@
     "outputPaused": "Its screen was not found, so it is blacked out. Reconnect the screen or reassign the output.",
     "reassign": "Reassign",
     "reassignMenu": "Choose a screen for the output",
-    "thisScreen": "This screen",
     "reassigned": "Output moved to screen {{n}}.",
     "closeBlocked": "Press “Locked” in the top bar, then close it again.",
     "monitorsChanged": "Check your outputs: any that lost their screen were blacked out.",

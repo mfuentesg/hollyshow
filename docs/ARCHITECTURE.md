@@ -340,7 +340,7 @@ la red y el almacenamiento viven en el shell, no en `crates/app`, porque ahí ya
 monitor de una ventana desaparece, **primero** se pone la salida en negro (`SetOutputLayers { blackout: true }`, que el modo culto
 no bloquea) y luego se oculta la ventana; cuando vuelve una pantalla con el mismo nombre y resolución, la ventana se recoloca
 allí. El negro **no** se levanta solo: el operador lo suelta, para que un cable que parpadea no muestre una diapositiva a medias.
-Con una sola pantalla las salidas se abren como ventana pequeña, nunca encima del operador.
+Una salida nunca va a la pantalla del operador: con una sola pantalla no tiene ventana, espera y se abre sola al conectar otra. La vista previa en ventana (`preview-*`) es una ventana normal, con sus propios permisos, que no se guarda ni se restaura.
 
 **Modo culto.** Además del bloqueo del reductor (`Locked`): bloquea las escrituras de biblioteca del shell, impide cerrar la
 ventana del operador (evento `hollyshow://close-blocked`), mantiene el equipo despierto y difiere las actualizaciones.

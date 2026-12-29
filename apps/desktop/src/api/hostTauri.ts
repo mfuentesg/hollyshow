@@ -45,6 +45,7 @@ export function createTauriHost(): HostApi {
         : call<void>("openOutput")({ id, monitor }),
     closeOutput: (id) =>
       call<void>("closeOutput")({ label: id === "stage" ? "stage" : `output-${id}` }),
+    previewOutput: (id) => call<void>("previewOutput")({ id }),
     outputMonitors: () => call<Awaited<ReturnType<HostApi["outputMonitors"]>>>("outputMonitors")(),
     operatorMonitor: () => call<number | null>("operatorMonitor")(),
     getPairing: () => call<Awaited<ReturnType<HostApi["getPairing"]>>>("getPairing")(),

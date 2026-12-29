@@ -8,6 +8,10 @@ export const HOST_EVENTS = {
   outputPaused: "hollyshow://output-paused",
   /** An output window was un-parked: its webview must resync (payload: output ids). */
   outputResync: "hollyshow://output-resync",
+  /** Outputs that were waiting for a screen and got one (payload: output ids). */
+  outputOpened: "hollyshow://output-opened",
+  /** Outputs that got their screen back and are still black (payload: output ids). */
+  outputReturned: "hollyshow://output-returned",
   biblesInstalled: "hollyshow://bibles-installed",
 } as const;
 

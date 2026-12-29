@@ -9,6 +9,7 @@ import { CapoProvider } from "./capo/CapoContext";
 import { CommandPalette } from "./CommandPalette";
 import { FollowProvider } from "./follow/FollowContext";
 import { ReassignOutput } from "./ReassignOutput";
+import { outputName } from "../lib/outputs";
 import { OperatorProvider, useOperator } from "./OperatorContext";
 import { ShortcutsHelp } from "./ShortcutsHelp";
 import { PairingRequests } from "./remote/PairingRequests";
@@ -35,6 +36,11 @@ function UpdateGate({ children }: { children: ReactNode }) {
       {children}
     </UpdateProvider>
   );
+}
+
+/** Output ids out of a host event payload. */
+function outputIds(payload: unknown): string[] {
+  return Array.isArray(payload) ? payload.filter((i): i is string => typeof i === "string") : [];
 }
 
 /** "Retomar donde estabas" and the other one-off notices the host sends. */
@@ -77,24 +83,25 @@ function useHostNotices() {
   useHostEvents({
     closeBlocked: () =>
       toasts.push(t("startup.closeBlockedTitle"), "warning", { detail: t("startup.closeBlocked") }),
-    monitors: () => {
-      void op.refreshHost();
+    monitors: () => void op.refreshHost(),
+    outputReturned: () =>
       toasts.push(t("startup.monitorsChangedTitle"), "warning", {
         detail: t("startup.monitorsChanged"),
-      });
+      }),
+    outputOpened: (ids) => {
+      for (const id of outputIds(ids)) {
+        if (!op.p.view.outputs[id]) continue;
+        const name = outputName(op.p.view.outputs, id, t);
+        toasts.push(t("outputs.openedTitle", { name }), "success", {
+          detail: t("outputs.openedDetail"),
+        });
+      }
     },
     outputPaused: (ids) =>
       toasts.push(t("startup.outputPausedTitle"), "error", {
         detail: t("startup.outputPaused"),
         ttlMs: 30000,
-        content: (dismiss) => (
-          <ReassignOutput
-            outputs={
-              Array.isArray(ids) ? ids.filter((i): i is string => typeof i === "string") : []
-            }
-            onDone={dismiss}
-          />
-        ),
+        content: (dismiss) => <ReassignOutput outputs={outputIds(ids)} onDone={dismiss} />,
       }),
   });
 }

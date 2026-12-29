@@ -56,7 +56,7 @@ describe("operator: service screen", () => {
     backend.host.outputMonitors = async () => ({ main: null });
     const user = userEvent.setup();
     await user.click(await screen.findByRole("button", { name: /^Proyector/ }));
-    expect(await screen.findByText("No hay una segunda pantalla")).toBeInTheDocument();
+    expect(await screen.findByText("Falta conectar una pantalla")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Proyector sin pantalla" })).toBeInTheDocument();
   });
 

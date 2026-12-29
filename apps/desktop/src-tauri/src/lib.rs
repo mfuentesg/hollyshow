@@ -124,6 +124,7 @@ pub fn run() {
             bibles::reorder_bible_versions,
             windows::open_output,
             windows::open_stage,
+            windows::preview_output,
             windows::close_window,
             windows::list_monitors,
             windows::output_monitors,

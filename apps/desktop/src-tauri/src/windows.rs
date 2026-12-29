@@ -3,6 +3,9 @@
 //! * Windows are created at runtime so the operator can pick the screen. They are borderless,
 //!   always on top and sized to the monitor, and never use native macOS fullscreen (it creates a
 //!   separate Space and breaks mixed setups).
+//! * An output never goes on the operator's screen. With no other screen it has no window: it
+//!   waits and opens by itself when one is connected. A look at it on a single screen is a
+//!   separate, ordinary window (`preview-*`) that the operator asks for and can close.
 //! * The choice (which windows are open, on which monitor) is persisted and restored at start.
 //! * Monitor hot-plug: when the monitor of a window disappears the output goes **black first**
 //!   (its layers get `blackout`) and the window is parked; when a matching monitor returns the
@@ -30,6 +33,13 @@ pub const OUTPUT_PAUSED_EVENT: &str = "hollyshow://output-paused";
 /// the output webviews resync right away instead of waiting for a focus/visibility change
 /// (payload: `string[]`).
 pub const OUTPUT_RESYNC_EVENT: &str = "hollyshow://output-resync";
+/// Emitted with the output ids that were waiting for a screen and got one (payload: `string[]`).
+pub const OUTPUT_OPENED_EVENT: &str = "hollyshow://output-opened";
+/// Emitted with the output ids that got their screen back after losing it (payload: `string[]`).
+pub const OUTPUT_RETURNED_EVENT: &str = "hollyshow://output-returned";
+
+/// Label prefix of the windowed previews.
+const PREVIEW: &str = "preview-";
 
 fn err(code: &str, message: impl ToString) -> WireError {
     WireError {
@@ -70,6 +80,7 @@ pub fn output_of_label(label: &str) -> Option<&str> {
 
 /// Route of the SPA a window label shows.
 pub fn route_of_label(label: &str) -> Option<String> {
+    let label = label.strip_prefix(PREVIEW).unwrap_or(label);
     if label == "stage" {
         Some("/stage".into())
     } else {
@@ -118,50 +129,67 @@ impl MonitorKey {
 /// 2. same name and size (the screen was moved in the display arrangement);
 /// 3. same size and position, whatever the name (Windows renames `\\.\DISPLAY2` to
 ///    `\\.\DISPLAY3` when a projector is hot-plugged or the cable changes port);
-/// 4. exactly one monitor of the same size that is not the operator's;
-/// 5. exactly one monitor that is not the operator's, whatever it is.
+/// 4. exactly one monitor of the same size that is free;
+/// 5. exactly one monitor that is free, whatever it is.
 ///
-/// `operator` is the monitor the operator window is on; it is never a fallback candidate. Steps 4
-/// and 5 only apply when the choice is unambiguous, so an output never lands on a guess.
+/// `operator` is the monitor the operator window is on; it never matches. Free means not the
+/// operator's and not in `taken` (used by another output). Steps 4 and 5 only apply when the
+/// choice is unambiguous, so an output never lands on a guess.
 pub fn find_monitor(
     key: &MonitorKey,
     monitors: &[MonitorInfo],
     operator: Option<usize>,
+    taken: &[usize],
 ) -> Option<usize> {
     let size_ok = |m: &MonitorInfo| m.width == key.width && m.height == key.height;
     let pos_ok = |m: &MonitorInfo| m.x == key.x && m.y == key.y;
     let same_name = |m: &MonitorInfo| key.name.is_some() && m.name == key.name;
-    let only = |mut it: Box<dyn Iterator<Item = usize> + '_>| {
-        let first = it.next()?;
-        it.next().is_none().then_some(first)
+    let first = |ok: &dyn Fn(&MonitorInfo) -> bool| {
+        (0..monitors.len()).find(|i| Some(*i) != operator && ok(&monitors[*i]))
     };
-    // Without knowing which screen is the operator's, a guess could land on it.
-    let others = || (0..monitors.len()).filter(move |i| operator.is_some_and(|op| op != *i));
-    monitors
-        .iter()
-        .position(|m| same_name(m) && size_ok(m) && pos_ok(m))
-        .or_else(|| monitors.iter().position(|m| same_name(m) && size_ok(m)))
-        .or_else(|| monitors.iter().position(|m| size_ok(m) && pos_ok(m)))
-        .or_else(|| only(Box::new(others().filter(|i| size_ok(&monitors[*i])))))
-        .or_else(|| only(Box::new(others())))
+    let only = |ok: &dyn Fn(&MonitorInfo) -> bool| {
+        // Without knowing which screen is the operator's, a guess could land on it.
+        operator?;
+        let mut it = (0..monitors.len())
+            .filter(|i| Some(*i) != operator && !taken.contains(i) && ok(&monitors[*i]));
+        let found = it.next()?;
+        it.next().is_none().then_some(found)
+    };
+    first(&|m| same_name(m) && size_ok(m) && pos_ok(m))
+        .or_else(|| first(&|m| same_name(m) && size_ok(m)))
+        .or_else(|| first(&|m| size_ok(m) && pos_ok(m)))
+        .or_else(|| only(&size_ok))
+        .or_else(|| only(&|_| true))
 }
 
-/// Which monitor a window should open on: the explicit request, else the remembered one, else
-/// the first monitor that does not host the operator window. `None` means "no second screen":
-/// the window opens windowed instead of covering the operator.
+/// Which monitor the operator's request to open an output means: the explicit one, else the
+/// remembered one, else the first free one. Never the operator's own. `None` means there is no
+/// screen for it: the output waits for one.
 pub fn choose_monitor(
     requested: Option<usize>,
     saved: Option<&MonitorKey>,
     monitors: &[MonitorInfo],
     operator: Option<usize>,
+    taken: &[usize],
 ) -> Option<usize> {
-    if let Some(i) = requested.filter(|i| *i < monitors.len()) {
+    if let Some(i) = requested.filter(|i| *i < monitors.len() && Some(*i) != operator) {
         return Some(i);
     }
-    if let Some(i) = saved.and_then(|k| find_monitor(k, monitors, operator)) {
+    if let Some(i) = saved.and_then(|k| find_monitor(k, monitors, operator, taken)) {
         return Some(i);
     }
-    (0..monitors.len()).find(|i| Some(*i) != operator)
+    operator?;
+    (0..monitors.len()).find(|i| Some(*i) != operator && !taken.contains(i))
+}
+
+/// The projector gets a screen before the other outputs, and the stage display last.
+fn priority(label: &str) -> (u8, &str) {
+    let rank = match label {
+        "output-main" => 0,
+        "stage" => 2,
+        _ => 1,
+    };
+    (rank, label)
 }
 
 /// Remembered state of one window.
@@ -200,37 +228,42 @@ pub fn plan_hotplug(
     operator: Option<usize>,
 ) -> Vec<HotplugAction> {
     let mut out = Vec::new();
-    for (label, pref) in &prefs.windows {
-        if !pref.open {
+    let mut open: Vec<(&String, &WinPref)> = prefs.windows.iter().filter(|(_, p)| p.open).collect();
+    open.sort_by_key(|(label, _)| priority(label));
+    // Screens of the windows that are up and stay where they are.
+    let mut taken: Vec<usize> = open
+        .iter()
+        .filter(|(label, _)| exists(label) && !parked.contains(*label))
+        .filter_map(|(_, p)| find_monitor(p.monitor.as_ref()?, monitors, operator, &[]))
+        .collect();
+    for (label, pref) in open {
+        let Some(key) = &pref.monitor else {
+            // Waiting for a screen: take one only when there is no doubt which.
+            let mut free = (0..monitors.len())
+                .filter(|i| operator.is_some_and(|op| op != *i) && !taken.contains(i));
+            if let (false, Some(monitor), None) = (exists(label), free.next(), free.next()) {
+                taken.push(monitor);
+                out.push(HotplugAction::Place {
+                    label: label.clone(),
+                    monitor,
+                });
+            }
             continue;
-        }
-        let found = pref
-            .monitor
-            .as_ref()
-            .and_then(|k| find_monitor(k, monitors, operator));
-        match (found, exists(label)) {
-            (Some(monitor), true) => {
-                // Only touch windows that are parked (monitor came back) so a window the
-                // operator dragged elsewhere is not yanked around on every tick.
-                if parked.contains(label) {
-                    out.push(HotplugAction::Place {
-                        label: label.clone(),
-                        monitor,
-                    });
-                }
+        };
+        match (find_monitor(key, monitors, operator, &taken), exists(label)) {
+            // Only touch windows that are parked (monitor came back) so a window the operator
+            // dragged elsewhere is not yanked around on every tick.
+            (Some(monitor), there) if !there || parked.contains(label) => {
+                taken.push(monitor);
+                out.push(HotplugAction::Place {
+                    label: label.clone(),
+                    monitor,
+                });
             }
-            (Some(monitor), false) => out.push(HotplugAction::Place {
+            (None, true) if !parked.contains(label) => out.push(HotplugAction::Park {
                 label: label.clone(),
-                monitor,
             }),
-            (None, true) => {
-                if pref.monitor.is_some() && !parked.contains(label) {
-                    out.push(HotplugAction::Park {
-                        label: label.clone(),
-                    });
-                }
-            }
-            (None, false) => {}
+            _ => {}
         }
     }
     out
@@ -310,10 +343,14 @@ impl WindowRegistry {
         }
     }
 
-    /// Whether any output or stage window is meant to be open (including one parked because its
-    /// monitor is away: it comes back and must find the display awake).
+    /// Whether any output or stage window is on a screen (including one parked because its
+    /// monitor is away: it comes back and must find the display awake). One that still waits for
+    /// its first screen does not count.
     pub fn any_open(&self) -> bool {
-        lock(&self.prefs).windows.values().any(|p| p.open)
+        lock(&self.prefs)
+            .windows
+            .values()
+            .any(|p| p.open && p.monitor.is_some())
     }
 
     pub fn parked(&self) -> HashSet<String> {
@@ -366,56 +403,84 @@ fn place(w: &WebviewWindow, m: &Monitor) -> Result<(), WireError> {
     .map_err(|e| err("window", e))
 }
 
-/// Creates the window `label` (or moves the existing one) on `monitor`. Without a monitor it is
-/// a small windowed preview.
-fn open_window(app: &AppHandle, label: &str, monitor: Option<&Monitor>) -> Result<(), WireError> {
-    let route = route_of_label(label).ok_or_else(|| err("invalid_window", label))?;
-    if let Some(w) = app.get_webview_window(label) {
-        if let Some(m) = monitor {
-            place(&w, m)?;
-        }
-        w.show().map_err(|e| err("window", e))?;
-        return Ok(());
-    }
-    // Not drawn (no decorations), but read out in window lists and screen sharing.
+/// Title of an output window: not drawn on a projector, but read out in window lists.
+fn window_title(app: &AppHandle, label: &str) -> &'static str {
     let settings = app.state::<AppState>().app.repos().settings.clone();
     let english = settings.get("ui.language").ok().flatten().as_deref() == Some("en");
-    let title = match (label == "stage", english) {
+    match (label.ends_with("stage"), english) {
         (true, false) => "HollyShow - Escenario",
         (true, true) => "HollyShow - Stage",
         (false, false) => "HollyShow - Salida",
         (false, true) => "HollyShow - Output",
-    };
-    let mut b = WebviewWindowBuilder::new(
+    }
+}
+
+fn builder<'a>(
+    app: &'a AppHandle,
+    label: &str,
+) -> Result<WebviewWindowBuilder<'a, tauri::Wry, AppHandle>, WireError> {
+    let route = route_of_label(label).ok_or_else(|| err("invalid_window", label))?;
+    Ok(WebviewWindowBuilder::new(
         app,
         label,
         WebviewUrl::App(format!("index.html#{route}").into()),
     )
-    .title(title)
-    .decorations(false)
-    .always_on_top(true)
-    .skip_taskbar(monitor.is_some())
-    .resizable(monitor.is_none())
-    .shadow(false)
-    .focused(false);
-    b = match monitor {
-        Some(m) => {
-            let (x, y, w, h) = logical_rect(
-                (m.position().x, m.position().y),
-                (m.size().width, m.size().height),
-                m.scale_factor(),
-            );
-            b.position(x, y).inner_size(w, h)
-        }
-        None => b.inner_size(960.0, 540.0),
-    };
-    let w = b.build().map_err(|e| err("window", e))?;
-    // The logical rectangle is rounded differently per platform; the physical one is exact.
-    if let Some(m) = monitor {
-        place(&w, m)?;
-        let _ = w.set_cursor_visible(false);
+    .title(window_title(app, label)))
+}
+
+/// Creates the window `label` (or moves the existing one) covering `monitor`.
+fn open_window(app: &AppHandle, label: &str, monitor: &Monitor) -> Result<(), WireError> {
+    // A preview of it has done its job.
+    if let Some(preview) = app.get_webview_window(&format!("{PREVIEW}{label}")) {
+        let _ = preview.destroy();
     }
+    if let Some(w) = app.get_webview_window(label) {
+        place(&w, monitor)?;
+        return w.show().map_err(|e| err("window", e));
+    }
+    let (x, y, width, height) = logical_rect(
+        (monitor.position().x, monitor.position().y),
+        (monitor.size().width, monitor.size().height),
+        monitor.scale_factor(),
+    );
+    let w = builder(app, label)?
+        .decorations(false)
+        .always_on_top(true)
+        .skip_taskbar(true)
+        .resizable(false)
+        .shadow(false)
+        .focused(false)
+        .position(x, y)
+        .inner_size(width, height)
+        .build()
+        .map_err(|e| err("window", e))?;
+    // The logical rectangle is rounded differently per platform; the physical one is exact.
+    place(&w, monitor)?;
+    let _ = w.set_cursor_visible(false);
     Ok(())
+}
+
+/// An ordinary window showing what the output shows, for a computer with a single screen. It has
+/// a title bar, is never on top, and is neither saved nor restored.
+#[tauri::command(async)]
+pub fn preview_output(app: AppHandle, id: String) -> Result<(), WireError> {
+    let target = if id == "stage" {
+        id
+    } else {
+        output_label(&id)?
+    };
+    let label = format!("{PREVIEW}{target}");
+    if let Some(w) = app.get_webview_window(&label) {
+        let _ = w.unminimize();
+        let _ = w.show();
+        return w.set_focus().map_err(|e| err("window", e));
+    }
+    builder(&app, &label)?
+        .inner_size(960.0, 540.0)
+        .center()
+        .build()
+        .map(|_| ())
+        .map_err(|e| err("window", e))
 }
 
 /// Black out the output shown by `label` (if it exists) before its window goes away.
@@ -480,6 +545,7 @@ pub fn reconcile(app: &AppHandle) -> Result<(), WireError> {
     );
     let mut paused = Vec::new();
     let mut unparked = Vec::new();
+    let mut opened = Vec::new();
     for action in plan {
         match action {
             HotplugAction::Park { label } => {
@@ -497,11 +563,24 @@ pub fn reconcile(app: &AppHandle) -> Result<(), WireError> {
             }
             HotplugAction::Place { label, monitor } => {
                 if let Some((_, m)) = mons.get(monitor) {
-                    match open_window(app, &label, Some(m)) {
+                    match open_window(app, &label, m) {
                         Ok(()) => {
                             state.windows.set_parked(&label, false);
                             log::info!("window {label} placed on monitor {monitor}");
-                            unparked.push(label.clone());
+                            if parked.contains(&label) {
+                                unparked.push(label.clone());
+                            } else {
+                                // Remember the screen it took, so it is found again.
+                                state.windows.remember(
+                                    state.app.repos().settings.as_ref(),
+                                    &label,
+                                    WinPref {
+                                        open: true,
+                                        monitor: infos.get(monitor).map(MonitorKey::of),
+                                    },
+                                );
+                                opened.push(label.clone());
+                            }
                         }
                         Err(e) => log::warn!("could not place {label}: {}", e.message),
                     }
@@ -513,6 +592,18 @@ pub fn reconcile(app: &AppHandle) -> Result<(), WireError> {
         let _ = app.emit(OUTPUT_PAUSED_EVENT, &paused);
     }
     emit_output_resync(app, &unparked);
+    for (event, labels) in [
+        (OUTPUT_RETURNED_EVENT, &unparked),
+        (OUTPUT_OPENED_EVENT, &opened),
+    ] {
+        let ids = output_ids_of_labels(labels);
+        if !ids.is_empty() {
+            let _ = app.emit(event, &ids);
+        }
+    }
+    if !opened.is_empty() {
+        state.sync_power();
+    }
     let _ = app.emit(MONITORS_EVENT, &infos);
     Ok(())
 }
@@ -523,14 +614,6 @@ pub fn restore_windows(app: &AppHandle) {
     state.windows.load(state.app.repos().settings.as_ref());
     if let Err(e) = reconcile(app) {
         log::warn!("could not restore output windows: {}", e.message);
-    }
-    // Windows that were open as small previews (single-screen setups) have no monitor to match.
-    for (label, pref) in state.windows.prefs().windows {
-        if pref.open && pref.monitor.is_none() && app.get_webview_window(&label).is_none() {
-            if let Err(e) = open_window(app, &label, None) {
-                log::warn!("could not reopen {label}: {}", e.message);
-            }
-        }
     }
 }
 
@@ -562,35 +645,44 @@ fn open_command(
 ) -> Result<(), WireError> {
     let mons = monitors_of(app)?;
     let infos: Vec<MonitorInfo> = mons.iter().map(|(i, _)| i.clone()).collect();
+    let operator = operator_monitor(app, &infos);
     if let Some(i) = monitor {
         if i >= infos.len() {
             return Err(err("monitor", format!("no monitor {i}")));
         }
+        if Some(i) == operator {
+            return Err(err("operator_screen", "that is the operator's screen"));
+        }
     }
-    let saved = state
+    let prefs = state.windows.prefs();
+    let saved = prefs.windows.get(label).and_then(|p| p.monitor.clone());
+    let parked = state.windows.parked();
+    let taken: Vec<usize> = prefs
         .windows
-        .prefs()
-        .windows
-        .get(label)
-        .and_then(|p| p.monitor.clone());
-    let chosen = choose_monitor(
-        monitor,
-        saved.as_ref(),
-        &infos,
-        operator_monitor(app, &infos),
-    );
-    let was_parked = state.windows.parked().contains(label);
-    open_window(app, label, chosen.and_then(|i| mons.get(i)).map(|(_, m)| m))?;
-    state.windows.set_parked(label, false);
-    if was_parked {
-        emit_output_resync(app, &[label.to_owned()]);
+        .iter()
+        .filter(|(l, p)| p.open && l.as_str() != label && !parked.contains(*l))
+        .filter(|(l, _)| app.get_webview_window(l).is_some())
+        .filter_map(|(_, p)| find_monitor(p.monitor.as_ref()?, &infos, operator, &[]))
+        .collect();
+    let chosen = choose_monitor(monitor, saved.as_ref(), &infos, operator, &taken);
+    if let Some((_, m)) = chosen.and_then(|i| mons.get(i)) {
+        let was_parked = parked.contains(label);
+        open_window(app, label, m)?;
+        state.windows.set_parked(label, false);
+        if was_parked {
+            emit_output_resync(app, &[label.to_owned()]);
+        }
     }
+    // With no screen it waits, keeping the one it had so that one is preferred when it is back.
     state.windows.remember(
         state.app.repos().settings.as_ref(),
         label,
         WinPref {
             open: true,
-            monitor: chosen.and_then(|i| infos.get(i)).map(MonitorKey::of),
+            monitor: chosen
+                .and_then(|i| infos.get(i))
+                .map(MonitorKey::of)
+                .or(saved),
         },
     );
     state.sync_power();
@@ -650,7 +742,7 @@ pub fn operator_monitor_index(app: AppHandle) -> Result<Option<usize>, WireError
     Ok(operator_monitor(&app, &infos))
 }
 
-/// Monitor index each open output window uses (`null` when it is windowed or parked).
+/// Monitor index of each output the operator opened (`null` while it has no screen).
 #[tauri::command(async)]
 pub fn output_monitors(
     app: AppHandle,
@@ -661,8 +753,7 @@ pub fn output_monitors(
     let operator = operator_monitor(&app, &infos);
     let mut out = BTreeMap::new();
     for (label, pref) in state.windows.prefs().windows {
-        let open = app.get_webview_window(&label).is_some() || parked.contains(&label);
-        if !pref.open || !open {
+        if !pref.open {
             continue;
         }
         let Some(id) = output_of_label(&label) else {
@@ -671,8 +762,8 @@ pub fn output_monitors(
         let idx = pref
             .monitor
             .as_ref()
-            .and_then(|k| find_monitor(k, &infos, operator))
-            .filter(|_| !parked.contains(&label));
+            .and_then(|k| find_monitor(k, &infos, operator, &[]))
+            .filter(|_| app.get_webview_window(&label).is_some() && !parked.contains(&label));
         out.insert(id.to_owned(), idx);
     }
     Ok(out)
@@ -812,18 +903,18 @@ mod tests {
         let proj = mon(1, "HDMI-1", 1920, 1920, 1080);
         let key = MonitorKey::of(&proj);
         assert_eq!(
-            find_monitor(&key, &[laptop.clone(), proj.clone()], Some(0)),
+            find_monitor(&key, &[laptop.clone(), proj.clone()], Some(0), &[]),
             Some(1)
         );
         // Plugged back first in the list and shifted in the arrangement.
         let moved = mon(0, "HDMI-1", -1920, 1920, 1080);
         assert_eq!(
-            find_monitor(&key, &[moved, laptop.clone()], Some(1)),
+            find_monitor(&key, &[moved, laptop.clone()], Some(1), &[]),
             Some(0)
         );
         // Same name but another resolution is a different screen.
         let other = mon(0, "HDMI-1", 1920, 1280, 720);
-        assert_eq!(find_monitor(&key, &[laptop, other], None), None);
+        assert_eq!(find_monitor(&key, &[laptop, other], None, &[]), None);
     }
 
     #[test]
@@ -834,34 +925,34 @@ mod tests {
         // Same geometry, new GDI name.
         let renamed = mon(1, r"\\.\DISPLAY3", 1920, 1920, 1080);
         assert_eq!(
-            find_monitor(&key, &[laptop.clone(), renamed], Some(0)),
+            find_monitor(&key, &[laptop.clone(), renamed], Some(0), &[]),
             Some(1)
         );
         // Renamed and re-arranged: the only other screen of that resolution.
         let moved = mon(1, r"\\.\DISPLAY3", -1920, 1920, 1080);
         assert_eq!(
-            find_monitor(&key, &[laptop.clone(), moved], Some(0)),
+            find_monitor(&key, &[laptop.clone(), moved], Some(0), &[]),
             Some(1)
         );
         // Renamed and a different resolution: still the only non-operator screen.
         let tv = mon(1, r"\\.\DISPLAY3", 1920, 3840, 2160);
         assert_eq!(
-            find_monitor(&key, &[laptop.clone(), tv.clone()], Some(0)),
+            find_monitor(&key, &[laptop.clone(), tv.clone()], Some(0), &[]),
             Some(1)
         );
         // Never the operator's own screen, and never a guess between several candidates.
         assert_eq!(
-            find_monitor(&key, std::slice::from_ref(&laptop), Some(0)),
+            find_monitor(&key, std::slice::from_ref(&laptop), Some(0), &[]),
             None
         );
         let tv2 = mon(2, "HDMI-2", 5760, 3840, 2160);
         assert_eq!(
-            find_monitor(&key, &[laptop.clone(), tv, tv2], Some(0)),
+            find_monitor(&key, &[laptop.clone(), tv, tv2], Some(0), &[]),
             None
         );
         // Without knowing the operator screen there is no fallback at all.
         let other = mon(1, r"\\.\DISPLAY3", 1920, 1280, 720);
-        assert_eq!(find_monitor(&key, &[laptop, other], None), None);
+        assert_eq!(find_monitor(&key, &[laptop, other], None, &[]), None);
     }
 
     #[test]
@@ -894,10 +985,10 @@ mod tests {
         let mut a = mon(0, "x", 100, 800, 600);
         a.name = None;
         let key = MonitorKey::of(&a);
-        assert_eq!(find_monitor(&key, &[a.clone()], None), Some(0));
+        assert_eq!(find_monitor(&key, &[a.clone()], None, &[]), Some(0));
         let mut b = a.clone();
         b.x = 200;
-        assert_eq!(find_monitor(&key, &[b], None), None);
+        assert_eq!(find_monitor(&key, &[b], None, &[]), None);
     }
 
     #[test]
@@ -906,16 +997,118 @@ mod tests {
             mon(0, "eDP-1", 0, 1920, 1080),
             mon(1, "HDMI-1", 1920, 1920, 1080),
         ];
-        assert_eq!(choose_monitor(None, None, &ms, Some(0)), Some(1));
-        assert_eq!(choose_monitor(None, None, &ms, Some(1)), Some(0));
+        assert_eq!(choose_monitor(None, None, &ms, Some(0), &[]), Some(1));
+        assert_eq!(choose_monitor(None, None, &ms, Some(1), &[]), Some(0));
         // Single screen: never cover the operator.
-        assert_eq!(choose_monitor(None, None, &ms[..1], Some(0)), None);
+        assert_eq!(choose_monitor(None, None, &ms[..1], Some(0), &[]), None);
         // Explicit request wins, a stale one falls back.
-        assert_eq!(choose_monitor(Some(0), None, &ms, Some(0)), Some(0));
-        assert_eq!(choose_monitor(Some(9), None, &ms, Some(0)), Some(1));
+        assert_eq!(choose_monitor(Some(0), None, &ms, Some(1), &[]), Some(0));
+        assert_eq!(choose_monitor(Some(9), None, &ms, Some(0), &[]), Some(1));
         // Remembered monitor wins over automatic.
         let saved = MonitorKey::of(&ms[0]);
-        assert_eq!(choose_monitor(None, Some(&saved), &ms, Some(1)), Some(0));
+        assert_eq!(
+            choose_monitor(None, Some(&saved), &ms, Some(1), &[]),
+            Some(0)
+        );
+    }
+
+    #[test]
+    fn a_single_screen_never_gets_a_window() {
+        let laptop = mon(0, "eDP-1", 0, 1920, 1080);
+        let one = std::slice::from_ref(&laptop);
+        assert_eq!(choose_monitor(None, None, one, Some(0), &[]), None);
+        assert_eq!(choose_monitor(Some(0), None, one, Some(0), &[]), None);
+        // Without knowing where the operator is, nothing is chosen automatically.
+        assert_eq!(choose_monitor(None, None, one, None, &[]), None);
+        assert!(plan_hotplug(
+            &waiting("output-main"),
+            |_| false,
+            &HashSet::new(),
+            one,
+            Some(0)
+        )
+        .is_empty());
+    }
+
+    #[test]
+    fn a_waiting_output_opens_on_the_screen_that_arrives() {
+        let ms = [
+            mon(0, "eDP-1", 0, 1920, 1080),
+            mon(1, "HDMI-1", 1920, 1920, 1080),
+        ];
+        let mut prefs = waiting("output-main");
+        prefs.windows.extend(waiting("stage").windows);
+        // One free screen: the projector goes first and the stage keeps waiting.
+        assert_eq!(
+            plan_hotplug(&prefs, |_| false, &HashSet::new(), &ms, Some(0)),
+            vec![HotplugAction::Place {
+                label: "output-main".into(),
+                monitor: 1
+            }]
+        );
+        // Unknown operator screen, or two candidates: keep waiting.
+        assert!(plan_hotplug(&prefs, |_| false, &HashSet::new(), &ms, None).is_empty());
+        let three = [
+            ms[0].clone(),
+            ms[1].clone(),
+            mon(2, "HDMI-2", 3840, 1280, 720),
+        ];
+        assert!(plan_hotplug(&prefs, |_| false, &HashSet::new(), &three, Some(0)).is_empty());
+    }
+
+    #[test]
+    fn a_saved_screen_is_never_the_operators() {
+        // The primary projector is unplugged and the laptop moves to its place, same size.
+        let proj = mon(0, r"\\.\DISPLAY2", 0, 1920, 1080);
+        let laptop = mon(0, r"\\.\DISPLAY1", 0, 1920, 1080);
+        let prefs = prefs_with("output-main", &proj);
+        assert_eq!(
+            plan_hotplug(&prefs, |_| true, &HashSet::new(), &[laptop], Some(0)),
+            vec![HotplugAction::Park {
+                label: "output-main".into()
+            }]
+        );
+    }
+
+    #[test]
+    fn automatic_choice_skips_screens_already_in_use() {
+        let ms = [
+            mon(0, "eDP-1", 0, 1920, 1080),
+            mon(1, "HDMI-1", 1920, 1920, 1080),
+        ];
+        assert_eq!(choose_monitor(None, None, &ms, Some(0), &[1]), None);
+        // The operator may still ask for it.
+        assert_eq!(choose_monitor(Some(1), None, &ms, Some(0), &[1]), Some(1));
+    }
+
+    #[test]
+    fn a_waiting_output_does_not_keep_the_display_awake() {
+        let registry = WindowRegistry::default();
+        *lock(&registry.prefs) = waiting("output-main");
+        assert!(!registry.any_open());
+    }
+
+    #[test]
+    fn preview_windows_show_the_output_without_being_it() {
+        assert_eq!(
+            route_of_label("preview-output-main").as_deref(),
+            Some("/output/main")
+        );
+        assert_eq!(route_of_label("preview-stage").as_deref(), Some("/stage"));
+        assert_eq!(output_of_label("preview-output-main"), None);
+        assert_eq!(output_of_label("preview-stage"), None);
+    }
+
+    fn waiting(label: &str) -> Prefs {
+        let mut p = Prefs::default();
+        p.windows.insert(
+            label.into(),
+            WinPref {
+                open: true,
+                monitor: None,
+            },
+        );
+        p
     }
 
     fn prefs_with(label: &str, m: &MonitorInfo) -> Prefs {
@@ -993,7 +1186,7 @@ mod tests {
         let mut prefs = prefs_with("output-main", &laptop);
         prefs.windows.get_mut("output-main").unwrap().open = false;
         assert!(plan_hotplug(&prefs, |_| false, &HashSet::new(), &[], None).is_empty());
-        // A windowed preview has no remembered monitor: never parked.
+        // A waiting output has no remembered monitor: never parked.
         let mut windowed = Prefs::default();
         windowed.windows.insert(
             "output-main".into(),

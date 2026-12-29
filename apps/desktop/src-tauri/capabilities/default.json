@@ -46,6 +46,7 @@
     "allow-open-stage",
     "allow-close-window",
     "allow-list-monitors",
+    "allow-preview-output",
     "allow-output-monitors",
     "allow-operator-monitor-index",
     "allow-media-search",

@@ -312,6 +312,24 @@ describe("settings", () => {
     expect(await screen.findAllByRole("option", { name: /Proyector HDMI/ })).not.toHaveLength(0);
   });
 
+  it("with one screen, lets the output wait and offers a window instead", async () => {
+    const user = userEvent.setup();
+    const { backend } = renderApp("/operator/settings/outputs");
+    const laptop = (await backend.host.listMonitors()).filter((m) => m.isPrimary);
+    backend.host.listMonitors = async () => laptop;
+    await backend.host.openOutput("main", null);
+    backend.host.outputMonitors = async () => ({ main: null });
+    const preview = vi.spyOn(backend.host, "previewOutput");
+
+    expect(await screen.findByText("Falta conectar una pantalla")).toBeInTheDocument();
+    const card = screen.getByRole("region", { name: "Proyector" });
+    expect(await within(card).findByText("Se abrirá al conectar una pantalla")).toBeInTheDocument();
+    expect(within(card).getByLabelText("Monitor")).toBeDisabled();
+    expect(within(card).getByRole("button", { name: "No abrir" })).toBeInTheDocument();
+    await user.click(within(card).getByRole("button", { name: "Ver en una ventana" }));
+    expect(preview).toHaveBeenCalledWith("main");
+  });
+
   it("shows the PIN and QR and kicks a device", async () => {
     const user = userEvent.setup();
     renderApp("/operator/settings/remote");

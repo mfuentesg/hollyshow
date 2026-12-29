@@ -731,6 +731,7 @@ export function createDemoBackend(seed: DemoSeed = {}): DemoBackend {
     async closeOutput(id) {
       delete outputMon[id];
     },
+    async previewOutput() {},
     async outputMonitors() {
       return { ...outputMon };
     },

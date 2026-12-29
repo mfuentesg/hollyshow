@@ -40,7 +40,7 @@ function setup(outputs = ["main"]) {
 }
 
 describe("ReassignOutput", () => {
-  it("lists this screen and the available monitors, then reassigns the output", async () => {
+  it("lists the screens other than the operator's, then reassigns the output", async () => {
     const user = userEvent.setup();
     const { open, backend } = setup();
     await user.click(screen.getByText("lanzar"));
@@ -48,12 +48,8 @@ describe("ReassignOutput", () => {
     const menu = await screen.findByRole("menu", { name: "Elegir pantalla para la salida" });
     const items = await screen.findAllByRole("menuitem");
     expect(menu).toBeInTheDocument();
-    expect(items.map((i) => i.textContent)).toEqual([
-      "Esta pantalla",
-      expect.stringContaining("Pantalla integrada"),
-      expect.stringContaining("Proyector HDMI"),
-    ]);
-    await user.click(items[2]!);
+    expect(items.map((i) => i.textContent)).toEqual([expect.stringContaining("Proyector HDMI")]);
+    await user.click(items[0]!);
     await waitFor(() => expect(open).toHaveBeenCalledWith("main", 1));
     expect(await backend.host.outputMonitors()).toEqual({ main: 1 });
     // The paused toast is replaced by a confirmation.
@@ -63,21 +59,12 @@ describe("ReassignOutput", () => {
     );
   });
 
-  it("'Esta pantalla' targets the operator's own monitor", async () => {
-    const user = userEvent.setup();
-    const { open } = setup();
-    await user.click(screen.getByText("lanzar"));
-    await user.click(await screen.findByRole("button", { name: "Reasignar" }));
-    await user.click(await screen.findByRole("menuitem", { name: "Esta pantalla" }));
-    await waitFor(() => expect(open).toHaveBeenCalledWith("main", 0));
-  });
-
   it("reassigns every paused output and renders nothing without outputs", async () => {
     const user = userEvent.setup();
     const { open } = setup(["main", "aux1"]);
     await user.click(screen.getByText("lanzar"));
     await user.click(await screen.findByRole("button", { name: "Reasignar" }));
-    await user.click((await screen.findAllByRole("menuitem"))[2]!);
+    await user.click((await screen.findAllByRole("menuitem"))[0]!);
     await waitFor(() => expect(open).toHaveBeenCalledTimes(2));
     expect(open).toHaveBeenCalledWith("aux1", 1);
   });

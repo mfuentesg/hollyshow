@@ -214,7 +214,9 @@ export interface HostApi {
   /** Opens (or moves) the output window `id` on monitor `monitor` (null = automatic). */
   openOutput(id: OutputId, monitor: number | null): Promise<void>;
   closeOutput(id: OutputId): Promise<void>;
-  /** Monitor index each open output window currently uses. */
+  /** An ordinary, closable window showing the output, for a computer with a single screen. */
+  previewOutput(id: OutputId): Promise<void>;
+  /** Monitor index of each open output; null while it has no screen. */
   outputMonitors(): Promise<Record<OutputId, number | null>>;
   /** Monitor index the operator window is on ("this screen"), when it can be told. */
   operatorMonitor(): Promise<number | null>;
@@ -279,6 +281,7 @@ export const HOST_COMMANDS = {
   listMonitors: "list_monitors",
   openOutput: "open_output",
   closeOutput: "close_window",
+  previewOutput: "preview_output",
   outputMonitors: "output_monitors",
   operatorMonitor: "operator_monitor_index",
   getPairing: "get_pairing",

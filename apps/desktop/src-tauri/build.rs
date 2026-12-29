@@ -50,6 +50,7 @@ const COMMANDS: &[&str] = &[
     "reorder_bible_versions",
     "open_output",
     "open_stage",
+    "preview_output",
     "close_window",
     "list_monitors",
     "output_monitors",

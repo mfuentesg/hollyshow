@@ -47,8 +47,12 @@
     "closed": "sin abrir",
     "closedHint": "Nadie ve la salida todavía. Pulsa para abrirla en el proyector.",
     "noMonitor": "sin pantalla",
-    "noMonitorTitle": "No hay una segunda pantalla",
-    "noMonitorHint": "La salida está abierta, pero no en un proyector. Conéctalo como pantalla extendida y elige su pantalla en Ajustes, Salidas."
+    "noMonitorTitle": "Falta conectar una pantalla",
+    "noMonitorHint": "Conecta el proyector o la TV y la salida se abrirá ahí sola.",
+    "extendWindows": "¿Ya está conectado y muestra lo mismo que este computador? Pulsa Windows + P y elige «Extender».",
+    "extendMac": "¿Ya está conectado y muestra lo mismo que este computador? En Ajustes del Sistema › Pantallas, desactiva la duplicación.",
+    "openedTitle": "{{name}} en pantalla",
+    "openedDetail": "Se abrió en la pantalla que conectaste."
   },
   "remote": {
     "paired": "{{name}} conectado",
@@ -589,7 +593,6 @@
     "outputs": {
       "title": "Salidas y monitores",
       "intro": "Elige en qué pantalla se abre cada salida y cómo se ve (tema, comportamiento con el negro).",
-      "noMonitors": "No se detectaron monitores.",
       "monitor": "Monitor",
       "monitorLabel": "Pantalla {{n}} · {{name}} · {{w}}×{{h}}{{primary}}",
       "unnamed": "sin nombre",
@@ -610,7 +613,10 @@
       "cpu": "CPU",
       "ram": "Memoria",
       "noHealth": "Sin datos: abre una salida para medirla.",
-      "healthHint": "Si se pierden fotogramas, «Proyector» se pone ámbar en la barra superior."
+      "healthHint": "Si se pierden fotogramas, «Proyector» se pone ámbar en la barra superior.",
+      "waiting": "Se abrirá al conectar una pantalla",
+      "preview": "Ver en una ventana",
+      "dontOpen": "No abrir"
     },
     "bible": {
       "title": "Versiones de la Biblia",
@@ -803,7 +809,6 @@
     "outputPaused": "No se encuentra su pantalla y quedó en negro. Reconéctala o reasigna la salida.",
     "reassign": "Reasignar",
     "reassignMenu": "Elegir pantalla para la salida",
-    "thisScreen": "Esta pantalla",
     "reassigned": "Salida movida a la pantalla {{n}}.",
     "closeBlocked": "Pulsa «Bloqueado» en la barra superior y vuelve a cerrar.",
     "monitorsChanged": "Revisa las salidas: las que perdieron su pantalla quedaron en negro.",

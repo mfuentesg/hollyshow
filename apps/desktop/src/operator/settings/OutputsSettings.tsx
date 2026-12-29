@@ -7,6 +7,7 @@ import {
   IconInfo,
   IconMonitor,
   IconPlus,
+  Notice,
   Select,
   StatusDot,
   SwitchRow,
@@ -14,6 +15,7 @@ import {
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useHost } from "../../api/context";
+import { useHostEvents } from "../../hooks/useHostEvents";
 import { useToasts } from "../../hooks/useToasts";
 import { cmd } from "../../lib/cmd";
 import { outputName } from "../../lib/outputs";
@@ -32,6 +34,8 @@ export function monitorLabel(
   });
 }
 
+const isMac = typeof navigator !== "undefined" && /Mac/.test(navigator.platform);
+
 /** Outputs and monitor selection, with a look (theme, blackout behavior) per output. */
 export function OutputsSettings() {
   const { t } = useTranslation();
@@ -40,15 +44,16 @@ export function OutputsSettings() {
   const { health, refreshHost } = op;
   const toasts = useToasts();
   const [monitors, setMonitors] = useState<MonitorInfo[]>([]);
-  const [assigned, setAssigned] = useState<Record<string, number | null>>({});
+  const [here, setHere] = useState<number | null>(null);
+  const assigned = op.windows ?? {};
   const outputs = Object.entries(op.p.view.outputs) as [OutputId, OutputLook][];
 
   const refresh = useCallback(async () => {
     try {
-      const [m, a] = await Promise.all([host.listMonitors(), host.outputMonitors()]);
+      const [m, h] = await Promise.all([host.listMonitors(), host.operatorMonitor()]);
       setMonitors(m);
-      setAssigned(a);
-      void refreshHost();
+      setHere(h);
+      await refreshHost();
     } catch (e) {
       toasts.error(e);
     }
@@ -57,6 +62,11 @@ export function OutputsSettings() {
     void refresh();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [host]);
+
+  useHostEvents({ monitors: () => void refresh() });
+  // Screens an output may use: any but the operator's.
+  const others = monitors.filter((m) => (here === null ? monitors.length > 1 : m.index !== here));
+  const alone = monitors.length > 0 && others.length === 0;
 
   const setLook = (id: OutputId, look: OutputLook, patch: Partial<OutputLook>) =>
     void op.send(cmd.setOutputLook(id, { ...look, ...patch }));
@@ -77,10 +87,11 @@ export function OutputsSettings() {
         <p>{t("settings.outputs.intro")}</p>
       </header>
 
-      {monitors.length === 0 && (
-        <EmptyState row icon={<IconMonitor />}>
-          {t("settings.outputs.noMonitors")}
-        </EmptyState>
+      {alone && (
+        <Notice tone="info" title={t("outputs.noMonitorTitle")}>
+          <p>{t("outputs.noMonitorHint")}</p>
+          <p>{t(isMac ? "outputs.extendMac" : "outputs.extendWindows")}</p>
+        </Notice>
       )}
 
       <section className="card" aria-labelledby="out-health">
@@ -114,6 +125,7 @@ export function OutputsSettings() {
       {outputs.map(([id, look]) => {
         const win = assigned[id];
         const isOpen = id in assigned;
+        const waiting = isOpen && win === null;
         return (
           <section key={id} className="card" aria-labelledby={`out-${id}`}>
             <div className="card__head">
@@ -124,8 +136,14 @@ export function OutputsSettings() {
                 {outputName(op.p.view.outputs, id, t)}
               </h2>
               <span className="window-state">
-                <StatusDot state={isOpen ? "ok" : "off"} />
-                {isOpen ? t("settings.outputs.windowOpen") : t("settings.outputs.windowClosed")}
+                <StatusDot state={waiting ? "warn" : isOpen ? "ok" : "off"} />
+                {t(
+                  waiting
+                    ? "settings.outputs.waiting"
+                    : isOpen
+                      ? "settings.outputs.windowOpen"
+                      : "settings.outputs.windowClosed",
+                )}
               </span>
             </div>
             <div className="song-fields">
@@ -133,13 +151,14 @@ export function OutputsSettings() {
                 {(fid) => (
                   <Select
                     id={fid}
+                    disabled={alone}
                     value={win === undefined || win === null ? "auto" : String(win)}
                     onChange={(e) =>
                       void open(id, e.target.value === "auto" ? null : Number(e.target.value))
                     }
                   >
                     <option value="auto">{t("settings.outputs.auto")}</option>
-                    {monitors.map((m) => (
+                    {others.map((m) => (
                       <option key={m.index} value={m.index}>
                         {monitorLabel(m, t)}
                       </option>
@@ -177,8 +196,20 @@ export function OutputsSettings() {
               />
             </div>
             <div className="settings-actions">
-              <Button icon={<IconMonitor />} size="sm" onClick={() => void open(id, win ?? null)}>
-                {isOpen ? t("settings.outputs.reopen") : t("settings.outputs.open")}
+              <Button
+                icon={<IconMonitor />}
+                size="sm"
+                onClick={() =>
+                  void (alone ? host.previewOutput(id).catch(toasts.error) : open(id, win ?? null))
+                }
+              >
+                {t(
+                  alone
+                    ? "settings.outputs.preview"
+                    : isOpen && !waiting
+                      ? "settings.outputs.reopen"
+                      : "settings.outputs.open",
+                )}
               </Button>
               {isOpen && (
                 <Button
@@ -189,7 +220,7 @@ export function OutputsSettings() {
                     void host.closeOutput(id).then(refresh).catch(toasts.error);
                   }}
                 >
-                  {t("settings.outputs.close")}
+                  {t(waiting ? "settings.outputs.dontOpen" : "settings.outputs.close")}
                 </Button>
               )}
             </div>
