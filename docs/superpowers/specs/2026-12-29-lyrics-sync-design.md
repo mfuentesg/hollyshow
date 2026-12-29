@@ -49,6 +49,8 @@ dependa de HollyShow.
 - `kind`: `intro`, `verse`, `preChorus`, `chorus`, `bridge`, `interlude`, `tag`, `outro`.
 - `lyrics` es el texto que se canta: sin acordes, tablaturas ni indicaciones como `//(CORO)//` o `(SOLO PIANO)`.
   Queda **vacío** en una parte instrumental: la parte se entrega igual.
+- `flags` (solo si las hay): `attention`, `skip`, `forte`, `piano`, `vamp`, `tag`, `break`. No cambian `order`: lo que suena lo
+  decide Tracks.
 - `order` es la canción ya desplegada: Capo resuelve repeticiones, `{repeat}`, `{chorus}`, `extend` y casillas (volta).
 
 **Capo es el único que interpreta sus etiquetas y atributos.** Las otras apps siguen `sections` y `order` y no vuelven a
