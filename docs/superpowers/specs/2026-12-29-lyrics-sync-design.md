@@ -1,6 +1,7 @@
 # Sincronizar letras: Capo, Holly Tracks y HollyShow
 
-Fecha: 2026-12-29. Estado: **aprobado** (2026-12-29).
+Fecha: 2026-12-29. Estado: **aprobado** (2026-12-29); partes instrumentales, anticipación y «una sola gramática», añadidas
+ese día a pedido del usuario, por confirmar.
 
 ## Para qué
 
@@ -40,12 +41,18 @@ dependa de HollyShow.
 "sections": [
   { "name": "Verso 1", "kind": "verse",  "lyrics": "…" },
   { "name": "Coro",    "kind": "chorus", "lyrics": "…" }
-]
+],
+"order": ["Intro", "Verso 1", "Coro", "Verso 1", "Coro"]
 ```
 
 - `name` es único dentro de la canción (`Coro`, `Coro 2`) y es lo que las otras apps guardan.
 - `kind`: `intro`, `verse`, `preChorus`, `chorus`, `bridge`, `interlude`, `tag`, `outro`.
 - `lyrics` es el texto que se canta: sin acordes, tablaturas ni indicaciones como `//(CORO)//` o `(SOLO PIANO)`.
+  Queda **vacío** en una parte instrumental: la parte se entrega igual.
+- `order` es la canción ya desplegada: Capo resuelve repeticiones, `{repeat}`, `{chorus}`, `extend` y casillas (volta).
+
+**Capo es el único que interpreta sus etiquetas y atributos.** Las otras apps siguen `sections` y `order` y no vuelven a
+interpretar ChordPro de Capo, para que no existan dos gramáticas que se separen.
 
 ## Cambios por app, en este orden
 
@@ -65,6 +72,10 @@ Cada uno es un trabajo aparte, con su propio plan, y sirve sin los siguientes.
 - No avanza solo las diapositivas de una parte larga: los compases no dicen dónde va cada línea. Reemplaza lo que se había
   propuesto antes.
 
+- Una parte con `lyrics` vacío tiene su propia diapositiva, que dice «Instrumental»; no se queda la letra anterior.
+- La letra entra **antes** que la parte: 1,5 s por defecto, ajustable. HollyShow lo calcula con el compás, el tempo y el
+  largo de cada parte, que Tracks ya envía. Costo: la última línea de la parte anterior se va 1,5 s antes.
+
 ### 3. Holly Tracks
 
 - Ajuste opcional con la dirección y un token de solo lectura de Capo.
@@ -73,6 +84,8 @@ Cada uno es un trabajo aparte, con su propio plan, y sirve sin los siguientes.
   cambian, así que la voz guía sigue igual.
 - El vínculo y las partes viajan con la canción en la nube del equipo; el token se queda en el equipo.
 - Envía `capoSongId` (el campo ya existe) y `capoSection` (nuevo y opcional) a HollyShow.
+- Envía qué parte viene después (nuevo). Hoy solo avisa de los saltos en cola: con una parte en bucle HollyShow no puede
+  saber que se repite y se adelantaría a la siguiente.
 
 ## Trabajo manual
 
