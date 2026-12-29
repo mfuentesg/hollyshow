@@ -87,6 +87,7 @@ pub use media::MediaSource;
 pub use net::{local_interfaces, Interface, Peer};
 pub use pairing::PairError;
 pub use requests::PairingRequest;
+pub use util::random_uuid;
 
 use axum::Router;
 use hollyshow_app::AppService;
@@ -335,7 +336,12 @@ async fn supervise_network(shared: Arc<Shared>, port: u16) {
                         }
                     }
                     None if !ips.is_empty() => {
-                        match mdns::Mdns::advertise(&cfg.server_name, port, &ips) {
+                        match mdns::Mdns::advertise(
+                            &cfg.server_name,
+                            cfg.server_id.as_deref(),
+                            port,
+                            &ips,
+                        ) {
                             Ok(m) => mdns = Some(m),
                             Err(e) => log::warn!(
                                 "mDNS advertisement failed (the server still works by IP): {e}"

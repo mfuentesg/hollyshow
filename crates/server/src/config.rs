@@ -35,6 +35,8 @@ pub struct ServerConfig {
     /// picks a free port (tests).
     pub bind: SocketAddr,
     pub server_name: String,
+    /// Announced with the name, so an app recognises this computer after it changes.
+    pub server_id: Option<String>,
     /// Maximum simultaneous read-only congregation sockets.
     pub max_congregation: usize,
     /// Maximum simultaneous OBS / browser-source output pages.
@@ -99,6 +101,7 @@ impl Default for ServerConfig {
         Self {
             bind: SocketAddr::from(([0, 0, 0, 0], DEFAULT_PORT)),
             server_name: "HollyShow".into(),
+            server_id: None,
             max_congregation: 200,
             max_outputs: 16,
             max_devices: 64,

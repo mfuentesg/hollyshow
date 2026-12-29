@@ -7,8 +7,8 @@ use crate::state::now_ms;
 use hollyshow_app::AppService;
 use hollyshow_core::Role;
 use hollyshow_server::{
-    clamp_pairing_ttl, App, MediaSource, PairingOffer, PairingRequest, RunningServer, Server,
-    ServerConfig, TlsConfig, DEFAULT_PAIRING_TTL, DEFAULT_PORT,
+    clamp_pairing_ttl, random_uuid, App, MediaSource, PairingOffer, PairingRequest, RunningServer,
+    Server, ServerConfig, TlsConfig, DEFAULT_PAIRING_TTL, DEFAULT_PORT,
 };
 use hollyshow_storage_api::SettingsRepo;
 use serde::Serialize;
@@ -23,6 +23,8 @@ pub const ROLE_KEY: &str = "remote.pairingRole";
 pub const HTTPS_KEY: &str = "remote.https";
 /// Minutes a PIN / QR stays valid (1-10).
 pub const TTL_KEY: &str = "remote.pairingTtlMin";
+/// Made once; apps recognise this computer by it.
+pub const ID_KEY: &str = "remote.serverId";
 
 /// An offer is replaced when it has less than this left, so the PIN on screen is always usable.
 const MIN_REMAINING_MS: i64 = 5_000;
@@ -122,8 +124,55 @@ fn lock<T>(m: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
     m.lock().unwrap_or_else(|p| p.into_inner())
 }
 
-fn config_for(port: u16, https: Option<PathBuf>, ttl_min: u64) -> ServerConfig {
+/// The longest name mDNS can announce, in bytes.
+const MAX_NAME_BYTES: usize = 63;
+
+/// The computer's name as an mDNS instance name: no dots, and short enough to announce.
+fn instance_name(raw: &str) -> String {
+    let mut name = raw.trim().replace('.', " ");
+    while name.len() > MAX_NAME_BYTES {
+        name.pop();
+    }
+    if name.is_empty() {
+        return ServerConfig::default().server_name;
+    }
+    name
+}
+
+/// What the person calls this computer; empty if the system does not say.
+fn computer_name() -> String {
+    #[cfg(target_os = "macos")]
+    let name = std::process::Command::new("/usr/sbin/scutil")
+        .args(["--get", "ComputerName"])
+        .output()
+        .ok()
+        .and_then(|out| String::from_utf8(out.stdout).ok());
+    #[cfg(windows)]
+    let name = std::env::var("COMPUTERNAME").ok();
+    #[cfg(not(any(target_os = "macos", windows)))]
+    let name = std::fs::read_to_string("/etc/hostname").ok();
+    name.unwrap_or_default()
+}
+
+fn server_id(settings: &dyn SettingsRepo) -> Option<String> {
+    if let Some(id) = settings.get(ID_KEY).ok().flatten() {
+        return Some(id);
+    }
+    let id = random_uuid()?;
+    // An id that cannot be kept would change on every start: better none.
+    settings.set(ID_KEY, &id).ok()?;
+    Some(id)
+}
+
+fn config_for(
+    port: u16,
+    https: Option<PathBuf>,
+    ttl_min: u64,
+    server_id: Option<String>,
+) -> ServerConfig {
     ServerConfig {
+        server_name: instance_name(&computer_name()),
+        server_id,
         bind: SocketAddr::from(([0, 0, 0, 0], port)),
         pairing_ttl: clamp_pairing_ttl(ttl_min),
         tls: https.map(|dir| TlsConfig { dir }),
@@ -187,7 +236,7 @@ impl Remote {
         let ttl = parse_ttl_minutes(settings.get(TTL_KEY).ok().flatten().as_deref());
         let server = Server::new(App {
             service: service.clone(),
-            config: config_for(port, https, ttl),
+            config: config_for(port, https, ttl, server_id(settings)),
         });
         server.set_media_source(media.clone());
         server
@@ -463,6 +512,23 @@ mod tests {
     use hollyshow_engine::Engine;
     use hollyshow_songs::DefaultSplitter;
     use hollyshow_storage_api::memory::MemoryStore;
+
+    #[test]
+    fn the_server_is_named_after_the_computer() {
+        assert_eq!(instance_name("  MacBook de Ana\n"), "MacBook de Ana");
+        assert_eq!(instance_name("sala.local"), "sala local");
+        assert_eq!(instance_name(" \n"), "HollyShow");
+        // An mDNS instance name holds 63 bytes, and a letter is never cut in two.
+        assert_eq!(instance_name(&"é".repeat(40)), "é".repeat(31));
+    }
+
+    #[test]
+    fn the_server_id_is_made_once() {
+        let store = MemoryStore::default();
+        let first = server_id(&store).unwrap();
+        assert_eq!(first.len(), 36);
+        assert_eq!(server_id(&store).unwrap(), first);
+    }
 
     #[test]
     fn pairing_role_setting_never_grants_congregation_or_unknown_roles() {
