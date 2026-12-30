@@ -1,6 +1,7 @@
 # Park streaming; keep HollyShow for the room
 
 Date: 2026-12-29. Status: **«Turning it off» approved 2026-12-29**; wording («En pantalla») approved the same day; FreeShow ideas not approved. Proposed with the designer (Opus).
+Closed 2026-12-29: streaming is off; the owner left the FreeShow ideas for later.
 
 ## Intent
 

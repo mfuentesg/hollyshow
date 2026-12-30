@@ -1,6 +1,6 @@
 # Pendientes
 
-Actualizado el 28 de diciembre de 2026.
+Actualizado el 29 de diciembre de 2026.
 
 ## Abierto tras la revisión final
 
@@ -16,6 +16,7 @@ Actualizado el 28 de diciembre de 2026.
 - [ ] Que una persona sin conocimientos técnicos muestre una canción sin ayuda.
 - [ ] Recorrido con VoiceOver.
 - [ ] Proyector real y pantalla de escenario.
+- [ ] Los fondos animados en el proyector: fluidez y que la letra se lea.
 - [ ] Un ítem de imagen en la cinta de Culto.
 - [ ] Aviso de cuadros perdidos: «Proyector» se pone ámbar con 3 o más en un minuto o menos de 24 por segundo. Los umbrales son una estimación; ajustarlos con un equipo real.
 - [ ] Instalación y uso en Windows (donde se usará principalmente).
@@ -45,13 +46,19 @@ Actualizado el 28 de diciembre de 2026.
 
 ## Canciones y sincronización
 
-- [ ] Corregir en Capo las canciones sin letra («Eres Fiel», «Grande es Dios») y las mal formateadas. El detalle está en `~/Documents/hollyshow-canciones-por-corregir.md`, en el equipo donde se generó.
-- [ ] Alinear los nombres de sección entre Capo, Holly Tracks y HollyShow. Lo que no calza deja la diapositiva quieta.
+- [x] Capo entrega las partes y el orden de cada canción, y HollyShow las usa (50 canciones, 315 partes).
+- [ ] Ensayar con Holly Tracks una canción completa, con conteo previo, y ajustar «Adelantar la letra».
+- [ ] Holly Tracks: «Vincular con Capo» y enviar `capoSection`. Mientras tanto las partes se emparejan por nombre y tipo.
+- [ ] Corregir en Capo las indicaciones que salen en pantalla: «Glorioso Día», «Rey de reyes» y «Dios Poderoso» (intro con «Guitarra»), «In Jesus name» (acordes del corte), «El Dios Que Adoramos» (tablatura), «Eres Todo Poderoso» («-VERSES-», «(Pre-choro)») y «Vasijas rotas» («Key: G»).
+- [ ] Corregir en Capo las canciones sin letra o mal formateadas. El detalle está en `~/Documents/hollyshow-canciones-por-corregir.md`, en el equipo donde se generó.
 - [ ] Avisar en la app, canción por canción, qué secciones no calzan.
 - [ ] La sincronización no detecta canciones borradas en Capo ni las que quedaron fuera del alcance del token.
 - [ ] Una reimportación completa (al cambiar el importador) pisa los cambios hechos en HollyShow sobre canciones de Capo.
-- [ ] Las anotaciones para músicos («SOLO PIANO», «x2») siguen apareciendo en las diapositivas.
 - [ ] El escenario ya no muestra acordes, porque se importa solo la letra.
+
+## Para más adelante
+
+Ideas vistas en FreeShow, dejadas para después (detalle en `superpowers/specs/2026-12-29-park-streaming-design.md`): avisos sobre la diapositiva, cuenta regresiva que avance en pantalla, anuncios en bucle, recordar salidas y miniaturas por pantalla. El streaming (OBS) está apagado.
 
 ## Textos e interfaz
 

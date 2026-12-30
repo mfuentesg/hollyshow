@@ -3,6 +3,17 @@
 Fecha: 2026-12-29. Estado: **aprobado** (2026-12-29); partes instrumentales, anticipación y «una sola gramática», añadidas
 ese día a pedido del usuario y confirmadas.
 
+## Estado al 2026-12-29 (plan cerrado)
+
+| App          | Hecho                                                                                                         | Falta                                      |
+| ------------ | ------------------------------------------------------------------------------------------------------------- | ------------------------------------------ |
+| Capo         | Entrega `sections` y `order` en la API; en producción ([PR #203](https://github.com/mfuentesg/capo/pull/203)) | Corregir letras que traen indicaciones     |
+| HollyShow    | Importa las partes y el orden, enlaza por `capoSection`, «Instrumental», adelanto ajustable                   | Ensayo con música                          |
+| Holly Tracks | Envía la parte siguiente y el adelanto por canción; no adelanta durante el conteo                             | «Vincular con Capo» y enviar `capoSection` |
+
+Comprobado el 2026-12-29 tras sincronizar: 50 canciones con el orden de Capo, 315 partes, 63 «Instrumental».
+No comprobado: el cambio de letra con la música sonando.
+
 ## Para qué
 
 Que la letra proyectada cambie en el momento justo mientras suena un track, sin atar las apps entre sí.

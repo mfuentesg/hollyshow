@@ -355,6 +355,12 @@ Los ajustes `session.*`, `server.*` y `windows.*` son del anfitrión: el webview
 **Empaquetado.** `pnpm tauri build` (Linux: `.deb` y `.AppImage`) ejecuta antes `pnpm --filter remote build` para que el servidor
 incruste la app móvil. Las Biblias van como recursos (`resources/bibles/*.hsb.gz`); en desarrollo se leen del árbol de fuentes.
 
+## Fondos animados
+
+`Background::Animated` guarda estilo, tres colores y cuánto oscurecer. Lo dibujan shaders propios
+(`packages/slide-renderer/src/animated.ts`, sin librerías) con un solo contexto WebGL compartido, a media resolución y 30
+cuadros por segundo; las miniaturas muestran un cuadro fijo y, sin WebGL, queda un degradado con los mismos colores.
+
 ## Seguimiento de Holly Tracks
 
 Un dispositivo emparejado con `Role::Source` solo puede enviar `ClientMsg::Playback` (estado completo; contrato en

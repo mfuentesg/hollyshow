@@ -1,5 +1,7 @@
 # Follow Capo's Song Parts Implementation Plan
 
+**Closed 2026-12-29:** implemented, merged and installed. Real rehearsal still pending (`docs/PENDIENTES.md`).
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** HollyShow imports Capo's `sections` and `order`, links a player's sections to them by name, keeps following while the operator pages inside a part, and shows lyrics shortly before a part starts.
@@ -41,7 +43,7 @@
 
 - Produces: `CapoSong.sections: Vec<CapoSection { name, kind, lyrics }>`, `CapoSong.order: Vec<String>` (both `#[serde(default)]`). Section id `p:{name}`, label `name`, one arrangement with id `capo`.
 
-- [ ] **Step 1: Write the failing tests** (in the existing test module; add `sections: vec![], order: vec![]` to the `capo()` helper)
+- [x] **Step 1: Write the failing tests** (in the existing test module; add `sections: vec![], order: vec![]` to the `capo()` helper)
 
 ```rust
 fn part(name: &str, kind: &str, lyrics: &str) -> CapoSection {
@@ -74,10 +76,10 @@ fn an_order_that_names_nothing_falls_back_to_the_written_one() {
 }
 ```
 
-- [ ] **Step 2:** `cargo test -p hollyshow-songs capo` — Expected: compile error, `CapoSection` not found.
-- [ ] **Step 3:** When `c.sections` is not empty, build the `Song` from it (skipping the ChordPro importer and the chord clean-up); unknown names in `order` are dropped, an empty result means written order. Title, key, tags and timestamps apply to both paths, so move them after the branch. A song with parts but no `lyrics` still imports.
-- [ ] **Step 4:** `cargo test -p hollyshow-songs && cargo test -p hollyshow-desktop capo` — Expected: PASS.
-- [ ] **Step 5: Commit** `feat: import a song's parts as Capo sends them`
+- [x] **Step 2:** `cargo test -p hollyshow-songs capo` — Expected: compile error, `CapoSection` not found.
+- [x] **Step 3:** When `c.sections` is not empty, build the `Song` from it (skipping the ChordPro importer and the chord clean-up); unknown names in `order` are dropped, an empty result means written order. Title, key, tags and timestamps apply to both paths, so move them after the branch. A song with parts but no `lyrics` still imports.
+- [x] **Step 4:** `cargo test -p hollyshow-songs && cargo test -p hollyshow-desktop capo` — Expected: PASS.
+- [x] **Step 5: Commit** `feat: import a song's parts as Capo sends them`
 
 ### Task 2: Link by Capo part name
 
@@ -90,7 +92,7 @@ fn an_order_that_names_nothing_falls_back_to_the_written_one() {
 
 - Produces: `PlaybackSection.capo_section: Option<String>`, `PlaybackState.next_index: Option<u32>`; `pub fn capo_links(sections: &[PlaybackSection], song: &Song) -> BTreeMap<String, SectionLink>` in core (case-insensitive match of `capo_section` against `Section.label`).
 
-- [ ] **Step 1: Write the failing test** (in `service/follow.rs` tests; `playing()` gains the two fields as `None`)
+- [x] **Step 1: Write the failing test** (in `service/follow.rs` tests; `playing()` gains the two fields as `None`)
 
 ```rust
 #[test]
@@ -107,10 +109,10 @@ fn the_players_capo_part_wins_over_the_saved_link() {
 }
 ```
 
-- [ ] **Step 2:** `cargo test -p hollyshow-app follow` — Expected: compile error, no field `capo_section`.
-- [ ] **Step 3:** One helper in `service/follow.rs`, `effective_link(&Follower, &PlaybackState) -> Option<SongLink>`: the saved link with `capo_links` laid over it; used by `plan` and `follow_status`. A section resolved by name skips `changed_since_linked`. `suggest_sections` tries `capo_section` first.
-- [ ] **Step 4:** `cargo test -p hollyshow-core -p hollyshow-app` — Expected: PASS (includes the fixture round trip).
-- [ ] **Step 5: Commit** `feat: link a player's sections to Capo parts by name`
+- [x] **Step 2:** `cargo test -p hollyshow-app follow` — Expected: compile error, no field `capo_section`.
+- [x] **Step 3:** One helper in `service/follow.rs`, `effective_link(&Follower, &PlaybackState) -> Option<SongLink>`: the saved link with `capo_links` laid over it; used by `plan` and `follow_status`. A section resolved by name skips `changed_since_linked`. `suggest_sections` tries `capo_section` first.
+- [x] **Step 4:** `cargo test -p hollyshow-core -p hollyshow-app` — Expected: PASS (includes the fixture round trip).
+- [x] **Step 5: Commit** `feat: link a player's sections to Capo parts by name`
 
 ### Task 3: Paging inside the playing part keeps following
 
@@ -122,7 +124,7 @@ fn the_players_capo_part_wins_over_the_saved_link() {
 
 - Produces: `Follower.showing: Option<(ItemId, Range<usize>)>`, set whenever the follower applies or confirms a part; `fn stays_in_part(&self, cmd: &Command) -> bool`.
 
-- [ ] **Step 1: Write the failing test** (the fixture's `Verso 1` is two slides: `verso`, `verso dos`)
+- [x] **Step 1: Write the failing test** (the fixture's `Verso 1` is two slides: `verso`, `verso dos`)
 
 ```rust
 #[test]
@@ -138,10 +140,10 @@ fn paging_inside_the_playing_part_keeps_following() {
 }
 ```
 
-- [ ] **Step 2:** `cargo test -p hollyshow-app paging_inside` — Expected: FAIL, state is `Held` after the first `next`.
-- [ ] **Step 3:** For `Next`/`Prev` only: following, the live item and slide inside `showing`, and the neighbour index inside it too → do not take over. Black, Clear and Logo still do.
-- [ ] **Step 4:** `cargo test -p hollyshow-app` — Expected: PASS.
-- [ ] **Step 5: Commit** `fix: paging inside the playing part no longer pauses following`
+- [x] **Step 2:** `cargo test -p hollyshow-app paging_inside` — Expected: FAIL, state is `Held` after the first `next`.
+- [x] **Step 3:** For `Next`/`Prev` only: following, the live item and slide inside `showing`, and the neighbour index inside it too → do not take over. Black, Clear and Logo still do.
+- [x] **Step 4:** `cargo test -p hollyshow-app` — Expected: PASS.
+- [x] **Step 5: Commit** `fix: paging inside the playing part no longer pauses following`
 
 ### Task 4: Lyrics lead the music
 
@@ -154,7 +156,7 @@ fn paging_inside_the_playing_part_keeps_following() {
 
 - Produces: `AppService::playback_at(&self, ctx, state, now_ms: i64)` (`playback` calls it with the clock); `AppService::follow_tick(&self, now_ms: i64)`; `Command::SetFollowLead { ms: u32 }` (Operator only, clamped to 3000, key `follow.leadMs`); `FollowStatus.lead_ms: u32` (1500 when unset).
 
-- [ ] **Step 1: Write the failing tests** (16 beats at 60 bpm = 16 s; lead 1.5 s → due at 14 500 ms)
+- [x] **Step 1: Write the failing tests** (16 beats at 60 bpm = 16 s; lead 1.5 s → due at 14 500 ms)
 
 ```rust
 fn looping_or_next(next: Option<u32>) -> PlaybackState {
@@ -204,10 +206,10 @@ fn a_change_of_plans_after_leading_goes_back() {
 }
 ```
 
-- [ ] **Step 2:** `cargo test -p hollyshow-app follow` — Expected: compile error, `playback_at` not found.
-- [ ] **Step 3:** On each playing message: `due = now + (start_beat + length_beats - beat) / bpm * 60_000 - lead`, only if `bpm > 0`, `next_index` is a section other than none, and lead > 0. `follow_tick` takes a due deadline once and runs `plan` on a copy of the playback with `section_index = next_index`, without touching `applied`. Store the anticipated index in `Follower.ahead`; a message whose `next_index` differs clears `applied` so the current part shows again. Pause, hold, off and disconnect drop the deadline. A loop (`next_index == section_index`) shows nothing early: the restart is handled by `pass`.
-- [ ] **Step 4:** `cargo test -p hollyshow-app -p hollyshow-core && cargo clippy --workspace --all-targets -- -D warnings` — Expected: PASS.
-- [ ] **Step 5: Commit** `feat: show a part's lyrics shortly before it starts`
+- [x] **Step 2:** `cargo test -p hollyshow-app follow` — Expected: compile error, `playback_at` not found.
+- [x] **Step 3:** On each playing message: `due = now + (start_beat + length_beats - beat) / bpm * 60_000 - lead`, only if `bpm > 0`, `next_index` is a section other than none, and lead > 0. `follow_tick` takes a due deadline once and runs `plan` on a copy of the playback with `section_index = next_index`, without touching `applied`. Store the anticipated index in `Follower.ahead`; a message whose `next_index` differs clears `applied` so the current part shows again. Pause, hold, off and disconnect drop the deadline. A loop (`next_index == section_index`) shows nothing early: the restart is handled by `pass`.
+- [x] **Step 4:** `cargo test -p hollyshow-app -p hollyshow-core && cargo clippy --workspace --all-targets -- -D warnings` — Expected: PASS.
+- [x] **Step 5: Commit** `feat: show a part's lyrics shortly before it starts`
 
 ### Task 5: Setting, design and docs
 
@@ -221,7 +223,7 @@ fn a_change_of_plans_after_leading_goes_back() {
 
 - Consumes: `SetFollowLead`, `FollowStatus.leadMs` (Task 4).
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 ```tsx
 it("changes how long before a part its lyrics appear", async () => {
@@ -234,7 +236,7 @@ it("changes how long before a part its lyrics appear", async () => {
 });
 ```
 
-- [ ] **Step 2:** `NODE_OPTIONS=--no-experimental-webstorage pnpm --filter desktop test FollowSettings` — Expected: FAIL, no such combobox.
-- [ ] **Step 3:** A `Select` in the status card with 0, 1000, 1500, 2000, 3000. Copy, es: `Adelantar la letra` / `No`, `1 s`, `1,5 s`, `2 s`, `3 s`; en: `Show lyrics early` / `Off`, `1 s`, `1.5 s`, `2 s`, `3 s`. Hint: `Necesita que Holly Tracks avise qué parte viene.` / `Needs Holly Tracks to say which part comes next.`
-- [ ] **Step 4:** `NODE_OPTIONS=--no-experimental-webstorage pnpm test && pnpm typecheck && pnpm lint` — Expected: PASS. Look at the screen in the dev server and update its board; guide: instrumental slide, paging inside a part, lead time.
-- [ ] **Step 5: Commit** `feat: choose how early lyrics appear`
+- [x] **Step 2:** `NODE_OPTIONS=--no-experimental-webstorage pnpm --filter desktop test FollowSettings` — Expected: FAIL, no such combobox.
+- [x] **Step 3:** A `Select` in the status card with 0, 1000, 1500, 2000, 3000. Copy, es: `Adelantar la letra` / `No`, `1 s`, `1,5 s`, `2 s`, `3 s`; en: `Show lyrics early` / `Off`, `1 s`, `1.5 s`, `2 s`, `3 s`. Hint: `Necesita que Holly Tracks avise qué parte viene.` / `Needs Holly Tracks to say which part comes next.`
+- [x] **Step 4:** `NODE_OPTIONS=--no-experimental-webstorage pnpm test && pnpm typecheck && pnpm lint` — Expected: PASS. Look at the screen in the dev server and update its board; guide: instrumental slide, paging inside a part, lead time.
+- [x] **Step 5: Commit** `feat: choose how early lyrics appear`
