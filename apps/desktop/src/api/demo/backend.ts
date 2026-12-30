@@ -841,6 +841,8 @@ export function createDemoBackend(seed: DemoSeed = {}): DemoBackend {
     async health(): Promise<HealthInfo> {
       return { fps: 60, droppedFrames: 0, cpuPercent: 14, ramMb: 310 };
     },
+    async setUnsaved() {},
+    async quitApp() {},
     async startupInfo() {
       return { resumed: false, crashed: false, playlist: null, hadLive: false, dbRecovered: false };
     },

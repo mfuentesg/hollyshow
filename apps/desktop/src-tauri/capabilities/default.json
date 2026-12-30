@@ -33,6 +33,8 @@
     "allow-health",
     "allow-report-output-stats",
     "allow-startup-info",
+    "allow-set-unsaved",
+    "allow-quit-app",
     "allow-usage-report",
     "allow-export-library",
     "allow-import-library",

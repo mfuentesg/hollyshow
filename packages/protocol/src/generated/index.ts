@@ -46,6 +46,7 @@ export type { PresentationState } from "./PresentationState";
 export type { QueryId } from "./QueryId";
 export type { QueryRequest } from "./QueryRequest";
 export type { QueryResponse } from "./QueryResponse";
+export type { Resume } from "./Resume";
 export type { ResyncReason } from "./ResyncReason";
 export type { Role } from "./Role";
 export type { RoleSnapshot } from "./RoleSnapshot";

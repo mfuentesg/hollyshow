@@ -6,8 +6,8 @@ Actualizado el 29 de diciembre de 2026.
 
 - [ ] Probar con un cable real: al desconectar y reconectar el proyector queda en negro y «Negro» lo libera.
 - [ ] Probar con un proyector conectado el aviso «Proyector sin abrir».
-- [ ] La pregunta por cambios sin guardar no sale al cerrar la ventana de HollyShow.
-- [ ] Desde el celular, sin nada en pantalla ni preparado, «Siguiente» empieza por el primer momento del culto y no por el elegido en el computador.
+- [x] La pregunta por cambios sin guardar no sale al cerrar la ventana de HollyShow.
+- [x] Desde el celular, sin nada en pantalla ni preparado, «Siguiente» empieza por el primer momento del culto y no por el elegido en el computador.
 
 ## Sin probar en la vida real
 
@@ -27,7 +27,7 @@ Actualizado el 29 de diciembre de 2026.
 **Pantallas por recomponer**, en el orden recomendado:
 
 - [x] **Biblia**: el capítulo como cinta de versículos abajo; En vivo y lo próximo arriba, como en Culto; un solo campo de referencia, grande; versiones y disposición en el encabezado de la cinta. Se quitaron «Palabras de Jesús en rojo» y «Mostrar derechos», que solo cambiaban la vista previa y no el proyector.
-- [ ] Después de mostrar un pasaje suelto desde Biblia, «Siguiente» en Culto o en el celular puede saltar al primer momento del culto (regla de `next_target` en `reducer.rs`, anterior a este rediseño). Que vuelva a donde iba.
+- [x] Después de mostrar un pasaje suelto desde Biblia, «Siguiente» en Culto o en el celular puede saltar al primer momento del culto (regla de `next_target` en `reducer.rs`, anterior a este rediseño). Que vuelva a donde iba. (hecho: retoma donde iba)
 - [x] **Temas**: vista previa grande, temas como cinta de miniaturas y los controles a la derecha, un grupo a la vez: fondo, letra, márgenes y transición.
 - [x] **Ajustes**: contenido junto al menú, no centrado, y el estado de cada sección en el menú («2 equipos», «Sincronizado hace 5 minutos»), en ámbar si espera algo de la persona.
 
@@ -67,8 +67,8 @@ Ideas vistas en FreeShow, dejadas para después (detalle en `superpowers/specs/2
 - [x] Culto y Canciones con aspecto apagado: se recompusieron alrededor de una cinta de secciones (dirección A del canvas).
 - [x] Botones y controles dispares: un solo sistema (principal, secundario, crear, silencioso y peligro) en toda la app, columna derecha de Culto recompuesta y estados vacíos con una salida.
 - [x] Revisión de diseño: proyector sin abrir en ámbar, cambios sin guardar, «Siguiente» igual a «Lo próximo», vista previa de Biblia, celular horizontal y orden del culto con Tab.
-- [ ] Desde el celular, con nada en pantalla ni preparado, «Siguiente» empieza por el primer momento del culto y no por el que se mira en el computador.
-- [ ] La pregunta por cambios sin guardar no aparece al cerrar la ventana de HollyShow.
+- [x] Desde el celular, con nada en pantalla ni preparado, «Siguiente» empieza por el primer momento del culto y no por el que se mira en el computador.
+- [x] La pregunta por cambios sin guardar no aparece al cerrar la ventana de HollyShow.
 - [ ] Con el formulario de cronómetro abierto en una ventana baja, la columna derecha se desplaza y puede tapar parte de «Anterior» y «Siguiente» hasta cerrarlo. El teclado sigue funcionando.
 - [ ] El celular conserva sus botones anteriores: no usa este sistema.
 - [ ] Algunos textos generados por Rust («Sin título», créditos de imágenes) están solo en español.

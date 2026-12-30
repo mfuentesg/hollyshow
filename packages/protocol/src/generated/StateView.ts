@@ -4,6 +4,7 @@ import type { ItemClock } from "./ItemClock";
 import type { OutputId } from "./OutputId";
 import type { OutputLayers } from "./OutputLayers";
 import type { OutputLook } from "./OutputLook";
+import type { Resume } from "./Resume";
 import type { StageMessage } from "./StageMessage";
 import type { Timer } from "./Timer";
 
@@ -31,7 +32,7 @@ outputLayers: { [key in OutputId]: OutputLayers },
 /**
  * Clock of the live item (only when it has a planned duration).
  */
-itemClock: ItemClock | null, 
+itemClock: ItemClock | null, resume?: Resume, 
 /**
  * "Modo culto": locks accidental edits (live edits, outputs, timers) in the UI and reducer.
  */

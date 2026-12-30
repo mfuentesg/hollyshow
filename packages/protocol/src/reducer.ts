@@ -46,12 +46,22 @@ function before(s: PresentationState, pos: Pos | null): Pos | null {
   return null;
 }
 
+/** The slide `next` shows from `resume`; the start of the show when its item is gone. */
+function resumeAt(s: PresentationState): Pos | null {
+  const r = s.resume;
+  const ei = r ? s.show.findIndex((e) => e.itemId === r.itemId) : -1;
+  if (ei < 0) return after(s, null);
+  if (r!.slideIndex >= s.show[ei]!.slides.length) return after(s, [ei, r!.slideIndex]);
+  return r!.shown ? after(s, [ei, r!.slideIndex]) : [ei, r!.slideIndex];
+}
+
 function goLive(s: PresentationState, pos: Pos): PresentationState {
   const nxt = after(s, pos);
   return {
     ...s,
     live: cueAt(s, pos),
     preview: nxt ? cueAt(s, nxt) : null,
+    resume: { itemId: s.show[pos[0]]!.itemId, slideIndex: pos[1], shown: true },
     clear: false,
     logo: false,
   };
@@ -78,9 +88,16 @@ export function mockApply(state: PresentationState, cmd: Command): MockResult {
       }
       const cur = livePos(state);
       const prepared = cur ? null : posOf(state, state.preview);
-      const target = cmd.kind === "next" ? (prepared ?? after(state, cur)) : before(state, cur);
+      const onward = cur ? after(state, cur) : (prepared ?? resumeAt(state));
+      const target = cmd.kind === "next" ? onward : before(state, cur);
       return done(target ? goLive(state, target) : state);
     }
+    case "select":
+      return done(
+        livePos(state)
+          ? state
+          : { ...state, resume: { itemId: cmd.itemId, slideIndex: 0, shown: false } },
+      );
     case "goTo": {
       const ei = state.show.findIndex((e) => e.itemId === cmd.itemId);
       if (ei < 0) return fail("unknown_item", cmd.itemId);

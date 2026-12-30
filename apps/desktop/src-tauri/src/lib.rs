@@ -116,6 +116,8 @@ pub fn run() {
             host::health,
             host::report_output_stats,
             host::startup_info,
+            host::set_unsaved,
+            host::quit_app,
             host::usage_report,
             host::export_library,
             host::import_library,
@@ -202,9 +204,15 @@ pub fn run() {
                 let locked = handle
                     .try_state::<AppState>()
                     .is_some_and(|s| s.is_locked());
+                let unsaved = handle
+                    .try_state::<AppState>()
+                    .is_some_and(|s| s.has_unsaved());
                 if !windows::may_exit(locked, *code) {
                     api.prevent_exit();
                     let _ = handle.emit(windows::CLOSE_BLOCKED_EVENT, ());
+                } else if windows::should_ask(unsaved, *code) {
+                    api.prevent_exit();
+                    let _ = handle.emit(windows::CLOSE_UNSAVED_EVENT, ());
                 }
             }
             _ => {}

@@ -251,6 +251,9 @@ export interface HostApi {
 
   health(): Promise<HealthInfo>;
   startupInfo(): Promise<StartupInfo>;
+  /** Whether an editor holds unsaved edits: closing the window then asks first. */
+  setUnsaved(dirty: boolean): Promise<void>;
+  quitApp(): Promise<void>;
 }
 
 /**
@@ -301,4 +304,6 @@ export const HOST_COMMANDS = {
   importLibrary: "import_library",
   health: "health",
   startupInfo: "startup_info",
+  setUnsaved: "set_unsaved",
+  quitApp: "quit_app",
 } as const satisfies Record<keyof HostApi, string>;

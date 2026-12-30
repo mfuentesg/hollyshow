@@ -326,6 +326,9 @@ pub struct StateView {
     /// Clock of the live item (only when it has a planned duration).
     #[serde(default)]
     pub item_clock: Option<ItemClock>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub resume: Option<Resume>,
     /// "Modo culto": locks accidental edits (live edits, outputs, timers) in the UI and reducer.
     pub service_mode: bool,
 }
@@ -356,6 +359,17 @@ impl StateView {
     }
 }
 
+/// Where the service was, or what the operator chose, while nothing of it is on screen.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct Resume {
+    pub item_id: ItemId,
+    pub slide_index: u32,
+    /// Whether that slide has already been on screen: `Next` then goes to the one after it.
+    pub shown: bool,
+}
+
 /// Full authoritative state, including the expanded show.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
@@ -382,6 +396,9 @@ pub struct PresentationState {
     pub output_layers: BTreeMap<OutputId, OutputLayers>,
     #[serde(default)]
     pub item_clock: Option<ItemClock>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub resume: Option<Resume>,
     pub service_mode: bool,
 }
 
@@ -424,6 +441,7 @@ impl Default for PresentationState {
                 .collect(),
             outputs,
             item_clock: None,
+            resume: None,
             service_mode: false,
         }
     }
@@ -445,6 +463,7 @@ impl PresentationState {
             outputs: self.outputs.clone(),
             output_layers: self.output_layers.clone(),
             item_clock: self.item_clock.clone(),
+            resume: self.resume.clone(),
             service_mode: self.service_mode,
         }
     }

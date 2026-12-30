@@ -31,7 +31,7 @@ La misma cinta sirve para ordenar la canción. Elige una sección para escribir 
 - **Repetir o recuperar una sección:** pulsa «+» al final de la cinta. Las que quedaron sin usar aparecen en «Fuera de este arreglo».
 - **Arreglos:** son las pestañas sobre la cinta. El lápiz renombra el arreglo abierto y el basurero lo borra.
 - **Diapositivas:** una línea en blanco empieza otra.
-- **Cambios sin guardar:** si vas a otra canción u otra pantalla, HollyShow pregunta si quieres guardarlos, descartarlos o seguir editando. En Temas pasa lo mismo.
+- **Cambios sin guardar:** si vas a otra canción u otra pantalla, HollyShow pregunta si quieres guardarlos, descartarlos o seguir editando. En Temas pasa lo mismo. También al cerrar la ventana o salir de la app.
 
 **Buscar desde cualquier parte (⌘K o Ctrl+K)**
 

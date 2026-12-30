@@ -405,6 +405,19 @@ pub fn report_output_stats(state: State<'_, AppState>, fps: f64, dropped: u32) {
 }
 
 #[tauri::command(async)]
+pub fn set_unsaved(state: State<'_, AppState>, dirty: bool) {
+    state
+        .unsaved
+        .store(dirty, std::sync::atomic::Ordering::Relaxed);
+}
+
+/// Quits after the person answered the question about unsaved edits.
+#[tauri::command(async)]
+pub fn quit_app(app: tauri::AppHandle) {
+    app.exit(0);
+}
+
+#[tauri::command(async)]
 pub fn startup_info(state: State<'_, AppState>) -> StartupInfo {
     state.startup.clone()
 }

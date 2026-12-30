@@ -1,4 +1,4 @@
-import type { Cue, ShowEntry, Slide } from "@hollyshow/protocol";
+import type { Cue, ShowEntry, Slide, Resume } from "@hollyshow/protocol";
 
 /** One section of a song as it is sung: its slides, together. */
 export interface Block {
@@ -25,7 +25,7 @@ export function blocksOf(slides: Slide[]): Block[] {
 }
 
 /** Where «Next» goes: the same rule as the host (`next_target` in `crates/core/src/reducer.rs`). */
-function nextSlide(show: ShowEntry[], live: Cue | null, preview: Cue | null) {
+function nextSlide(show: ShowEntry[], live: Cue | null, preview: Cue | null, resume?: Resume) {
   const at = (c: Cue | null) => {
     const e = c?.itemId ? show.findIndex((x) => x.itemId === c.itemId) : -1;
     return e >= 0 && c!.slideIndex < show[e]!.slides.length ? { e, s: c!.slideIndex } : null;
@@ -34,13 +34,22 @@ function nextSlide(show: ShowEntry[], live: Cue | null, preview: Cue | null) {
   if (!from) {
     const prepared = at(preview);
     if (prepared) return prepared;
+    // Where the service was, or what the operator chose.
+    const r = resume ? show.findIndex((x) => x.itemId === resume.itemId) : -1;
+    if (r >= 0) {
+      const count = show[r]!.slides.length;
+      const s = resume!.slideIndex + (resume!.shown ? 1 : 0);
+      if (s < count) return { e: r, s };
+      const e = show.findIndex((x, i) => i > r && x.slides.length > 0);
+      return e < 0 ? null : { e, s: 0 };
+    }
   }
   if (from && from.s + 1 < show[from.e]!.slides.length) return { e: from.e, s: from.s + 1 };
   const e = show.findIndex((x, i) => i > (from?.e ?? -1) && x.slides.length > 0);
   return e < 0 ? null : { e, s: 0 };
 }
 
-type OnScreen = { live: Cue | null; preview: Cue | null };
+type OnScreen = { live: Cue | null; preview: Cue | null; resume?: Resume };
 
 /** Whether the slide on screen belongs to the service. */
 function placed(show: ShowEntry[], live: Cue | null): boolean {
@@ -49,13 +58,13 @@ function placed(show: ShowEntry[], live: Cue | null): boolean {
 }
 
 /** Whether «Previous» and «Next» lead anywhere: the same rules as the host. */
-export function canMove(show: ShowEntry[], { live, preview }: OnScreen) {
+export function canMove(show: ShowEntry[], { live, preview, resume }: OnScreen) {
   const e = show.findIndex((x) => x.itemId === live?.itemId);
   return {
     prev:
       placed(show, live) &&
       (live!.slideIndex > 0 || show.slice(0, e).some((x) => x.slides.length > 0)),
-    next: nextSlide(show, live, preview) !== null,
+    next: nextSlide(show, live, preview, resume) !== null,
   };
 }
 
@@ -68,9 +77,12 @@ export function suggestNext(
   show: ShowEntry[],
   live: Cue | null,
   looking: string | null,
+  resume?: Resume,
 ): Suggestion {
-  const next = nextSlide(show, live, null);
-  if (next && placed(show, live))
+  const next = nextSlide(show, live, null, resume);
+  // The host's own memory of the service counts as much as what is on screen.
+  const known = !!resume && show.some((x) => x.itemId === resume.itemId);
+  if (next && (placed(show, live) || known))
     return { kind: "slide", itemId: show[next.e]!.itemId, slideIndex: next.s };
   const seen = show.find((x) => x.itemId === looking);
   if (seen && seen.slides.length > 0 && looking !== live?.itemId)
@@ -83,24 +95,21 @@ export function suggestNext(
     slide announced as next. Null leaves it to the host. */
 export function nextAnnounced(
   show: ShowEntry[],
-  { live, preview }: OnScreen,
+  { live, preview, resume }: OnScreen,
   looking: string | null,
 ): { itemId: string; slideIndex: number } | null {
   if (preview || placed(show, live)) return null;
-  const next = suggestNext(show, live, looking);
+  const next = suggestNext(show, live, looking, resume);
   return next.kind === "slide" ? next : null;
 }
 
 /** Whether the prepared slide needs its own button: it does unless «Next» already shows it, or it
     is the one on screen. */
-export function takeOffered(
-  show: ShowEntry[],
-  { live, preview }: { live: Cue | null; preview: Cue | null },
-): boolean {
+export function takeOffered(show: ShowEntry[], { live, preview, resume }: OnScreen): boolean {
   if (!preview) return false;
   if (live?.itemId && live.itemId === preview.itemId && live.slideIndex === preview.slideIndex)
     return false;
-  const next = nextSlide(show, live, preview);
+  const next = nextSlide(show, live, preview, resume);
   return !(next && show[next.e]!.itemId === preview.itemId && next.s === preview.slideIndex);
 }
 

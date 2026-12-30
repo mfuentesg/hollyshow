@@ -11,6 +11,8 @@ import {
 } from "react";
 import { useTranslation } from "react-i18next";
 import { UNSAFE_NavigationContext, createPath, useLocation } from "react-router-dom";
+import { useHost } from "../api/context";
+import { useHostEvents } from "../hooks/useHostEvents";
 
 /** Saves what is open; false when it could not be saved. */
 type Save = () => Promise<boolean>;
@@ -38,13 +40,21 @@ export function UnsavedProvider({ children }: { children: ReactNode }) {
   const [asking, setAsking] = useState<{ action: () => void } | null>(null);
   const [saving, setSaving] = useState(false);
 
-  const watch = useCallback((save: Save | null) => {
-    saveRef.current = save;
-  }, []);
+  const host = useHost();
+  const watch = useCallback(
+    (save: Save | null) => {
+      saveRef.current = save;
+      // The window's close button and Cmd+Q do not go through the router: the host has to know.
+      void host.setUnsaved(save !== null);
+    },
+    [host],
+  );
   const leave = useCallback((action: () => void) => {
     if (saveRef.current) setAsking({ action });
     else action();
   }, []);
+
+  useHostEvents({ closeUnsaved: () => leave(() => void host.quitApp()) });
 
   const guarded = useMemo(() => {
     const { navigator } = router;

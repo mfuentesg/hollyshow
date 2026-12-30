@@ -39,6 +39,8 @@ const COMMANDS: &[&str] = &[
     "health",
     "report_output_stats",
     "startup_info",
+    "set_unsaved",
+    "quit_app",
     "usage_report",
     "export_library",
     "import_library",

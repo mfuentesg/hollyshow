@@ -49,6 +49,11 @@ pub enum Command {
         slide_index: u32,
         target: Target,
     },
+    /// The item the operator is looking at. With nothing of the service on screen, `Next` (from the
+    /// computer or a phone) starts there. Moves nothing.
+    Select {
+        item_id: ItemId,
+    },
     ShowItem {
         item_id: ItemId,
         target: Target,

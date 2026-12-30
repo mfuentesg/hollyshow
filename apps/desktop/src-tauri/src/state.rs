@@ -233,6 +233,8 @@ pub struct AppState {
     pub power: Arc<Power>,
     pub windows: Arc<WindowRegistry>,
     pub startup: StartupInfo,
+    /// An editor of the operator window holds edits that are not saved.
+    pub unsaved: Arc<std::sync::atomic::AtomicBool>,
 }
 
 impl AppState {
@@ -308,10 +310,15 @@ impl AppState {
             power: Arc::new(Power::default()),
             windows: Arc::new(WindowRegistry::default()),
             startup,
+            unsaved: Default::default(),
         })
     }
 
     /// Whether library edits are blocked ("modo culto").
+    pub fn has_unsaved(&self) -> bool {
+        self.unsaved.load(std::sync::atomic::Ordering::Relaxed)
+    }
+
     pub fn is_locked(&self) -> bool {
         self.app.is_locked()
     }

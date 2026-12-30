@@ -332,6 +332,15 @@ export function OperatorProvider({ children }: { children: ReactNode }) {
     [host, startSecs],
   );
 
+  // The host is told too, so that «Next» from a phone starts where the computer is looking.
+  const selectItem = useCallback(
+    (id: string | null) => {
+      setSelected(id);
+      if (id) void send({ kind: "select", itemId: id });
+    },
+    [send],
+  );
+
   const themeMap = useMemo(() => new Map(themes.map((x) => [x.id, x])), [themes]);
   const themeFor = useCallback(
     (id: string | null | undefined) =>
@@ -351,7 +360,7 @@ export function OperatorProvider({ children }: { children: ReactNode }) {
             versions,
             themeFor,
             selectedItemId,
-            selectItem: setSelected,
+            selectItem,
             send,
             editPlaylist,
             undo,
@@ -389,6 +398,7 @@ export function OperatorProvider({ children }: { children: ReactNode }) {
       versions,
       themeFor,
       selectedItemId,
+      selectItem,
       send,
       editPlaylist,
       undo,

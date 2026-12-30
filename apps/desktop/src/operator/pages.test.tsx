@@ -618,3 +618,19 @@ describe("finding a Bible passage from the search box", () => {
     );
   });
 });
+
+describe("«Next» from a phone", () => {
+  it("starts at the moment chosen on the computer", async () => {
+    const user = userEvent.setup();
+    const { backend } = renderApp("/operator");
+    const order = await screen.findByRole("complementary", { name: "Orden del culto" });
+    await user.click(within(order).getAllByRole("button", { name: /Amazing Grace/ })[0]!);
+    await act(async () => {
+      await backend.api.dispatch(cmd.next(backend.state));
+    });
+    expect(backend.state.live?.itemId).toBeTruthy();
+    expect(backend.state.show.find((e) => e.itemId === backend.state.live?.itemId)?.title).toBe(
+      "Amazing Grace",
+    );
+  });
+});

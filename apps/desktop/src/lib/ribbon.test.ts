@@ -230,3 +230,28 @@ describe("nextAnnounced", () => {
     expect(nextAnnounced([], { live: null, preview: null }, null)).toBeNull();
   });
 });
+
+describe("where «Next» goes on from", () => {
+  const show = [entry("a", 2), entry("b", 2)];
+  const loose = cue(null, 0);
+  const resume = (itemId: string, slideIndex: number, shown: boolean) => ({
+    itemId,
+    slideIndex,
+    shown,
+  });
+
+  it("after a loose passage, the slide after the last one of the service", () => {
+    const on = { live: loose, preview: null, resume: resume("a", 0, true) };
+    expect(nextAnnounced(show, on, "a")).toEqual({ kind: "slide", itemId: "a", slideIndex: 1 });
+    expect(suggestNext(show, loose, "a", on.resume)).toEqual({
+      kind: "slide",
+      itemId: "a",
+      slideIndex: 1,
+    });
+  });
+
+  it("with nothing on screen, the item chosen", () => {
+    const on = { live: null, preview: null, resume: resume("b", 0, false) };
+    expect(nextAnnounced(show, on, "b")).toEqual({ kind: "slide", itemId: "b", slideIndex: 0 });
+  });
+});

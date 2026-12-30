@@ -15,8 +15,8 @@ use crate::command::{Command, Ctx, EngineCommand, Restore};
 use crate::error::CoreError;
 use crate::event::Event;
 use crate::state::{
-    Cue, ItemClock, OutputLayers, PresentationState, StageMessage, Target, Timer, TimerKind,
-    TimerRun,
+    Cue, ItemClock, OutputLayers, PresentationState, Resume, StageMessage, Target, Timer,
+    TimerKind, TimerRun,
 };
 
 /// Longest stage message / overlay accepted (it must stay readable from the stage).
@@ -99,6 +99,15 @@ pub fn apply(
             check_version(state, expected_version, epoch)?;
             if let Some(pos) = state.position_before(state.live_position()) {
                 go_live(&mut next, &mut events, pos);
+            }
+        }
+        Command::Select { item_id } => {
+            if state.live_position().is_none() {
+                next.resume = Some(Resume {
+                    item_id,
+                    slide_index: 0,
+                    shown: false,
+                });
             }
         }
         Command::GoTo {
@@ -485,7 +494,27 @@ fn next_target(state: &PresentationState) -> Option<(usize, usize)> {
             .preview
             .as_ref()
             .and_then(|c| locate(state, c))
-            .or_else(|| state.position_after(None)),
+            .or_else(|| match &state.resume {
+                Some(r) => resume_at(state, r),
+                None => state.position_after(None),
+            }),
+    }
+}
+
+/// The slide `Next` shows from `resume`; the start of the show when its item is gone.
+fn resume_at(state: &PresentationState, r: &Resume) -> Option<(usize, usize)> {
+    let Some(ei) = state.show.iter().position(|e| e.item_id == r.item_id) else {
+        return state.position_after(None);
+    };
+    let si = r.slide_index as usize;
+    if si >= state.show[ei].slides.len() {
+        // No slides there (a header, or the song got shorter): whatever follows it.
+        return state.position_after(Some((ei, si)));
+    }
+    if r.shown {
+        state.position_after(Some((ei, si)))
+    } else {
+        Some((ei, si))
     }
 }
 
@@ -499,6 +528,11 @@ fn locate(state: &PresentationState, cue: &Cue) -> Option<(usize, usize)> {
 /// Puts a show slide live, makes content visible again, and queues the following slide as preview.
 fn go_live(next: &mut PresentationState, events: &mut Vec<Event>, pos: (usize, usize)) {
     let cue = next.cue_at(pos);
+    next.resume = cue.item_id.clone().map(|item_id| Resume {
+        item_id,
+        slide_index: cue.slide_index,
+        shown: true,
+    });
     set_live(next, events, cue);
     let following = next.position_after(Some(pos)).map(|p| next.cue_at(p));
     set_preview(next, events, following);
@@ -613,6 +647,46 @@ mod tests {
         assert_eq!(s.preview.as_ref().unwrap().slide.id.as_str(), "a:1");
         let s = run(&s, next(None));
         assert_eq!(s.preview.as_ref().unwrap().slide.id.as_str(), "b:0");
+    }
+
+    fn passage(target: Target) -> EngineCommand {
+        EngineCommand::ShowBible {
+            target,
+            layout: crate::ParallelLayout::Columns,
+            slide: Slide::lyrics("bible", None, &["Juan 3:16"]),
+        }
+    }
+
+    fn select(item: &str) -> Command {
+        Command::Select {
+            item_id: item.into(),
+        }
+    }
+
+    fn live_id(s: &PresentationState) -> &str {
+        s.live.as_ref().unwrap().slide.id.as_str()
+    }
+
+    #[test]
+    fn next_starts_at_the_moment_the_operator_chose() {
+        let s = run(&loaded(), select("b"));
+        assert!(s.live.is_none() && s.preview.is_none());
+        assert_eq!(live_id(&run(&s, next(None))), "b:0");
+    }
+
+    #[test]
+    fn choosing_does_not_move_what_is_on_screen() {
+        let s = run(&run(&loaded(), next(None)), select("b"));
+        assert_eq!(live_id(&run(&s, next(None))), "a:1");
+    }
+
+    #[test]
+    fn next_after_a_loose_passage_goes_back_to_where_it_was() {
+        let s = run(&loaded(), next(None));
+        // The passage is prepared and then shown, so no slide of the show is left prepared.
+        let s = run(&run(&s, passage(Target::Preview)), Command::TakePreview);
+        let s = run(&s, passage(Target::Preview));
+        assert_eq!(live_id(&run(&s, next(None))), "a:1");
     }
 
     #[test]

@@ -27,6 +27,8 @@ use tauri::{
 pub const PREFS_KEY: &str = "windows.v1";
 pub const MONITORS_EVENT: &str = "hollyshow://monitors";
 pub const CLOSE_BLOCKED_EVENT: &str = "hollyshow://close-blocked";
+/// Closing was held back to ask about unsaved edits.
+pub const CLOSE_UNSAVED_EVENT: &str = "hollyshow://close-unsaved";
 /// Emitted with the output ids that lost their monitor (payload: `string[]`).
 pub const OUTPUT_PAUSED_EVENT: &str = "hollyshow://output-paused";
 /// Emitted with the output ids whose window was just un-parked (placed on a monitor again), so
@@ -286,6 +288,12 @@ pub fn may_close_output(service_mode: bool) -> bool {
 /// operator window closing outside service mode); only the former is blocked in service mode.
 pub fn may_exit(service_mode: bool, code: Option<i32>) -> bool {
     !service_mode || code.is_some()
+}
+
+/// Whether closing should ask first: an editor holds unsaved edits and it is the user who is
+/// leaving (`code` is `Some` when the app itself exits, after the question was answered).
+pub fn should_ask(unsaved: bool, code: Option<i32>) -> bool {
+    unsaved && code.is_none()
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -781,7 +789,12 @@ pub fn on_window_event(window: &tauri::Window, event: &tauri::WindowEvent) {
     };
     if window.label() == "main" {
         if may_close_operator(state.is_locked()) {
-            app.exit(0);
+            if should_ask(state.has_unsaved(), None) {
+                api.prevent_close();
+                let _ = app.emit(CLOSE_UNSAVED_EVENT, ());
+            } else {
+                app.exit(0);
+            }
         } else {
             api.prevent_close();
             let _ = app.emit(CLOSE_BLOCKED_EVENT, ());
@@ -1202,6 +1215,13 @@ mod tests {
     fn operator_window_cannot_be_closed_in_service_mode() {
         assert!(may_close_operator(false));
         assert!(!may_close_operator(true));
+    }
+
+    #[test]
+    fn closing_asks_only_when_the_user_leaves_with_unsaved_edits() {
+        assert!(should_ask(true, None));
+        assert!(!should_ask(false, None));
+        assert!(!should_ask(true, Some(0)));
     }
 
     #[test]

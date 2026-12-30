@@ -78,5 +78,7 @@ export function createTauriHost(): HostApi {
       call<Awaited<ReturnType<HostApi["importLibrary"]>>>("importLibrary")({ json, replace }),
     health: () => call<Awaited<ReturnType<HostApi["health"]>>>("health")(),
     startupInfo: () => call<Awaited<ReturnType<HostApi["startupInfo"]>>>("startupInfo")(),
+    setUnsaved: (dirty) => call<void>("setUnsaved")({ dirty }),
+    quitApp: () => call<void>("quitApp")(),
   };
 }

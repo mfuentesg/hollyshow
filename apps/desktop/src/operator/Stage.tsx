@@ -162,7 +162,7 @@ export function PanicKeys() {
 function NextUp({ looking }: { looking: string | null }) {
   const { t } = useTranslation();
   const { p, send, themeFor } = useOperator();
-  const next = suggestNext(p.show, p.view.live, looking);
+  const next = suggestNext(p.show, p.view.live, looking, p.view.resume);
   if (next.kind !== "slide")
     return <p>{t(next.kind === "end" ? "operator.lastOne" : "operator.nothingYet")}</p>;
   const entry = p.show.find((e) => e.itemId === next.itemId)!;
