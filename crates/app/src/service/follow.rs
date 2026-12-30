@@ -484,7 +484,7 @@ impl AppService {
                 }
                 None => !is_sung(&part.kind) || suggested.contains_key(id),
             };
-            if !fine {
+            if !fine && !found.parts.contains(&part.name) {
                 found.parts.push(part.name.clone());
             }
         }
@@ -1205,18 +1205,22 @@ mod tests {
     #[test]
     fn the_catalog_names_the_parts_that_would_not_follow() {
         let app = app(&store());
+        let mut santo = listed(
+            "A",
+            "Santo",
+            &[
+                ("Verso 1", "verse"),
+                ("Intro", "intro"),
+                ("Puente", "bridge"),
+            ],
+        );
+        let mut again = santo.sections[2].clone();
+        again.section_id = "Puente 2".into();
+        santo.sections.push(again);
         app.catalog(
             &source(),
             vec![
-                listed(
-                    "A",
-                    "Santo",
-                    &[
-                        ("Verso 1", "verse"),
-                        ("Intro", "intro"),
-                        ("Puente", "bridge"),
-                    ],
-                ),
+                santo,
                 listed("B", "Santo", &[("Verso 1", "verse"), ("Coro", "chorus")]),
                 listed("C", "Desconocida", &[("Verso 1", "verse")]),
             ],
