@@ -1099,11 +1099,18 @@ button.picklist__row:focus-visible {
 .stage-msg.is-on .hs-input {
   color: var(--hs-amber-text);
 }
+/* In a short window the timers scroll by themselves: opening the form never moves «Anterior» and
+   «Siguiente» out of reach. */
 .timers-panel {
-  flex: none;
+  flex: 0 1 auto;
   display: flex;
   flex-direction: column;
   gap: 6px;
+  min-height: 96px;
+  overflow-y: auto;
+}
+.timers-panel > * {
+  flex: none;
 }
 .timers__head {
   display: flex;

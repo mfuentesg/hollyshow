@@ -42,7 +42,7 @@ está en el historial de git.
 - [x] Reanudar el seguimiento solo al quitar Negro, sin pulsar «Retomar».
 - [x] Atajo de teclado para «Retomar».
 - [x] Ocultar la franja de Holly Tracks a quien no lo usa.
-- [ ] Con el formulario de cronómetro abierto en una ventana baja, la columna derecha puede tapar parte de «Anterior» y «Siguiente».
+- [x] Con el formulario de cronómetro abierto en una ventana baja, la columna derecha puede tapar parte de «Anterior» y «Siguiente».
 
 **Interfaz**
 
