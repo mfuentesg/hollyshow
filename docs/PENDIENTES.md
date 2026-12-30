@@ -48,7 +48,8 @@ Actualizado el 29 de diciembre de 2026.
 
 - [x] Capo entrega las partes y el orden de cada canción, y HollyShow las usa (50 canciones, 315 partes).
 - [ ] Ensayar con Holly Tracks una canción completa, con conteo previo, y ajustar «Adelantar la letra».
-- [ ] Holly Tracks: «Vincular con Capo» y enviar `capoSection`. Mientras tanto las partes se emparejan por nombre y tipo.
+- [x] Holly Tracks: «Vincular con Capo» y `capoSection` (según esa sesión, instalado en Mac e iPhone; commits sin subir).
+- [ ] Probar el vínculo de punta a punta: vincular una canción en Holly Tracks y ver que HollyShow siga sus partes.
 - [ ] Corregir en Capo las indicaciones que salen en pantalla: «Glorioso Día», «Rey de reyes» y «Dios Poderoso» (intro con «Guitarra»), «In Jesus name» (acordes del corte), «El Dios Que Adoramos» (tablatura), «Eres Todo Poderoso» («-VERSES-», «(Pre-choro)») y «Vasijas rotas» («Key: G»).
 - [ ] Corregir en Capo las canciones sin letra o mal formateadas. El detalle está en `~/Documents/hollyshow-canciones-por-corregir.md`, en el equipo donde se generó.
 - [ ] Avisar en la app, canción por canción, qué secciones no calzan.
