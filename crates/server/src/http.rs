@@ -14,7 +14,7 @@ use axum::extract::{ConnectInfo, DefaultBodyLimit, Path, Request, State};
 use axum::http::{header, HeaderMap, HeaderValue, StatusCode};
 use axum::middleware::{self, Next};
 use axum::response::{Html, IntoResponse, Response};
-use axum::routing::{delete, get, post};
+use axum::routing::{delete, get, post, MethodRouter};
 use axum::{Json, Router};
 use hollyshow_core::{Role, PROTOCOL_MIN, PROTOCOL_VERSION};
 use serde::{Deserialize, Serialize};
@@ -50,11 +50,8 @@ pub fn routes(shared: Arc<Shared>) -> Router {
     let web = Router::new()
         .route("/ws", get(ws_upgrade))
         .route("/media/{id}", get(crate::media::serve))
-        .route("/output/full", get(|| async { output_page("full") }))
-        .route(
-            "/output/lower-third",
-            get(|| async { output_page("lower-third") }),
-        )
+        .route("/output/full", obs_route(&shared, "full"))
+        .route("/output/lower-third", obs_route(&shared, "lower-third"))
         .fallback(assets::serve)
         .layer(middleware::from_fn_with_state(
             shared.clone(),
@@ -692,6 +689,19 @@ fn output_page(mode: &'static str) -> Response {
         ),
     );
     res
+}
+
+/// The page while streaming is on. Off, a 404: without the route the app would answer and
+/// draw an output called `full`.
+fn obs_route(shared: &Arc<Shared>, mode: &'static str) -> MethodRouter<Arc<Shared>> {
+    let on = shared.config.streaming;
+    get(move || async move {
+        if on {
+            output_page(mode)
+        } else {
+            StatusCode::NOT_FOUND.into_response()
+        }
+    })
 }
 
 // ---- websocket upgrade --------------------------------------------------------------------------

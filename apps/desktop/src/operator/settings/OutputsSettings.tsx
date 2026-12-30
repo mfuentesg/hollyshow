@@ -233,7 +233,7 @@ export function OutputsSettings() {
           {t("settings.outputs.addTitle")}
         </h2>
         <div className="settings-actions">
-          {(["secondary", "lowerThird", "stage"] as const)
+          {(["secondary", "stage"] as const)
             .filter((k) => k !== "stage" || !outputs.some(([, l]) => l.kind === "stage"))
             .map((k) => (
               <Button
@@ -242,7 +242,7 @@ export function OutputsSettings() {
                 onClick={() => {
                   const taken = new Set(outputs.map(([id]) => id));
                   let n = 1;
-                  const base = k === "secondary" ? "aux" : k === "lowerThird" ? "lower" : "stage";
+                  const base = k === "secondary" ? "aux" : "stage";
                   while (taken.has(k === "stage" ? base : `${base}${n}`)) n++;
                   const id = k === "stage" ? base : `${base}${n}`;
                   void op.send(

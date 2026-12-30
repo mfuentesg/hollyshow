@@ -49,6 +49,9 @@ pub struct ServerConfig {
     pub allow_public_peers: bool,
     /// Whether congregation phones and OBS pages may join without pairing.
     pub congregation_open: bool,
+    /// Serve the transparent OBS pages and let them join. Off: HollyShow is for showing on
+    /// screens in the room; streaming is parked until it is decided.
+    pub streaming: bool,
     /// Advertise `hollyshow.local` over mDNS.
     pub mdns: bool,
     /// Heartbeat period (PLAN §3.4: 5 s). A client silent for three periods is dropped.
@@ -108,6 +111,7 @@ impl Default for ServerConfig {
             max_connections: 512,
             allow_public_peers: false,
             congregation_open: true,
+            streaming: false,
             mdns: true,
             heartbeat: Duration::from_secs(5),
             hello_timeout: Duration::from_secs(10),

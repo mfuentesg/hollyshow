@@ -407,7 +407,11 @@ mod tests {
     }
 
     async fn get_path(path: &str) -> (StatusCode, Vec<u8>) {
-        let router = router(test_app()).layer(MockConnectInfo(net::Peer(SocketAddr::from((
+        get_from(test_app(), path).await
+    }
+
+    async fn get_from(app: App, path: &str) -> (StatusCode, Vec<u8>) {
+        let router = router(app).layer(MockConnectInfo(net::Peer(SocketAddr::from((
             [192, 168, 1, 9],
             5000,
         )))));
@@ -516,12 +520,22 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn obs_pages_are_transparent_and_distinct() {
+    async fn the_obs_pages_are_off_by_default() {
+        for path in ["/output/full", "/output/lower-third"] {
+            let (status, _) = get_path(path).await;
+            assert_eq!(status, StatusCode::NOT_FOUND, "{path}");
+        }
+    }
+
+    #[tokio::test]
+    async fn with_streaming_on_the_obs_pages_are_transparent_and_distinct() {
+        let mut app = test_app();
+        app.config.streaming = true;
         for (path, mode) in [
             ("/output/full", "full"),
             ("/output/lower-third", "lower-third"),
         ] {
-            let (status, body) = get_path(path).await;
+            let (status, body) = get_from(app.clone(), path).await;
             assert_eq!(status, StatusCode::OK);
             let html = String::from_utf8(body).unwrap();
             assert!(html.contains("background: transparent"));

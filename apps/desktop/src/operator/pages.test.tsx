@@ -306,6 +306,12 @@ describe("settings", () => {
     expect(within(nav).getByRole("link", { name: /Biblioteca/ })).toHaveTextContent("3 canciones");
   });
 
+  it("offers no lower-third output while streaming is off", async () => {
+    renderApp("/operator/settings/outputs");
+    expect(await screen.findByRole("button", { name: "Pantalla secundaria" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Tercio inferior" })).not.toBeInTheDocument();
+  });
+
   it("lists outputs and monitors", async () => {
     renderApp("/operator/settings/outputs");
     expect(await screen.findByRole("heading", { name: "Salidas y monitores" })).toBeInTheDocument();

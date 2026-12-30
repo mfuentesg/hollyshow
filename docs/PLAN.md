@@ -442,6 +442,8 @@ Estimaciones para 1 desarrollador a tiempo completo; ajustar según dedicación.
 - Editor visual de temas con vista previa en vivo.
 
 ### Fase 5 — Escenario y streaming (2 semanas)
+
+> **Transmisión aparcada (2026-12-29):** HollyShow se centra en mostrar contenido en pantallas. Las salidas para OBS/vMix, el tercio inferior y NDI quedan apagados (`ServerConfig::streaming = false`) hasta decidir cómo seguir. Lo que este documento dice sobre ellos no está disponible hoy.
 - Stage display configurable (actual, siguiente, reloj, timer, mensajes).
 - Acordes + transposición; modo "Músico" en el remoto.
 - Salidas para OBS (`/output/*`) con transparencia; lower thirds.

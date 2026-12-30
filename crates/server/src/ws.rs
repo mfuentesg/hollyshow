@@ -117,6 +117,9 @@ fn admit(
         (role, Some(device.id), ConnKind::Paired, Some(token))
     } else if role == Role::Congregation && shared.config.congregation_open {
         let kind = if capabilities.iter().any(|c| c == "output") {
+            if !shared.config.streaming {
+                return Err(refuse("unauthorized", "la transmision esta desactivada"));
+            }
             ConnKind::Output
         } else {
             ConnKind::Congregation

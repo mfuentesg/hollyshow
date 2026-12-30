@@ -749,6 +749,7 @@ async fn cross_origin_websocket_handshakes_are_refused() {
 #[tokio::test]
 async fn obs_output_pages_join_as_outputs_with_their_own_budget() {
     let h = start_with(|c| {
+        c.streaming = true;
         c.max_congregation = 1;
         c.max_outputs = 1;
     })
@@ -769,6 +770,20 @@ async fn obs_output_pages_join_as_outputs_with_their_own_budget() {
 
     let (status, _) = http(h.addr, "GET", "/output/lower-third", None, None).await;
     assert_eq!(status, 200);
+    h.running.shutdown().await;
+}
+
+#[tokio::test]
+async fn without_streaming_an_anonymous_output_is_refused() {
+    let h = start().await;
+    let mut obs = connect(&h).await;
+    send(&mut obs, json!({"type":"hello","protocolMin":1,"protocolMax":1,"role":"congregation","deviceName":"Salida full","token":null,"pin":null,"capabilities":["output"]})).await;
+    assert_eq!(
+        recv_type(&mut obs, "reject").await["error"]["code"],
+        "unauthorized"
+    );
+    // Phones following the service are not outputs.
+    join(&h, "congregation", None).await;
     h.running.shutdown().await;
 }
 
