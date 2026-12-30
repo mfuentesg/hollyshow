@@ -13,6 +13,9 @@
   background: none;
   border: 0;
   padding: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  display: block;
   font: inherit;
   color: var(--hs-accent-text);
   cursor: pointer;

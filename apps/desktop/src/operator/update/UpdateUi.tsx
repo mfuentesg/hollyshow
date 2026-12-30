@@ -19,7 +19,7 @@ import type { UpdateChannel } from "./types";
 /** Discreet mark in the top bar: download progress, "ready" or "installs on exit". Renders nothing otherwise. */
 export function UpdateIndicator() {
   const { t } = useTranslation(UPDATE_NS);
-  const { state, busy, openNotes } = useUpdate();
+  const { state, busy, bannerDismissed, openNotes } = useUpdate();
   if (state.state === "checking") {
     return <span className="upd-mark">{t("checking")}</span>;
   }
@@ -39,7 +39,8 @@ export function UpdateIndicator() {
       </span>
     );
   }
-  if (state.state === "ready") {
+  // While the strip says it, the bar does not say it again: there is no room for both.
+  if (state.state === "ready" && bannerDismissed) {
     return (
       <button type="button" className="upd-mark upd-mark--link" onClick={openNotes}>
         {busy ? `${t("installOnExit")} · ${state.version}` : t("ready", { version: state.version })}
