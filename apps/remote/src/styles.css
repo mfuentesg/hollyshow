@@ -1066,3 +1066,34 @@ textarea.crowd-input {
     height: 44px;
   }
 }
+
+/* ---- movement: what is pressed answers, what arrives fades in; positions never move ---- */
+button {
+  transition:
+    background-color 0.14s ease,
+    border-color 0.14s ease,
+    color 0.14s ease,
+    transform 0.1s ease;
+}
+button:not(:disabled):active {
+  transform: scale(0.97);
+}
+.screen-body > * {
+  animation: arrive 0.18s ease backwards;
+}
+@keyframes arrive {
+  from {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  button {
+    transition: none;
+  }
+  button:not(:disabled):active {
+    transform: none;
+  }
+  .screen-body > * {
+    animation: none;
+  }
+}

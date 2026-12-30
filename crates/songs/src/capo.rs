@@ -125,6 +125,38 @@ pub fn capo_song_id(capo_id: &str) -> SongId {
     SongId::new(format!("capo:{capo_id}"))
 }
 
+/// Where Capo's parts and its order disagree: what would be missing on the screen.
+fn part_warnings(c: &CapoSong) -> Vec<String> {
+    let mut warnings: Vec<String> = Vec::new();
+    let mut add = |w: String| {
+        if !warnings.contains(&w) {
+            warnings.push(w);
+        }
+    };
+    for (i, part) in c.sections.iter().enumerate() {
+        let first = c.sections[..i].iter().find(|p| p.name == part.name);
+        if first.is_some_and(|f| f.lyrics.trim() != part.lyrics.trim()) {
+            add(format!(
+                "hay dos partes «{}» con distinta letra: se usa la primera",
+                part.name
+            ));
+        }
+    }
+    for name in &c.order {
+        if !c.sections.iter().any(|p| p.name == *name) {
+            add(format!("el orden pide «{name}», que no existe"));
+        }
+    }
+    if !c.order.is_empty() {
+        for part in &c.sections {
+            if !c.order.contains(&part.name) {
+                add(format!("«{}» no está en el orden", part.name));
+            }
+        }
+    }
+    warnings
+}
+
 /// A song with only the content filled in: the caller adds Capo's metadata.
 fn from_parts(c: &CapoSong) -> Song {
     let mut sections: Vec<Section> = Vec::new();
@@ -242,7 +274,7 @@ pub fn song_from_capo(
     let (mut song, warnings) = if c.sections.is_empty() {
         from_chordpro(c, updated_at_ms)?
     } else {
-        (from_parts(c), Vec::new())
+        (from_parts(c), part_warnings(c))
     };
 
     song.id = capo_song_id(&c.id);
@@ -308,6 +340,28 @@ mod tests {
             kind: kind.into(),
             lyrics: lyrics.into(),
         }
+    }
+
+    #[test]
+    fn what_the_parts_and_the_order_do_not_agree_on_is_reported() {
+        let mut c = capo("p", "Partes", None);
+        c.sections = vec![
+            part("Coro", "chorus", "la"),
+            part("Coro", "chorus", "otra"),
+            part("Puente", "bridge", "le"),
+        ];
+        c.order = ["Coro", "Final", "Coro", "Final"]
+            .map(String::from)
+            .to_vec();
+        let (_, warnings) = song_from_capo(&c, 1).unwrap();
+        assert_eq!(
+            warnings,
+            [
+                "hay dos partes «Coro» con distinta letra: se usa la primera",
+                "el orden pide «Final», que no existe",
+                "«Puente» no está en el orden",
+            ]
+        );
     }
 
     #[test]
