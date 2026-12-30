@@ -68,7 +68,7 @@ describe("Remote control panel", () => {
     expect(
       await within(panel).findByRole("img", { name: "Código para Holly Tracks" }),
     ).toBeVisible();
-    expect(panel).toHaveTextContent("Escanea este código");
+    expect(panel).toHaveTextContent("escanea este código");
     backend.follow.connected = true;
     expect(
       await within(panel).findByText("Holly Tracks conectado", undefined, { timeout: 3000 }),

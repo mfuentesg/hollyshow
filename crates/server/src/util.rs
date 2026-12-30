@@ -14,6 +14,23 @@ pub fn random_hex(n: usize) -> Option<String> {
     Some(hex(&buf))
 }
 
+/// A random (version 4) UUID.
+pub fn random_uuid() -> Option<String> {
+    let mut b = [0u8; 16];
+    getrandom::fill(&mut b).ok()?;
+    b[6] = (b[6] & 0x0f) | 0x40;
+    b[8] = (b[8] & 0x3f) | 0x80;
+    let h = hex(&b);
+    Some(format!(
+        "{}-{}-{}-{}-{}",
+        &h[..8],
+        &h[8..12],
+        &h[12..16],
+        &h[16..20],
+        &h[20..]
+    ))
+}
+
 /// Uniform random number in `0..bound` by rejection sampling (no modulo bias).
 pub fn random_below(bound: u32) -> Option<u32> {
     debug_assert!(bound > 0);

@@ -73,7 +73,7 @@ Los fondos e imágenes de la biblioteca se sirven por la misma red (`/media/<id>
 1. Conecta el computador y el celular a la **misma red Wi-Fi**.
 2. En HollyShow pulsa **Remoto**, arriba a la derecha en cualquier pantalla, y enciende **«Permitir el control remoto en este computador»**. Viene apagado: mientras no lo enciendas, HollyShow no abre nada en la red.
 3. Elige qué conectar; el código aparece solo al pulsar el botón:
-   - **Conectar celular**: controla HollyShow desde la app Holly Tracks. En el celular abre «Controlar otro dispositivo» y escanea el código. Da **control total** de lo que se proyecta.
+   - **Conectar celular**: controla HollyShow desde la app Holly Tracks. En el celular abre **Conectar** en Holly Tracks, toca **HollyShow** y escanea el código. Da **control total** de lo que se proyecta.
    - **Conectar Holly Tracks**: la letra sigue lo que toca Holly Tracks (ver «Seguir a Holly Tracks»).
    - **Otro rol, con PIN** (en Ajustes > Control remoto): pastor, músico, escenario u operador desde el navegador del celular, sin instalar nada. Elige el rol y escanea el QR con la cámara, o abre la dirección que se muestra y escribe el PIN.
 
@@ -173,7 +173,7 @@ Si usas Capo para mantener tu repertorio, HollyShow puede traer esas canciones a
 HollyShow puede mover la letra sola cuando Holly Tracks cambia de canción o de sección.
 
 1. En **Culto**, sobre la cinta de diapositivas, pulsa **Conectar** (o **Remoto**, arriba a la derecha), enciende el control remoto si está apagado y pulsa **Conectar Holly Tracks**.
-2. En Holly Tracks, abre el panel de control remoto del reproductor, toca **Escanear el QR de HollyShow** y apunta al código. En un Mac, escribe la dirección y el PIN en Ajustes > Control remoto.
+2. En Holly Tracks, en el iPad o Mac que reproduce, abre **Conectar**, toca **Enviar a HollyShow** y escanea el código.
 3. Pulsa «Seguir la música». La franja sobre la cinta dice qué suena, si la letra lo sigue y, si no, por qué.
 4. Las canciones con el mismo título se reconocen solas y se agregan al culto al sonar. Si no encuentra la letra, pulsa «Elegir letra», revisa qué muestra cada parte y pulsa «Guardar».
 
@@ -190,7 +190,7 @@ HollyShow puede mover la letra sola cuando Holly Tracks cambia de canción o de 
 ## Running the service from a phone
 
 1. In HollyShow, press **Remote** (top right), turn remote control on and press **Connect phone**. The code gives that phone full control of what is projected.
-2. In Holly Tracks on the phone, open **Control another device** and scan the code.
+2. In Holly Tracks on the phone, open **Connect**, tap **HollyShow** and scan the code.
 
 A phone can also find this computer on the network without a code. When it asks to connect,
 HollyShow shows a card in the corner (or in the Remote panel, if it is open) with the name of the phone and a four-digit number.

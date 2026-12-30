@@ -73,7 +73,7 @@
   },
   "connectTracks": {
     "title": "Connect Holly Tracks",
-    "scan": "In Holly Tracks, open the remote control panel and tap “Scan HollyShow's QR”. Scan this code.",
+    "scan": "In Holly Tracks, on the iPad or Mac that plays, open Connect, tap “Send to HollyShow” and scan this code.",
     "qrLabel": "Code for Holly Tracks",
     "connected": "Holly Tracks connected",
     "https": "Holly Tracks cannot use HTTPS: turn HTTPS off in Settings › Remote control › Advanced options to connect it.",
@@ -81,7 +81,7 @@
   },
   "connectPhone": {
     "title": "Connect phone",
-    "scan": "In Holly Tracks, open “Control another device” and scan this code. It gives full control of what is projected.",
+    "scan": "In Holly Tracks on the iPhone, open Connect, tap HollyShow and scan this code. It gives full control of what is projected.",
     "qrLabel": "Code for the phone",
     "https": "Holly Tracks cannot use HTTPS: turn HTTPS off in Settings › Remote control › Advanced options to connect the phone."
   },
