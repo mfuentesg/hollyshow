@@ -11,18 +11,28 @@ use hollyshow_core::{
     DEFAULT_LEAD_MS, MAX_LEAD_MS,
 };
 use hollyshow_storage_api::SettingsRepo;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::ops::Range;
 
 const LINKS_KEY: &str = "follow.links";
 const ON_KEY: &str = "follow.on";
 const MARKS_KEY: &str = "follow.marks";
+const HAND_KEY: &str = "follow.byHand";
 const LEAD_KEY: &str = "follow.leadMs";
 /// Told that a part starts this much later than the lead expected, the player went back in it.
 const REWOUND_MS: i64 = 1000;
 
 /// What each linked section read when it was linked: `tracks song → section id → mark`.
 type Marks = BTreeMap<String, BTreeMap<String, String>>;
+
+/// The links the operator chose themselves, `tracks song → player section ids`. The rest were
+/// offered by HollyShow, and the player's Capo part names may replace them.
+type ByHand = BTreeMap<String, BTreeSet<String>>;
+
+/// The words of a [`mark`], without the kind of section they are in.
+fn words(mark: &str) -> &str {
+    mark.split_once('|').map_or(mark, |(_, words)| words)
+}
 
 /// Section ids are positional, so a re-sync can leave the same id on other words. Case, spacing
 /// and punctuation may change without asking for the link to be checked.
@@ -49,6 +59,7 @@ pub(super) struct Follower {
     state: FollowState,
     links: Vec<SongLink>,
     marks: Marks,
+    by_hand: ByHand,
     playback: Option<PlaybackState>,
     /// The connected player's session; `None` once it drops.
     source: Option<SessionId>,
@@ -102,6 +113,9 @@ impl Follower {
         let marks = read(MARKS_KEY)
             .and_then(|json| serde_json::from_str(&json).ok())
             .unwrap_or_default();
+        let by_hand = read(HAND_KEY)
+            .and_then(|json| serde_json::from_str(&json).ok())
+            .unwrap_or_default();
         let state = match read(ON_KEY).as_deref() {
             Some("1") => FollowState::Following,
             Some("held") => FollowState::Held,
@@ -114,6 +128,7 @@ impl Follower {
             state,
             links,
             marks,
+            by_hand,
             lead_ms,
             ..Self::default()
         }
@@ -150,6 +165,34 @@ impl Follower {
             (_, None) => true,
             (Some(saved), Some(section)) => *saved != mark(section),
             (None, Some(_)) => false,
+        }
+    }
+}
+
+/// Points the entries whose section is gone (a song re-imported with new ids) at the section
+/// that reads the same. One that reads differently is left as it is, to be reviewed.
+fn find_again(follower: &Follower, link: &mut SongLink, playback: &PlaybackState, song: &Song) {
+    let suggested = suggest_sections(&playback.sections, song);
+    let marks = follower.marks.get(&link.tracks_song_id);
+    for (part, to) in &mut link.sections {
+        let SectionLink::Section { id } = to else {
+            continue;
+        };
+        if song.section(id).is_some() {
+            continue;
+        }
+        let guess = suggested.get(part).and_then(|id| song.section(id));
+        let found = match marks.and_then(|m| m.get(id.as_str())) {
+            Some(read) => {
+                let same = |s: &&Section| words(&mark(s)) == words(read);
+                guess
+                    .filter(same)
+                    .or_else(|| song.sections.iter().find(same))
+            }
+            None => guess,
+        };
+        if let Some(found) = found {
+            *id = found.id.clone();
         }
     }
 }
@@ -196,7 +239,7 @@ impl AppService {
         follower.source = Some(ctx.session.clone());
         if follower.link(&state.song_id).is_none() {
             if let Some(link) = self.automatic_link(&state) {
-                if let Err(e) = self.store_link(&mut follower, link) {
+                if let Err(e) = self.store_link(&mut follower, link, BTreeSet::new()) {
                     log::warn!("follow: could not link automatically: {e}");
                 }
             }
@@ -433,14 +476,57 @@ impl AppService {
 
     pub(super) fn save_song_link(&self, link: SongLink) -> Result<(), String> {
         let mut follower = self.follower();
-        self.store_link(&mut follower, link)?;
+        let by_hand = self.chosen_by_hand(&follower, &link);
+        self.store_link(&mut follower, link, by_hand)?;
         follower.applied = None;
         follower.ahead = None;
         self.apply_playback(&mut follower);
         Ok(())
     }
 
-    fn store_link(&self, follower: &mut Follower, link: SongLink) -> Result<(), String> {
+    /// Which entries of a link being saved are the operator's own: those that differ from what
+    /// was offered, and those that already were.
+    fn chosen_by_hand(&self, follower: &Follower, link: &SongLink) -> BTreeSet<String> {
+        let track = link.tracks_song_id.as_str();
+        let saved = follower.link(track).filter(|l| l.song_id == link.song_id);
+        let playing = follower.playback.as_ref().filter(|p| p.song_id == track);
+        let offered = match (playing, saved) {
+            (Some(playback), Some(_)) => self
+                .effective_link(follower, playback)
+                .map(|l| l.link.sections),
+            (Some(playback), None) => self.song(&link.song_id).map(|song| {
+                suggest_sections(&playback.sections, &song)
+                    .into_iter()
+                    .map(|(part, id)| (part, SectionLink::Section { id }))
+                    .collect()
+            }),
+            (None, saved) => saved.map(|l| l.sections.clone()),
+        }
+        .unwrap_or_default();
+        let before = saved.and_then(|_| follower.by_hand.get(track));
+        link.sections
+            .iter()
+            .filter(|(part, to)| {
+                offered.get(*part) != Some(*to) || before.is_some_and(|b| b.contains(*part))
+            })
+            .map(|(part, _)| part.clone())
+            .collect()
+    }
+
+    fn store_link(
+        &self,
+        follower: &mut Follower,
+        link: SongLink,
+        chosen: BTreeSet<String>,
+    ) -> Result<(), String> {
+        let mut by_hand = follower.by_hand.clone();
+        by_hand.insert(link.tracks_song_id.clone(), chosen);
+        let by_hand_json = serde_json::to_string(&by_hand).map_err(|e| e.to_string())?;
+        self.repos
+            .settings
+            .set(HAND_KEY, &by_hand_json)
+            .map_err(|e| e.to_string())?;
+        let old = follower.marks.get(&link.tracks_song_id);
         let mut marks = follower.marks.clone();
         let song = self.song(&link.song_id);
         marks.insert(
@@ -449,8 +535,10 @@ impl AppService {
                 .values()
                 .filter_map(|l| match l {
                     SectionLink::Section { id } => {
-                        let section = song.as_ref()?.section(id)?;
-                        Some((id.as_str().to_owned(), mark(section)))
+                        // A section that is gone keeps what it read, to be found again by it.
+                        let now = song.as_ref().and_then(|s| s.section(id)).map(mark);
+                        let read = now.or_else(|| old?.get(id.as_str()).cloned())?;
+                        Some((id.as_str().to_owned(), read))
                     }
                     SectionLink::Hold | SectionLink::Clear => None,
                 })
@@ -471,6 +559,7 @@ impl AppService {
             .map_err(|e| e.to_string())?;
         follower.links = links;
         follower.marks = marks;
+        follower.by_hand = by_hand;
         Ok(())
     }
 
@@ -523,13 +612,21 @@ impl AppService {
         })
     }
 
-    /// The saved link with the player's Capo part names laid over it.
+    /// The saved link as it applies now: sections that are gone are found again, and the
+    /// player's Capo part names replace what the operator did not choose.
     fn effective_link(&self, follower: &Follower, playback: &PlaybackState) -> Option<Linked> {
         let mut link = follower.link(&playback.song_id)?.clone();
-        let by_name = self
-            .song(&link.song_id)
-            .map(|song| capo_links(&playback.sections, &song))
-            .unwrap_or_default();
+        let Some(song) = self.song(&link.song_id) else {
+            return Some(Linked {
+                link,
+                by_name: BTreeMap::new(),
+            });
+        };
+        find_again(follower, &mut link, playback, &song);
+        let mut by_name = capo_links(&playback.sections, &song);
+        if let Some(chosen) = follower.by_hand.get(&playback.song_id) {
+            by_name.retain(|part, _| !chosen.contains(part));
+        }
         link.sections.extend(by_name.clone());
         Some(Linked { link, by_name })
     }
@@ -1157,21 +1254,114 @@ mod tests {
         assert_eq!(status(&app).link, None);
     }
 
-    #[test]
-    fn the_players_capo_part_wins_over_the_saved_link() {
-        let app = app(&store());
+    /// The same player, now saying that its first part is Capo's "Coro".
+    fn naming_coro() -> PlaybackState {
         let mut state = playing(Some(0));
         state.sections[0].capo_section = Some("coro".into());
-        app.playback(&source(), state);
-        follow(&app, "s1"); // the saved link says V -> Verso 1
-        assert_eq!(live(&app).as_deref(), Some("coro"));
-        assert_eq!(
-            status(&app).link.unwrap().sections["V"],
-            SectionLink::Section {
-                id: SectionId::new("c")
-            }
+        state
+    }
+
+    fn to(id: &str) -> SectionLink {
+        SectionLink::Section {
+            id: SectionId::new(id),
+        }
+    }
+
+    fn start_following(app: &AppService) {
+        run(
+            app,
+            Command::SetFollow {
+                state: FollowState::Following,
+            },
         );
+    }
+
+    #[test]
+    fn the_players_capo_part_wins_over_an_automatic_link() {
+        let app = app(&store());
+        app.playback(&source(), playing(Some(0))); // linked automatically: V -> Verso 1
+        app.playback(&source(), naming_coro());
+        start_following(&app);
+        assert_eq!(live(&app).as_deref(), Some("coro"));
+        assert_eq!(status(&app).link.unwrap().sections["V"], to("c"));
         assert_eq!(status(&app).problem, None);
+    }
+
+    #[test]
+    fn a_hold_or_clear_chosen_by_hand_sticks_on_a_capo_part() {
+        for choice in [SectionLink::Hold, SectionLink::Clear, to("v1")] {
+            let store = store();
+            let app = app(&store);
+            app.playback(&source(), naming_coro());
+            let mut links = link("s1");
+            links.sections.insert("V".into(), choice.clone());
+            run(
+                &app,
+                Command::SaveSongLink {
+                    link: links.clone(),
+                },
+            );
+            // Saving the screen again as it is does not make the choice any less the operator's.
+            run(&app, Command::SaveSongLink { link: links });
+            assert_eq!(status(&app).link.unwrap().sections["V"], choice);
+            let again = self::app(&store);
+            again.playback(&source(), naming_coro());
+            assert_eq!(status(&again).link.unwrap().sections["V"], choice);
+        }
+    }
+
+    #[test]
+    fn saving_what_was_offered_leaves_it_to_the_capo_names() {
+        let app = app(&store());
+        app.playback(&source(), playing(Some(0)));
+        let offered = status(&app).link.unwrap();
+        run(&app, Command::SaveSongLink { link: offered });
+        app.playback(&source(), naming_coro());
+        assert_eq!(status(&app).link.unwrap().sections["V"], to("c"));
+    }
+
+    /// Capo starts sending parts: every section of the song gets a new id.
+    fn split_by_capo(app: &AppService, store: &Arc<MemoryStore>, verse: &str) {
+        let mut parts = song("s1");
+        parts.sections[0].id = SectionId::new("p:Verso 1");
+        parts.sections[0].lyrics = verse.into();
+        parts.sections[1].id = SectionId::new("p:Coro");
+        SongRepo::save(&**store, &parts).unwrap();
+        app.library_changed(LibraryScope::Songs);
+    }
+
+    #[test]
+    fn a_link_to_ids_that_are_gone_finds_the_same_parts_again() {
+        let store = store();
+        let app = app(&store);
+        app.playback(&source(), playing(Some(0)));
+        // The player's verse shows the chorus: only the words can find that again.
+        let mut links = link("s1");
+        links.sections.insert("C".into(), to("v1"));
+        links.sections.insert("V".into(), to("c"));
+        run(&app, Command::SaveSongLink { link: links });
+        split_by_capo(&app, &store, "Verso,\n---\nverso DOS");
+        start_following(&app);
+        assert_eq!(live(&app).as_deref(), Some("coro"));
+        assert_eq!(status(&app).problem, None);
+        let found = status(&app).link.unwrap().sections;
+        assert_eq!(
+            (&found["V"], &found["C"]),
+            (&to("p:Coro"), &to("p:Verso 1"))
+        );
+    }
+
+    #[test]
+    fn a_part_that_is_gone_and_reads_differently_needs_review() {
+        let store = store();
+        let app = app(&store);
+        app.playback(&source(), playing(Some(0)));
+        run(&app, Command::SaveSongLink { link: link("s1") });
+        split_by_capo(&app, &store, "otra letra");
+        let before = live(&app);
+        start_following(&app);
+        assert_eq!(live(&app), before);
+        assert_eq!(status(&app).problem, Some(FollowProblem::NeedsReview));
     }
 
     #[test]

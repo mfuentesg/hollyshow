@@ -323,7 +323,8 @@ la red y el almacenamiento viven en el shell, no en `crates/app`, porque ahí ya
 - **Directivas.** `ChordProImporter` sigue a Capo (`song-pipeline.ts`): valores `Nombre[, N][, banderas][, label:][, transpose:]`,
   `repeat` y `start_of_extend` resueltos al terminar la canción (admiten referencias hacia adelante), voltas por número de pasada e
   `inline` solo en intro, final e interludio. Lo no resuelto vuelve como aviso (`import_with_warnings`). `capo.importer_version`
-  fuerza una sincronización completa cuando cambia `IMPORTER_VERSION`.
+  fuerza una sincronización completa cuando cambia `IMPORTER_VERSION`. La versión 5 (partes) solo se anota cuando Capo envía
+  `sections`: hasta entonces cada sincronización pide todo y guarda solo lo que habría traído una incremental.
 - **Escritura.** Capo gana: la canción local se sobrescribe en cada cambio recibido. **Nunca se borra nada** local.
   Las escrituras pasan por `AppService::write_library_if`, así que el modo culto las rechaza con `locked` (sin tocar `capo.last_sync`)
   y se llama a `library_changed`.
@@ -361,7 +362,9 @@ Un dispositivo emparejado con `Role::Source` solo puede enviar `ClientMsg::Playb
 el seguidor vive en `crates/app/src/service/follow.rs` y mueve el motor con `GoTo`. Los vínculos se guardan en el ajuste
 `follow.links` (una resincronización de Capo reemplaza la canción, no el vínculo). Las interfaces consultan `getFollow`.
 
-- **Partes de Capo.** `capoSection` (nombre de la parte, sin distinguir mayúsculas) manda sobre el vínculo guardado.
+- **Partes de Capo.** `capoSection` (nombre de la parte, sin distinguir mayúsculas) manda sobre los vínculos que puso HollyShow,
+  no sobre los que el operador cambió a mano (`follow.byHand`). Si la sección de un vínculo ya no existe (la canción llegó con
+  otros ids), se busca la que dice lo mismo; si no la hay, queda por revisar.
 - **Páginas.** `Next`/`Prev` dentro de la parte que suena no pausan el seguimiento.
 - **Adelanto.** Con `nextIndex`, cada mensaje fija un plazo (`lead_in_ms`: compás, tempo y largo de la parte menos el adelanto,
   como mucho media parte) que dispara `follow_tick`, llamado cada 100 ms por el escritorio. El adelanto es `leadMs` del mensaje

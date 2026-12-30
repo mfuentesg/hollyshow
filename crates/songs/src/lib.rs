@@ -13,7 +13,7 @@ pub mod openlyrics;
 pub mod opensong;
 pub mod text;
 
-pub use capo::{song_from_capo, CapoSong};
+pub use capo::{song_from_capo, CapoSection, CapoSong};
 pub use chordpro::{export_chordpro, ChordProImporter};
 pub use chords::{
     is_chord, is_chord_line, merge_chord_line, transpose_chord, transpose_key, transpose_song,
