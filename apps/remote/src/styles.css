@@ -1067,6 +1067,69 @@ textarea.crowd-input {
   }
 }
 
+/* ---- keys: the same look as the computer's buttons. Accent is the one main action; everything
+   else that is pressed is a key with an edge, and sinks when held. ---- */
+.big,
+.ctl,
+.icon-btn,
+.chip,
+.ctl.tall {
+  border: 1px solid var(--hs-key-edge);
+  border-radius: var(--hs-radius-control);
+  background: var(--hs-key);
+  color: var(--hs-text);
+}
+.big:not(:disabled):active,
+.ctl:not(:disabled):active,
+.icon-btn:not(:disabled):active,
+.chip:not(:disabled):active {
+  background: var(--hs-key-press);
+}
+.big.primary {
+  border-color: transparent;
+  background: var(--hs-accent);
+  color: var(--hs-on-accent);
+}
+.cta {
+  border-radius: var(--hs-radius-control);
+}
+.ctl.on {
+  border-color: transparent;
+  background: var(--hs-amber);
+  color: var(--hs-on-amber);
+}
+.ctl.black {
+  border-color: var(--hs-black-edge);
+  background: var(--hs-black);
+  color: var(--hs-on-black);
+}
+.ctl.black.on {
+  border-color: transparent;
+  background: var(--hs-live);
+  color: var(--hs-on-state);
+}
+.chip.on {
+  border-color: var(--hs-accent);
+  background: var(--hs-accent-tint);
+  color: var(--hs-accent-text);
+}
+.icon-btn.quiet {
+  border-color: transparent;
+  background: transparent;
+  color: var(--hs-text-secondary);
+}
+/* One step between the keys of a row, and a wider one between rows. */
+.triple,
+.pager {
+  gap: 10px;
+}
+.triple {
+  padding: 12px 16px;
+}
+.pager {
+  padding-bottom: 16px;
+}
+
 /* ---- movement: what is pressed answers, what arrives fades in; positions never move ---- */
 button {
   transition:
