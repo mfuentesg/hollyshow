@@ -48,6 +48,8 @@ pub(super) struct Follower {
     source: Option<SessionId>,
     /// (song, section index, pass) already acted on: only a change moves the slide.
     applied: Option<(String, u32, u32)>,
+    /// The item and slides of the part the follower last put (or found) on screen.
+    showing: Option<(ItemId, Range<usize>)>,
 }
 
 impl Follower {
@@ -163,6 +165,29 @@ impl AppService {
         if follower.source.as_ref() == Some(session) {
             follower.source = None;
         }
+    }
+
+    /// Next or Prev that stays within the part being played: the operator is only turning its
+    /// pages, so the follower goes on.
+    pub(super) fn stays_in_part(&self, follower: &Follower, cmd: &Command) -> bool {
+        let step: isize = match cmd {
+            Command::Next { .. } => 1,
+            Command::Prev { .. } => -1,
+            _ => return false,
+        };
+        if follower.state != FollowState::Following {
+            return false;
+        }
+        let (Some((item, slides)), Some(live)) = (&follower.showing, self.engine.view().live)
+        else {
+            return false;
+        };
+        let at = live.slide_index as usize;
+        live.item_id.as_ref() == Some(item)
+            && slides.contains(&at)
+            && at
+                .checked_add_signed(step)
+                .is_some_and(|to| slides.contains(&to))
     }
 
     pub(super) fn set_follow(&self, state: FollowState) {
@@ -458,12 +483,29 @@ impl AppService {
         if follower.applied.as_ref() == Some(&key) {
             return;
         }
-        let command = match self.plan(follower, playback) {
-            Ok(Some(Action::GoTo(item_id, slides))) => self.show_section(item_id, slides),
-            Ok(Some(Action::Clear)) => Some(Command::Clear { on: true }),
-            Ok(None) | Err(_) => None,
-        };
+        let plan = self.plan(follower, playback);
         follower.applied = Some(key);
+        self.carry_out(follower, plan);
+    }
+
+    /// Puts on screen what [`Self::plan`] asked for.
+    fn carry_out(&self, follower: &mut Follower, plan: Result<Option<Action>, FollowProblem>) {
+        let command = match plan {
+            Ok(Some(Action::GoTo(item_id, slides))) => {
+                follower.showing = Some((item_id.clone(), slides.clone()));
+                self.show_section(item_id, slides)
+            }
+            Ok(Some(Action::Clear)) => {
+                follower.showing = None;
+                Some(Command::Clear { on: true })
+            }
+            // Holding the slide: it is still the part whose pages may be turned.
+            Ok(None) => None,
+            Err(_) => {
+                follower.showing = None;
+                None
+            }
+        };
         if let Some(command) = command {
             // Straight to the engine: the follower's own moves must not hold it.
             let session = SessionId::new("follow");
@@ -969,5 +1011,47 @@ mod tests {
         app.playback(&source(), state);
         follow(&app, "s1");
         assert_eq!(live(&app).as_deref(), Some("verso"));
+    }
+
+    #[test]
+    fn paging_inside_the_playing_part_keeps_following() {
+        let app = app(&store());
+        app.playback(&source(), playing(Some(0)));
+        follow(&app, "s1");
+        next(&app);
+        assert_eq!(live(&app).as_deref(), Some("verso dos"));
+        assert_eq!(status(&app).state, FollowState::Following);
+        run(
+            &app,
+            Command::Prev {
+                expected_version: None,
+                epoch: None,
+            },
+        );
+        assert_eq!(live(&app).as_deref(), Some("verso"));
+        assert_eq!(status(&app).state, FollowState::Following);
+        next(&app);
+        next(&app); // leaves the part
+        assert_eq!(status(&app).state, FollowState::Held);
+    }
+
+    #[test]
+    fn stepping_back_out_of_the_part_or_hiding_it_still_pauses() {
+        let prev = Command::Prev {
+            expected_version: None,
+            epoch: None,
+        };
+        for cmd in [
+            prev,
+            Command::Blackout { on: true },
+            Command::Clear { on: true },
+            Command::Logo { on: true },
+        ] {
+            let app = app(&store());
+            app.playback(&source(), playing(Some(1)));
+            follow(&app, "s1");
+            run(&app, cmd.clone());
+            assert_eq!(status(&app).state, FollowState::Held, "{cmd:?}");
+        }
     }
 }

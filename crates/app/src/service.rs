@@ -185,6 +185,10 @@ impl AppService {
         let session = &ctx.session;
         // Held across the command, so a move the follower is making cannot land on top of it.
         let mut taken_from = follow::takes_over(&cmd, ctx.role).then(|| self.follower());
+        // Asked before the command moves the screen.
+        let paging = taken_from
+            .as_deref()
+            .is_some_and(|f| self.stays_in_part(f, &cmd));
         let ack = match cmd {
             Command::ShowBible {
                 passage,
@@ -240,7 +244,7 @@ impl AppService {
             other => self.ack_from(self.engine.dispatch(session, id, other.into())),
         };
         if ack.ok && !ack.duplicate {
-            if let Some(follower) = taken_from.as_deref_mut() {
+            if let Some(follower) = taken_from.as_deref_mut().filter(|_| !paging) {
                 self.hold_following(follower);
             }
             drop(taken_from);
