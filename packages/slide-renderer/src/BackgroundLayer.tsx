@@ -1,5 +1,6 @@
 import type { Background, MediaId, TransitionSpec } from "@hollyshow/protocol";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { AnimatedBackground, drawAnimated } from "./AnimatedBackground";
 import { useIsoLayoutEffect } from "./hooks";
 import { LoopVideo } from "./LoopVideo";
 import { defaultMediaResolver, type MediaResolver } from "./media";
@@ -94,6 +95,8 @@ export function BackgroundContent({
       return <div style={{ ...fill, background: flatBackgroundCss(bg) }} />;
     case "transparent":
       return null;
+    case "animated":
+      return <AnimatedBackground bg={bg} live={live} />;
     case "image": {
       const m = resolve(bg.mediaId);
       return <KenBurns src={m.url} blurPx={bg.blurPx} animate={kenBurns && bg.kenBurns} />;
@@ -167,6 +170,14 @@ export async function rasterize(
     case "image":
       drawCover(await loadImage(resolve(bg.mediaId).url));
       return c;
+    case "animated": {
+      const frame = document.createElement("canvas");
+      if (!drawAnimated(frame, bg, w, h)) return null;
+      ctx.drawImage(frame, 0, 0);
+      ctx.fillStyle = `rgba(0,0,0,${bg.dim})`;
+      ctx.fillRect(0, 0, w, h);
+      return c;
+    }
     default:
       return null;
   }

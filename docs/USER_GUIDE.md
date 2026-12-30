@@ -45,7 +45,9 @@ Está ordenada como Culto: lo que se ve en grande, lo próximo a su derecha y, a
 
 **Temas**
 
-Un tema es cómo se ven las diapositivas: su fondo, su letra y sus márgenes. En grande ves el tema abierto, con una letra de canción o un versículo de muestra; abajo están todos los temas, y un clic abre otro. A la derecha se cambia una cosa a la vez: **Fondo** (color, degradado o imagen), **Letra**, **Márgenes** (una línea punteada muestra hasta dónde llega el texto) y **Transición**. Nada cambia en pantalla hasta que pulses «Guardar».
+Un tema es cómo se ven las diapositivas: su fondo, su letra y sus márgenes. En grande ves el tema abierto, con una letra de canción o un versículo de muestra; abajo están todos los temas, y un clic abre otro. A la derecha se cambia una cosa a la vez: **Fondo** (color, degradado, imagen o animado), **Letra**, **Márgenes** (una línea punteada muestra hasta dónde llega el texto) y **Transición**. Nada cambia en pantalla hasta que pulses «Guardar».
+
+Un fondo **animado** se mueve despacio detrás de la letra: Aurora, Luces, Seda, Niebla, Estrellas, Nebulosa, Agua o Cristales, en tres colores que puedes cambiar. «Oscurecer (%)» lo apaga lo necesario para que la letra se lea.
 
 **Ajustes**
 

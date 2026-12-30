@@ -497,7 +497,25 @@
       "gradient": "Gradient",
       "image": "Image",
       "video": "Video",
-      "transparent": "Transparent"
+      "transparent": "Transparent",
+      "animated": "Animated"
+    },
+    "animated": {
+      "motion": "Movement",
+      "base": "Base colour",
+      "glow": "Light colour",
+      "accent": "Accent colour",
+      "dim": "Darken (%)",
+      "styles": {
+        "aurora": "Aurora",
+        "lights": "Lights",
+        "silk": "Silk",
+        "mist": "Mist",
+        "stars": "Stars",
+        "nebula": "Nebula",
+        "water": "Water",
+        "crystals": "Crystals"
+      }
     },
     "gradFrom": "Start color",
     "gradTo": "End color",

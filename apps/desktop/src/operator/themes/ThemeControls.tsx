@@ -1,9 +1,29 @@
-import type { TextAlign, Theme, TransitionKind } from "@hollyshow/protocol";
+import type { TextAlign, AnimatedStyle, Theme, TransitionKind } from "@hollyshow/protocol";
 import { defaultTheme } from "@hollyshow/slide-renderer";
 import { Button, Field, IconImage, Select, SwitchRow, TextInput } from "@hollyshow/ui";
 import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { clamp } from "../../lib/text";
+
+const STYLES: AnimatedStyle[] = [
+  "aurora",
+  "lights",
+  "silk",
+  "mist",
+  "stars",
+  "nebula",
+  "water",
+  "crystals",
+];
+/** What a theme gets when it turns animated: the night colours. */
+const ANIMATED: Theme["background"] = {
+  kind: "animated",
+  style: "aurora",
+  base: "#0B1A2E",
+  glow: "#1F4E8C",
+  accent: "#5B3FA8",
+  dim: 0.35,
+};
 
 const FONTS = [
   "Archivo",
@@ -119,7 +139,8 @@ export function ThemeControls({
     onEdit({ font: { ...font, ...patch } }, key);
   const setTransition = (patch: Partial<Theme["transition"]>, key?: string) =>
     onEdit({ transition: { ...transition, ...patch } }, key);
-  const known = bg.kind === "color" || bg.kind === "gradient" || bg.kind === "image";
+  const known =
+    bg.kind === "color" || bg.kind === "gradient" || bg.kind === "image" || bg.kind === "animated";
 
   return (
     <section className="theme-controls" aria-label={t("themes.controls")}>
@@ -173,6 +194,7 @@ export function ThemeControls({
                       const kind = e.target.value;
                       // The image comes from the bank or the library: pick it before switching.
                       if (kind === "image") return onPickImage();
+                      if (kind === "animated") return onEdit({ background: ANIMATED });
                       onEdit({
                         background:
                           kind === "gradient"
@@ -187,6 +209,7 @@ export function ThemeControls({
                     <option value="color">{t("themes.bg.color")}</option>
                     <option value="gradient">{t("themes.bg.gradient")}</option>
                     <option value="image">{t("themes.bg.image")}</option>
+                    <option value="animated">{t("themes.bg.animated")}</option>
                     {!known && <option value="other">{t(`themes.bg.${bg.kind}`)}</option>}
                   </Select>
                 )}
@@ -216,6 +239,44 @@ export function ThemeControls({
                     max={360}
                     value={bg.angleDeg}
                     onChange={(angleDeg) => onEdit({ background: { ...bg, angleDeg } }, "bg-angle")}
+                  />
+                </>
+              )}
+              {bg.kind === "animated" && (
+                <>
+                  <Field label={t("themes.animated.motion")} className="span-2">
+                    {(fid) => (
+                      <Select
+                        id={fid}
+                        value={bg.style}
+                        onChange={(e) =>
+                          onEdit({
+                            background: { ...bg, style: e.target.value as AnimatedStyle },
+                          })
+                        }
+                      >
+                        {STYLES.map((s) => (
+                          <option key={s} value={s}>
+                            {t(`themes.animated.styles.${s}`)}
+                          </option>
+                        ))}
+                      </Select>
+                    )}
+                  </Field>
+                  {(["base", "glow", "accent"] as const).map((k) => (
+                    <ColorField
+                      key={k}
+                      label={t(`themes.animated.${k}`)}
+                      value={bg[k]}
+                      onChange={(v) => onEdit({ background: { ...bg, [k]: v } }, `bg-${k}`)}
+                    />
+                  ))}
+                  <NumberField
+                    label={t("themes.animated.dim")}
+                    min={0}
+                    max={70}
+                    value={Math.round(bg.dim * 100)}
+                    onChange={(v) => onEdit({ background: { ...bg, dim: v / 100 } }, "bg-dim")}
                   />
                 </>
               )}

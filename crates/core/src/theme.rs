@@ -32,6 +32,29 @@ pub enum Background {
     },
     /// Fully transparent: OBS / lower-third outputs.
     Transparent,
+    /// Slow movement drawn by the renderer in three colours; `dim` (0 to 0.7) darkens it so the
+    /// words stay readable.
+    Animated {
+        style: AnimatedStyle,
+        base: String,
+        glow: String,
+        accent: String,
+        dim: f32,
+    },
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub enum AnimatedStyle {
+    Aurora,
+    Lights,
+    Silk,
+    Mist,
+    Stars,
+    Nebula,
+    Water,
+    Crystals,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
@@ -163,5 +186,24 @@ mod tests {
         let json = serde_json::to_string(&t).unwrap();
         assert_eq!(serde_json::from_str::<Theme>(&json).unwrap(), t);
         assert!(json.contains("\"textColor\""));
+    }
+}
+
+#[cfg(test)]
+mod animated_tests {
+    use super::*;
+
+    #[test]
+    fn an_animated_background_is_saved_with_the_theme() {
+        let json = r##"{"kind":"animated","style":"mist","base":"#0b1a2e","glow":"#1f4e8c","accent":"#5b3fa8","dim":0.5}"##;
+        let bg: Background = serde_json::from_str(json).unwrap();
+        assert!(matches!(
+            bg,
+            Background::Animated {
+                style: AnimatedStyle::Mist,
+                ..
+            }
+        ));
+        assert_eq!(serde_json::to_string(&bg).unwrap(), json);
     }
 }

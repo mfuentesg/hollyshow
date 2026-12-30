@@ -199,6 +199,29 @@ describe("themes", () => {
   });
 });
 
+describe("animated backgrounds", () => {
+  it("are chosen by style, kept legible and saved with the theme", async () => {
+    const user = userEvent.setup();
+    const { backend } = renderApp("/operator/themes");
+    await user.click(await screen.findByRole("button", { name: /^Noche azul/ }));
+    await user.selectOptions(screen.getByLabelText("Tipo de fondo"), "Animado");
+    await user.selectOptions(screen.getByLabelText("Movimiento"), "Niebla");
+    expect(screen.getByLabelText("Oscurecer (%)")).toHaveValue(35);
+    await user.click(screen.getByRole("button", { name: "Guardar" }));
+    await waitFor(async () => {
+      const r = await backend.api.query({ kind: "listThemes" });
+      expect(r.items.map((t) => t.background)).toContainEqual({
+        kind: "animated",
+        style: "mist",
+        base: "#0B1A2E",
+        glow: "#1F4E8C",
+        accent: "#5B3FA8",
+        dim: 0.35,
+      });
+    });
+  });
+});
+
 describe("themes that would be lost", () => {
   it("asks before another theme replaces unsaved edits", async () => {
     const user = userEvent.setup();
