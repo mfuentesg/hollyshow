@@ -17,4 +17,9 @@ sections: Array<PlaybackSection>, sectionIndex: number | null, queuedIndex: numb
 /**
  * Goes up each time a section starts again (a loop).
  */
-pass: number, };
+pass: number, 
+/**
+ * Where in `sections` the player goes next (the same one when it loops). Absent from a
+ * player that cannot tell.
+ */
+nextIndex: number | null, };

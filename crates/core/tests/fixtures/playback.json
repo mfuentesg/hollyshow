@@ -13,19 +13,22 @@
       "name": "Verse 1",
       "type": "verse",
       "startBeat": 0.0,
-      "lengthBeats": 32.0
+      "lengthBeats": 32.0,
+      "capoSection": null
     },
     {
       "sectionId": "S2",
       "name": "Chorus",
       "type": "chorus",
       "startBeat": 32.0,
-      "lengthBeats": 32.0
+      "lengthBeats": 32.0,
+      "capoSection": "Coro"
     }
   ],
   "sectionIndex": 1,
   "queuedIndex": null,
   "beat": 32.0,
   "bpm": 72.0,
-  "pass": 0
+  "pass": 0,
+  "nextIndex": 1
 }

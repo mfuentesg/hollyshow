@@ -3,9 +3,9 @@
 
 use super::AppService;
 use hollyshow_core::{
-    occurrence, suggest_sections, suggest_song, target_slide, Command, FollowProblem, FollowState,
-    FollowStatus, ItemContent, ItemId, PlaybackPhase, PlaybackState, Role, Section, SectionId,
-    SectionLink, SessionId, Song, SongId, SongLink, Target,
+    capo_links, occurrence, suggest_sections, suggest_song, target_slide, Command, FollowProblem,
+    FollowState, FollowStatus, ItemContent, ItemId, PlaybackPhase, PlaybackState, Role, Section,
+    SectionId, SectionLink, SessionId, Song, SongId, SongLink, Target,
 };
 use hollyshow_storage_api::SettingsRepo;
 use std::collections::BTreeMap;
@@ -121,6 +121,12 @@ pub(super) fn takes_over(cmd: &Command, role: Role) -> bool {
         Command::Blackout { on } | Command::Clear { on } | Command::Logo { on } => *on,
         _ => false,
     }
+}
+
+/// The link in force, and which of its sections the player's Capo part names settled.
+struct Linked {
+    link: SongLink,
+    by_name: BTreeMap<String, SectionLink>,
 }
 
 enum Action {
@@ -273,7 +279,8 @@ impl AppService {
         let Some(playback) = follower.playback.as_ref().filter(|p| !p.song_id.is_empty()) else {
             return status;
         };
-        status.link = follower.link(&playback.song_id).cloned();
+        let linked = self.effective_link(&follower, playback);
+        status.link = linked.as_ref().map(|l| l.link.clone());
         if status.link.is_none() {
             status.suggested_song =
                 self.repos
@@ -294,7 +301,7 @@ impl AppService {
         status.problem = self
             .plan(&follower, playback)
             .err()
-            .or_else(|| self.stale_link(&follower, status.link.as_ref()));
+            .or_else(|| self.stale_link(&follower, linked.as_ref()));
         status
     }
 
@@ -309,11 +316,26 @@ impl AppService {
         })
     }
 
+    /// The saved link with the player's Capo part names laid over it.
+    fn effective_link(&self, follower: &Follower, playback: &PlaybackState) -> Option<Linked> {
+        let mut link = follower.link(&playback.song_id)?.clone();
+        let by_name = self
+            .song(&link.song_id)
+            .map(|song| capo_links(&playback.sections, &song))
+            .unwrap_or_default();
+        link.sections.extend(by_name.clone());
+        Some(Linked { link, by_name })
+    }
+
     /// A link naming a section its song no longer has, or one that now reads differently.
-    fn stale_link(&self, follower: &Follower, link: Option<&SongLink>) -> Option<FollowProblem> {
-        let link = link?;
+    fn stale_link(&self, follower: &Follower, linked: Option<&Linked>) -> Option<FollowProblem> {
+        let Linked { link, by_name } = linked?;
         let song = self.song(&link.song_id);
-        let stale = link.sections.values().any(|l| match l {
+        let saved = link
+            .sections
+            .iter()
+            .filter(|(k, _)| !by_name.contains_key(*k));
+        let stale = saved.map(|(_, l)| l).any(|l| match l {
             SectionLink::Section { id } => song
                 .as_ref()
                 .is_none_or(|s| follower.changed_since_linked(&link.tracks_song_id, s, id)),
@@ -331,8 +353,8 @@ impl AppService {
         if playback.song_id.is_empty() {
             return Ok(None);
         }
-        let link = follower
-            .link(&playback.song_id)
+        let Linked { link, by_name } = self
+            .effective_link(follower, playback)
             .ok_or(FollowProblem::Unlinked)?;
         let Some(index) = playback.section_index.map(|i| i as usize) else {
             return Ok(None);
@@ -346,9 +368,11 @@ impl AppService {
             Some(SectionLink::Clear) => return Ok(Some(Action::Clear)),
             Some(SectionLink::Section { id }) => id,
         };
+        // A part found by name is the right one however its words changed.
+        let named = by_name.contains_key(&section.section_id);
         let song = self
             .song(&link.song_id)
-            .filter(|s| !follower.changed_since_linked(&link.tracks_song_id, s, id))
+            .filter(|s| named || !follower.changed_since_linked(&link.tracks_song_id, s, id))
             .ok_or(FollowProblem::NeedsReview)?;
         let (item, arrangement) = self
             .active_playlist()
@@ -548,6 +572,7 @@ mod tests {
             kind: kind.into(),
             start_beat: 0.0,
             length_beats: 16.0,
+            capo_section: None,
         };
         PlaybackState {
             host_id: "h".into(),
@@ -564,6 +589,7 @@ mod tests {
             beat: 0.0,
             bpm: 72.0,
             pass: 0,
+            next_index: None,
         }
     }
 
@@ -894,5 +920,54 @@ mod tests {
         }
         app.playback(&source(), state);
         assert_eq!(status(&app).link, None);
+    }
+
+    #[test]
+    fn the_players_capo_part_wins_over_the_saved_link() {
+        let app = app(&store());
+        let mut state = playing(Some(0));
+        state.sections[0].capo_section = Some("coro".into());
+        app.playback(&source(), state);
+        follow(&app, "s1"); // the saved link says V -> Verso 1
+        assert_eq!(live(&app).as_deref(), Some("coro"));
+        assert_eq!(
+            status(&app).link.unwrap().sections["V"],
+            SectionLink::Section {
+                id: SectionId::new("c")
+            }
+        );
+        assert_eq!(status(&app).problem, None);
+    }
+
+    #[test]
+    fn a_part_found_by_name_needs_no_review_when_its_words_change() {
+        let store = store();
+        let app = app(&store);
+        let mut state = playing(Some(0));
+        state.sections[0].capo_section = Some("Verso 1".into());
+        app.playback(&source(), state);
+        run(&app, Command::SaveSongLink { link: link("s1") });
+        let mut edited = song("s1");
+        edited.sections[0].lyrics = "otra letra".into();
+        SongRepo::save(&*store, &edited).unwrap();
+        app.library_changed(LibraryScope::Songs);
+        run(
+            &app,
+            Command::SetFollow {
+                state: FollowState::Following,
+            },
+        );
+        assert_eq!(live(&app).as_deref(), Some("otra letra"));
+        assert_eq!(status(&app).problem, None);
+    }
+
+    #[test]
+    fn a_capo_name_the_song_lacks_leaves_the_saved_link() {
+        let app = app(&store());
+        let mut state = playing(Some(0));
+        state.sections[0].capo_section = Some("Puente".into());
+        app.playback(&source(), state);
+        follow(&app, "s1");
+        assert_eq!(live(&app).as_deref(), Some("verso"));
     }
 }

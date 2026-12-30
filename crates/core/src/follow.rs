@@ -30,6 +30,9 @@ pub struct PlaybackSection {
     pub kind: String,
     pub start_beat: f64,
     pub length_beats: f64,
+    /// The name of the Capo part it plays, when the player knows it.
+    #[serde(default)]
+    pub capo_section: Option<String>,
 }
 
 /// Everything the player is doing, sent on connect and on every change.
@@ -54,6 +57,10 @@ pub struct PlaybackState {
     pub bpm: f64,
     /// Goes up each time a section starts again (a loop).
     pub pass: u32,
+    /// Where in `sections` the player goes next (the same one when it loops). Absent from a
+    /// player that cannot tell.
+    #[serde(default)]
+    pub next_index: Option<u32>,
 }
 
 /// What one of the player's sections shows.
@@ -147,10 +154,36 @@ fn trailing_number(name: &str) -> Option<usize> {
     name[stem.len()..].parse().ok().filter(|n| *n > 0)
 }
 
-/// Pairs each player section with a song section: by type and number, then by name.
+/// The song section with the Capo part's name, whatever its case.
+fn capo_part<'a>(section: &PlaybackSection, song: &'a Song) -> Option<&'a SectionId> {
+    let name = section.capo_section.as_deref()?.to_lowercase();
+    let part = song
+        .sections
+        .iter()
+        .find(|s| s.label.to_lowercase() == name)?;
+    Some(&part.id)
+}
+
+/// The links the player's Capo part names settle on their own. They outrank a saved link.
+pub fn capo_links(sections: &[PlaybackSection], song: &Song) -> BTreeMap<String, SectionLink> {
+    sections
+        .iter()
+        .filter_map(|s| {
+            let id = capo_part(s, song)?.clone();
+            Some((s.section_id.clone(), SectionLink::Section { id }))
+        })
+        .collect()
+}
+
+/// Pairs each player section with a song section: by Capo part name, else by type and number,
+/// then by name.
 pub fn suggest_sections(sections: &[PlaybackSection], song: &Song) -> BTreeMap<String, SectionId> {
     let mut out = BTreeMap::new();
     for section in sections {
+        if let Some(id) = capo_part(section, song) {
+            out.insert(section.section_id.clone(), id.clone());
+            continue;
+        }
         // `song` is the single block of an import whose sections were never marked.
         if section.kind == "song" {
             continue;
@@ -226,6 +259,7 @@ mod tests {
             kind: kind.into(),
             start_beat: 0.0,
             length_beats: 16.0,
+            capo_section: None,
         }
     }
 
@@ -275,6 +309,37 @@ mod tests {
         );
         let got: Vec<(&str, &str)> = got.iter().map(|(k, v)| (k.as_str(), v.as_str())).collect();
         assert_eq!(got, [("a", "v2"), ("b", "c"), ("c", "x"), ("d", "s")]);
+    }
+
+    #[test]
+    fn a_capo_part_name_is_suggested_first() {
+        let named = |id: &str, kind: &str, capo: &str| PlaybackSection {
+            capo_section: Some(capo.into()),
+            ..player(id, "Verse 1", kind)
+        };
+        let sections = [
+            named("a", "verse", "CORO"),
+            named("b", "song", "Vamp"),
+            named("c", "verse", "Puente"),
+        ];
+        let got = suggest_sections(&sections, &song());
+        let got: Vec<(&str, &str)> = got.iter().map(|(k, v)| (k.as_str(), v.as_str())).collect();
+        assert_eq!(got, [("a", "c"), ("b", "s"), ("c", "v1")]);
+        let links = capo_links(&sections, &song());
+        assert_eq!(links.keys().collect::<Vec<_>>(), ["a", "b"]);
+    }
+
+    #[test]
+    fn a_player_without_the_new_fields_is_still_read() {
+        let mut json: serde_json::Value =
+            serde_json::from_str(include_str!("../tests/fixtures/playback.json")).unwrap();
+        json.as_object_mut().unwrap().remove("nextIndex");
+        for section in json["sections"].as_array_mut().unwrap() {
+            section.as_object_mut().unwrap().remove("capoSection");
+        }
+        let state: PlaybackState = serde_json::from_value(json).unwrap();
+        assert_eq!(state.next_index, None);
+        assert!(state.sections.iter().all(|s| s.capo_section.is_none()));
     }
 
     #[test]

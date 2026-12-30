@@ -15,14 +15,29 @@ const playback: PlaybackState = {
   phase: "playing",
   setlistIndex: null,
   sections: [
-    { sectionId: "V", name: "Verse 1", type: "verse", startBeat: 0, lengthBeats: 16 },
-    { sectionId: "V", name: "Verse 1", type: "verse", startBeat: 16, lengthBeats: 16 },
+    {
+      sectionId: "V",
+      name: "Verse 1",
+      type: "verse",
+      startBeat: 0,
+      lengthBeats: 16,
+      capoSection: null,
+    },
+    {
+      sectionId: "V",
+      name: "Verse 1",
+      type: "verse",
+      startBeat: 16,
+      lengthBeats: 16,
+      capoSection: null,
+    },
   ],
   sectionIndex: 0,
   queuedIndex: null,
   beat: 0,
   bpm: 72,
   pass: 0,
+  nextIndex: null,
 };
 
 async function setup() {

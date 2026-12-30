@@ -4,4 +4,8 @@ export type PlaybackSection = { sectionId: string, name: string,
 /**
  * The player's section type: `verse`, `preChorus`, `instrumental`, `song`...
  */
-type: string, startBeat: number, lengthBeats: number, };
+type: string, startBeat: number, lengthBeats: number, 
+/**
+ * The name of the Capo part it plays, when the player knows it.
+ */
+capoSection: string | null, };
