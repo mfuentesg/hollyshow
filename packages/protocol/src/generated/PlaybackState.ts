@@ -26,4 +26,8 @@ pass: number,
  * Where in `sections` the player goes next (the same one when it loops). Absent from a
  * player that cannot tell.
  */
-nextIndex: number | null, };
+nextIndex: number | null, 
+/**
+ * This song's own lead, when it has one: see [`lead_in_ms`].
+ */
+leadMs: number | null, };

@@ -368,7 +368,8 @@ impl AppService {
     pub(super) fn set_follow_lead(&self, ms: u32) {
         let mut follower = self.follower();
         follower.lead_ms = ms.min(MAX_LEAD_MS);
-        if follower.lead_ms == 0 {
+        let own = follower.playback.as_ref().and_then(|p| p.lead_ms);
+        if follower.lead_ms == 0 && own.is_none() {
             follower.due = None;
         }
         let saved = follower.lead_ms.to_string();
@@ -823,6 +824,7 @@ mod tests {
             bpm: 72.0,
             pass: 0,
             next_index: None,
+            lead_ms: None,
         }
     }
 
@@ -1473,5 +1475,21 @@ mod tests {
         assert_eq!(live(&app).as_deref(), Some("coro"));
         let again = self::app(&store);
         assert_eq!(status(&again).lead_ms, 2000, "kept after a restart");
+    }
+
+    #[test]
+    fn a_songs_lead_is_used_even_when_the_setting_is_off() {
+        let app = app(&store());
+        run(&app, Command::SetFollowLead { ms: 0 });
+        let mut state = looping_or_next(Some(1));
+        state.lead_ms = Some(3000);
+        app.playback_at(&source(), state, 0);
+        follow(&app, "s1");
+        run(&app, Command::SetFollowLead { ms: 0 }); // does not cancel what the song asked for
+        app.follow_tick(12_900);
+        assert_eq!(live(&app).as_deref(), Some("verso"));
+        app.follow_tick(13_000);
+        assert_eq!(live(&app).as_deref(), Some("coro"));
+        assert_eq!(status(&app).lead_ms, 0, "the setting is what it was");
     }
 }

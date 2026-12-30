@@ -63,6 +63,9 @@ pub struct PlaybackState {
     /// player that cannot tell.
     #[serde(default)]
     pub next_index: Option<u32>,
+    /// This song's own lead, when it has one: see [`lead_in_ms`].
+    #[serde(default)]
+    pub lead_ms: Option<u32>,
 }
 
 /// What one of the player's sections shows.
@@ -123,10 +126,12 @@ pub struct FollowStatus {
 pub const DEFAULT_LEAD_MS: u32 = 1500;
 pub const MAX_LEAD_MS: u32 = 3000;
 
-/// How long from this report until the next part's lyrics are due: `lead_ms` before it starts,
+/// How long from this report until the next part's lyrics are due: before it starts by the
+/// song's own lead, else by `lead_ms`, both at most [`MAX_LEAD_MS`] and 0 meaning on the beat,
 /// but never taking more than half of the part playing. `None` when the player does not say what
 /// comes next (never a guess), repeats this part, or gives no time to count with.
 pub fn lead_in_ms(playback: &PlaybackState, lead_ms: u32) -> Option<i64> {
+    let lead_ms = playback.lead_ms.map_or(lead_ms, |own| own.min(MAX_LEAD_MS));
     let bpm = playback.bpm;
     if lead_ms == 0 || playback.phase != PlaybackPhase::Playing || !(bpm > 0.0 && bpm.is_finite()) {
         return None;
@@ -361,11 +366,12 @@ mod tests {
         let mut json: serde_json::Value =
             serde_json::from_str(include_str!("../tests/fixtures/playback.json")).unwrap();
         json.as_object_mut().unwrap().remove("nextIndex");
+        json.as_object_mut().unwrap().remove("leadMs");
         for section in json["sections"].as_array_mut().unwrap() {
             section.as_object_mut().unwrap().remove("capoSection");
         }
         let state: PlaybackState = serde_json::from_value(json).unwrap();
-        assert_eq!(state.next_index, None);
+        assert_eq!((state.next_index, state.lead_ms), (None, None));
         assert!(state.sections.iter().all(|s| s.capo_section.is_none()));
     }
 
@@ -374,6 +380,7 @@ mod tests {
             serde_json::from_str(include_str!("../tests/fixtures/playback.json")).unwrap();
         (state.section_index, state.next_index) = (Some(0), Some(1));
         (state.beat, state.bpm) = (0.0, bpm);
+        state.lead_ms = None;
         state.sections[0].length_beats = length_beats;
         state
     }
@@ -409,6 +416,22 @@ mod tests {
         let mut paused = state.clone();
         paused.phase = PlaybackPhase::Paused;
         assert_eq!(wait(&paused), None);
+    }
+
+    #[test]
+    fn the_songs_own_lead_wins_over_the_setting() {
+        let mut state = about_to_change(60.0, 16.0);
+        state.lead_ms = Some(2500);
+        assert_eq!(lead_in_ms(&state, 1500), Some(13_500));
+        assert_eq!(
+            lead_in_ms(&state, 0),
+            Some(13_500),
+            "even with the setting off"
+        );
+        state.lead_ms = Some(90_000);
+        assert_eq!(lead_in_ms(&state, 1500), Some(13_000), "at most 3 s");
+        state.lead_ms = Some(0);
+        assert_eq!(lead_in_ms(&state, 1500), None, "on the beat");
     }
 
     #[test]

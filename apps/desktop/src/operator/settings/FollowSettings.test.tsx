@@ -38,6 +38,7 @@ const playback: PlaybackState = {
   bpm: 72,
   pass: 0,
   nextIndex: null,
+  leadMs: null,
 };
 
 async function setup() {

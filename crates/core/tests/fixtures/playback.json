@@ -30,5 +30,6 @@
   "beat": 32.0,
   "bpm": 72.0,
   "pass": 0,
-  "nextIndex": 1
+  "nextIndex": 1,
+  "leadMs": 2000
 }
