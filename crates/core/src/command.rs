@@ -88,6 +88,10 @@ pub enum Command {
     SetFollow {
         state: FollowState,
     },
+    /// How long before a part its lyrics show while following; 0 to 3000 ms. Operator only.
+    SetFollowLead {
+        ms: u32,
+    },
     /// Remember which song and sections a player's song shows. Operator only.
     SaveSongLink {
         link: SongLink,

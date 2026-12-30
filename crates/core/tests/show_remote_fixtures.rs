@@ -116,6 +116,7 @@ fn server_messages() {
                 status: Box::new(FollowStatus {
                     state: FollowState::Held,
                     connected: true,
+                    lead_ms: DEFAULT_LEAD_MS,
                     ..FollowStatus::default()
                 }),
             }),

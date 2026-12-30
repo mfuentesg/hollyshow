@@ -13,7 +13,11 @@ songId: string, title: string, artist: string | null, capoSongId: string | null,
 /**
  * The sections in the order they are played.
  */
-sections: Array<PlaybackSection>, sectionIndex: number | null, queuedIndex: number | null, beat: number, bpm: number, 
+sections: Array<PlaybackSection>, sectionIndex: number | null, queuedIndex: number | null, beat: number, 
+/**
+ * 0 when the player sends none.
+ */
+bpm: number, 
 /**
  * Goes up each time a section starts again (a loop).
  */

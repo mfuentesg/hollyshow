@@ -54,6 +54,8 @@ pub struct PlaybackState {
     pub section_index: Option<u32>,
     pub queued_index: Option<u32>,
     pub beat: f64,
+    /// 0 when the player sends none.
+    #[serde(default)]
     pub bpm: f64,
     /// Goes up each time a section starts again (a loop).
     pub pass: u32,
@@ -114,6 +116,31 @@ pub struct FollowStatus {
     pub suggested_song: Option<SongId>,
     pub suggested_sections: BTreeMap<String, SectionId>,
     pub problem: Option<FollowProblem>,
+    /// How long before a part its lyrics show; 0 is on the beat.
+    pub lead_ms: u32,
+}
+
+pub const DEFAULT_LEAD_MS: u32 = 1500;
+pub const MAX_LEAD_MS: u32 = 3000;
+
+/// How long from this report until the next part's lyrics are due: `lead_ms` before it starts,
+/// but never taking more than half of the part playing. `None` when the player does not say what
+/// comes next (never a guess), repeats this part, or gives no time to count with.
+pub fn lead_in_ms(playback: &PlaybackState, lead_ms: u32) -> Option<i64> {
+    let bpm = playback.bpm;
+    if lead_ms == 0 || playback.phase != PlaybackPhase::Playing || !(bpm > 0.0 && bpm.is_finite()) {
+        return None;
+    }
+    let (at, next) = (playback.section_index?, playback.next_index?);
+    playback.sections.get(next as usize)?;
+    let part = playback.sections.get(at as usize)?;
+    let ms = |beats: f64| beats / bpm * 60_000.0;
+    let left = ms(part.start_beat + part.length_beats - playback.beat);
+    if next == at || left.is_nan() || left <= 0.0 {
+        return None;
+    }
+    let lead = f64::from(lead_ms).min(ms(part.length_beats) / 2.0);
+    Some((left - lead).round() as i64)
 }
 
 /// The library song with the same title; several are told apart by artist. Only a suggestion.
@@ -340,6 +367,57 @@ mod tests {
         let state: PlaybackState = serde_json::from_value(json).unwrap();
         assert_eq!(state.next_index, None);
         assert!(state.sections.iter().all(|s| s.capo_section.is_none()));
+    }
+
+    fn about_to_change(bpm: f64, length_beats: f64) -> PlaybackState {
+        let mut state: PlaybackState =
+            serde_json::from_str(include_str!("../tests/fixtures/playback.json")).unwrap();
+        (state.section_index, state.next_index) = (Some(0), Some(1));
+        (state.beat, state.bpm) = (0.0, bpm);
+        state.sections[0].length_beats = length_beats;
+        state
+    }
+
+    #[test]
+    fn the_lead_is_timed_from_the_beat_and_the_tempo() {
+        let wait = |state: &PlaybackState| lead_in_ms(state, 1500);
+        let state = about_to_change(60.0, 16.0);
+        assert_eq!(wait(&state), Some(14_500));
+        assert_eq!(lead_in_ms(&state, 0), None, "off");
+        // A part shorter than twice the lead keeps its first half.
+        assert_eq!(wait(&about_to_change(60.0, 2.0)), Some(1000));
+        // Told late, it is due at once.
+        let mut late = state.clone();
+        late.beat = 15.5;
+        assert_eq!(wait(&late), Some(-1000));
+        late.beat = 16.0;
+        assert_eq!(wait(&late), None, "the part is over");
+        for bpm in [0.0, -1.0, f64::NAN, f64::INFINITY] {
+            assert_eq!(wait(&about_to_change(bpm, 16.0)), None, "{bpm}");
+        }
+        for (at, next) in [
+            (None, Some(1)),
+            (Some(0), None),
+            (Some(0), Some(0)),
+            (Some(0), Some(9)),
+            (Some(9), Some(0)),
+        ] {
+            let mut other = state.clone();
+            (other.section_index, other.next_index) = (at, next);
+            assert_eq!(wait(&other), None, "{at:?} {next:?}");
+        }
+        let mut paused = state.clone();
+        paused.phase = PlaybackPhase::Paused;
+        assert_eq!(wait(&paused), None);
+    }
+
+    #[test]
+    fn a_player_that_sends_no_tempo_is_still_read() {
+        let mut json: serde_json::Value =
+            serde_json::from_str(include_str!("../tests/fixtures/playback.json")).unwrap();
+        json.as_object_mut().unwrap().remove("bpm");
+        let state: PlaybackState = serde_json::from_value(json).unwrap();
+        assert_eq!(state.bpm, 0.0);
     }
 
     #[test]

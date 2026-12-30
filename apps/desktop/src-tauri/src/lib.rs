@@ -16,9 +16,12 @@ mod state;
 mod updater;
 mod windows;
 
+use hollyshow_app::AppService;
 use hollyshow_core::Update;
 use state::{AppState, Paths};
 use std::path::PathBuf;
+use std::sync::Arc;
+use std::time::Duration;
 use tauri::{Emitter, Manager};
 use tokio::sync::broadcast::error::RecvError;
 
@@ -166,6 +169,7 @@ pub fn run() {
             );
             bibles::install_in_background(handle.clone(), state.clone());
             capo::sync_on_start(state.clone());
+            lead_lyrics(state.app.clone());
             bridge_updates(handle.clone(), state.clone());
             start_remote(state.clone());
             windows::restore_windows(&handle);
@@ -207,6 +211,19 @@ pub fn run() {
         }
         updater::on_run_event(handle, &event);
     });
+}
+
+/// Gives the follower its clock, so lyrics can show before their part starts.
+fn lead_lyrics(app: Arc<AppService>) {
+    let spawned = std::thread::Builder::new()
+        .name("follow-tick".into())
+        .spawn(move || loop {
+            std::thread::sleep(Duration::from_millis(100));
+            app.follow_tick(hollyshow_app::now_ms());
+        });
+    if let Err(e) = spawned {
+        log::warn!("follow: lyrics will change on the beat: {e}");
+    }
 }
 
 /// Starts the LAN server when the user wants it (default yes). A failure is logged and never

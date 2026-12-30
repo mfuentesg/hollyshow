@@ -21,6 +21,7 @@ const status = (patch: Partial<FollowStatus>): FollowStatus => ({
   suggestedSong: null,
   suggestedSections: {},
   problem: null,
+  leadMs: 1500,
   ...patch,
 });
 

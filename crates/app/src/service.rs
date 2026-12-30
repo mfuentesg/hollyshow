@@ -224,6 +224,10 @@ impl AppService {
                 self.set_follow(state);
                 Ack::ok(self.engine.view().version, false)
             }
+            Command::SetFollowLead { ms } => {
+                self.set_follow_lead(ms);
+                Ack::ok(self.engine.view().version, false)
+            }
             Command::SaveSongLink { link } => match self.save_song_link(link) {
                 Ok(()) => Ack::ok(self.engine.view().version, false),
                 Err(e) => self.ack_err(&CoreError::Invalid(e), false),

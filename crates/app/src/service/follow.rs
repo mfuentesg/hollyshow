@@ -2,10 +2,13 @@
 //! cannot resolve keeps the slide that is on screen.
 
 use super::AppService;
+use crate::guard::contain;
+use crate::usage::now_ms;
 use hollyshow_core::{
-    capo_links, occurrence, suggest_sections, suggest_song, target_slide, Command, FollowProblem,
-    FollowState, FollowStatus, ItemContent, ItemId, PlaybackPhase, PlaybackState, Role, Section,
-    SectionId, SectionLink, SessionId, Song, SongId, SongLink, Target,
+    capo_links, lead_in_ms, occurrence, suggest_sections, suggest_song, target_slide, Command,
+    FollowProblem, FollowState, FollowStatus, ItemContent, ItemId, PlaybackPhase, PlaybackState,
+    Role, Section, SectionId, SectionLink, SessionId, Song, SongId, SongLink, Target,
+    DEFAULT_LEAD_MS, MAX_LEAD_MS,
 };
 use hollyshow_storage_api::SettingsRepo;
 use std::collections::BTreeMap;
@@ -14,6 +17,9 @@ use std::ops::Range;
 const LINKS_KEY: &str = "follow.links";
 const ON_KEY: &str = "follow.on";
 const MARKS_KEY: &str = "follow.marks";
+const LEAD_KEY: &str = "follow.leadMs";
+/// Told that a part starts this much later than the lead expected, the player went back in it.
+const REWOUND_MS: i64 = 1000;
 
 /// What each linked section read when it was linked: `tracks song → section id → mark`.
 type Marks = BTreeMap<String, BTreeMap<String, String>>;
@@ -50,6 +56,29 @@ pub(super) struct Follower {
     applied: Option<(String, u32, u32)>,
     /// The item and slides of the part the follower last put (or found) on screen.
     showing: Option<(ItemId, Range<usize>)>,
+    /// How long before a part its slide goes up; 0 is never.
+    lead_ms: u32,
+    /// The next part, waiting for its moment.
+    due: Option<Due>,
+    /// The next part, already up.
+    ahead: Option<Ahead>,
+}
+
+#[derive(Clone, Copy)]
+struct Due {
+    at_ms: i64,
+    index: u32,
+}
+
+/// What leading a part changed, in case the player goes somewhere else after all.
+struct Ahead {
+    song_id: String,
+    index: u32,
+    from: Option<u32>,
+    pass: u32,
+    /// What puts the screen back as it was.
+    back: Option<Command>,
+    showing: Option<(ItemId, Range<usize>)>,
 }
 
 impl Follower {
@@ -78,10 +107,14 @@ impl Follower {
             Some("held") => FollowState::Held,
             _ => FollowState::Off,
         };
+        let lead_ms = read(LEAD_KEY)
+            .and_then(|ms| ms.parse().ok())
+            .map_or(DEFAULT_LEAD_MS, |ms: u32| ms.min(MAX_LEAD_MS));
         Self {
             state,
             links,
             marks,
+            lead_ms,
             ..Self::default()
         }
     }
@@ -92,8 +125,15 @@ impl Follower {
             .find(|l| l.tracks_song_id == tracks_song_id)
     }
 
+    /// Forgets the part that was about to show, or that already did.
+    fn drop_lead(&mut self) {
+        self.due = None;
+        self.ahead = None;
+    }
+
     /// The operator put something else on screen: stop following until told to resume.
     fn hold(&mut self) -> bool {
+        self.drop_lead();
         let following = self.state == FollowState::Following;
         if following {
             self.state = FollowState::Held;
@@ -140,6 +180,11 @@ enum Action {
 impl AppService {
     /// The player's full state, on connect and on every change.
     pub fn playback(&self, ctx: &super::ClientCtx, state: PlaybackState) {
+        self.playback_at(ctx, state, now_ms());
+    }
+
+    /// [`Self::playback`] as of `now_ms`, the clock [`Self::follow_tick`] is read against.
+    pub fn playback_at(&self, ctx: &super::ClientCtx, state: PlaybackState, now_ms: i64) {
         if ctx.role != Role::Source {
             return;
         }
@@ -156,14 +201,132 @@ impl AppService {
                 }
             }
         }
+        let wait = lead_in_ms(&state, follower.lead_ms);
+        let next = state.next_index;
         follower.playback = Some(state);
+        self.settle_lead(&mut follower, wait);
         self.apply_playback(&mut follower);
+        follower.due = match (wait, next) {
+            (Some(wait), Some(index)) if follower.ahead.is_none() => Some(Due {
+                at_ms: now_ms.saturating_add(wait),
+                index,
+            }),
+            _ => None,
+        };
+    }
+
+    /// Shows the next part once its moment comes. The desktop calls it several times a second.
+    pub fn follow_tick(&self, now_ms: i64) {
+        contain("follow", || self.lead(now_ms));
+    }
+
+    fn lead(&self, now_ms: i64) {
+        let mut follower = self.follower();
+        let Some(due) = follower.due.filter(|d| now_ms >= d.at_ms) else {
+            return;
+        };
+        follower.due = None;
+        if follower.state != FollowState::Following || follower.source.is_none() {
+            return;
+        }
+        let Some(playback) = follower
+            .playback
+            .as_ref()
+            .filter(|p| p.phase == PlaybackPhase::Playing)
+        else {
+            return;
+        };
+        let mut upcoming = playback.clone();
+        upcoming.section_index = Some(due.index);
+        let ahead = Ahead {
+            song_id: playback.song_id.clone(),
+            index: due.index,
+            from: playback.section_index,
+            pass: playback.pass,
+            back: self.on_screen(),
+            showing: follower.showing.clone(),
+        };
+        // A part with nothing to show is no reason to touch the screen.
+        let plan = self.plan(&follower, &upcoming);
+        if matches!(plan, Ok(Some(_))) && self.carry_out(&mut follower, plan) {
+            follower.ahead = Some(ahead);
+        }
+    }
+
+    /// The command that would bring back what is on screen now.
+    fn on_screen(&self) -> Option<Command> {
+        let view = self.engine.view();
+        if view.clear {
+            return Some(Command::Clear { on: true });
+        }
+        let live = view.live?;
+        Some(Command::GoTo {
+            item_id: live.item_id?,
+            slide_index: live.slide_index,
+            target: Target::Live,
+        })
+    }
+
+    /// With a part already up, decides from the player's news whether it stays.
+    fn settle_lead(&self, follower: &mut Follower, wait: Option<i64>) {
+        let (Some(ahead), Some(now)) = (&follower.ahead, &follower.playback) else {
+            return;
+        };
+        // Another song, or the part started: nothing left to watch.
+        if now.song_id != ahead.song_id || now.section_index == Some(ahead.index) {
+            follower.ahead = None;
+            return;
+        }
+        let same_plans = now.next_index == Some(ahead.index)
+            && now.section_index == ahead.from
+            && now.pass == ahead.pass
+            && wait.is_none_or(|ms| ms <= REWOUND_MS);
+        if now.phase != PlaybackPhase::Playing || same_plans {
+            return;
+        }
+        let playback = now.clone();
+        if let Some(ahead) = follower.ahead.take() {
+            self.go_back(follower, &playback, ahead);
+        }
+    }
+
+    /// Shows the part being played again, on the page it was on if the screen was in it.
+    fn go_back(&self, follower: &mut Follower, playback: &PlaybackState, ahead: Ahead) {
+        let plan = self.plan(follower, playback);
+        let keep_page = match (&plan, &ahead.back) {
+            (
+                Ok(Some(Action::GoTo(item, slides))),
+                Some(Command::GoTo {
+                    item_id,
+                    slide_index,
+                    ..
+                }),
+            ) => item == item_id && slides.contains(&(*slide_index as usize)),
+            // A part that holds keeps what was there before the lead.
+            (Ok(None) | Err(_), _) => true,
+            _ => false,
+        };
+        follower.showing = ahead.showing;
+        if keep_page {
+            if let Ok(Some(Action::GoTo(item, slides))) = plan {
+                follower.showing = Some((item, slides));
+            }
+            if let Some(back) = ahead.back {
+                self.send(back);
+            }
+        } else {
+            self.carry_out(follower, plan);
+        }
+        follower.applied = playback
+            .section_index
+            .map(|i| (playback.song_id.clone(), i, playback.pass));
     }
 
     pub fn playback_disconnected(&self, session: &SessionId) {
         let mut follower = self.follower();
         if follower.source.as_ref() == Some(session) {
             follower.source = None;
+            follower.drop_lead();
         }
     }
 
@@ -195,7 +358,23 @@ impl AppService {
         follower.state = state;
         self.save_follow_state(state);
         follower.applied = None;
+        follower.ahead = None;
+        if state != FollowState::Following {
+            follower.due = None;
+        }
         self.apply_playback(&mut follower);
+    }
+
+    pub(super) fn set_follow_lead(&self, ms: u32) {
+        let mut follower = self.follower();
+        follower.lead_ms = ms.min(MAX_LEAD_MS);
+        if follower.lead_ms == 0 {
+            follower.due = None;
+        }
+        let saved = follower.lead_ms.to_string();
+        if let Err(e) = self.repos.settings.set(LEAD_KEY, &saved) {
+            log::warn!("follow settings: {e}");
+        }
     }
 
     /// The operator took over: remembered, so a restart does not move their screen.
@@ -255,6 +434,7 @@ impl AppService {
         let mut follower = self.follower();
         self.store_link(&mut follower, link)?;
         follower.applied = None;
+        follower.ahead = None;
         self.apply_playback(&mut follower);
         Ok(())
     }
@@ -298,6 +478,7 @@ impl AppService {
         let mut status = FollowStatus {
             state: follower.state,
             connected: follower.source.is_some(),
+            lead_ms: follower.lead_ms,
             playback: follower.playback.clone(),
             ..FollowStatus::default()
         };
@@ -488,8 +669,12 @@ impl AppService {
         self.carry_out(follower, plan);
     }
 
-    /// Puts on screen what [`Self::plan`] asked for.
-    fn carry_out(&self, follower: &mut Follower, plan: Result<Option<Action>, FollowProblem>) {
+    /// Puts on screen what [`Self::plan`] asked for; true when the screen was told to change.
+    fn carry_out(
+        &self,
+        follower: &mut Follower,
+        plan: Result<Option<Action>, FollowProblem>,
+    ) -> bool {
         let command = match plan {
             Ok(Some(Action::GoTo(item_id, slides))) => {
                 follower.showing = Some((item_id.clone(), slides.clone()));
@@ -506,15 +691,21 @@ impl AppService {
                 None
             }
         };
-        if let Some(command) = command {
-            // Straight to the engine: the follower's own moves must not hold it.
-            let session = SessionId::new("follow");
-            match self.engine.dispatch(&session, None, command.into()).result {
-                Ok(_) => {
-                    self.note_usage();
-                    self.persist();
-                }
-                Err(e) => log::warn!("follow: {e}"),
+        command.is_some_and(|c| self.send(c))
+    }
+
+    /// Straight to the engine: the follower's own moves must not hold it.
+    fn send(&self, command: Command) -> bool {
+        let session = SessionId::new("follow");
+        match self.engine.dispatch(&session, None, command.into()).result {
+            Ok(_) => {
+                self.note_usage();
+                self.persist();
+                true
+            }
+            Err(e) => {
+                log::warn!("follow: {e}");
+                false
             }
         }
     }
@@ -1053,5 +1244,234 @@ mod tests {
             run(&app, cmd.clone());
             assert_eq!(status(&app).state, FollowState::Held, "{cmd:?}");
         }
+    }
+
+    // ---- lead time ------------------------------------------------------------------------
+
+    /// 16 beats at 60 bpm: the second part starts at 16 s, so with 1.5 s of lead it is due at
+    /// 14.5 s.
+    fn looping_or_next(next: Option<u32>) -> PlaybackState {
+        let mut s = playing(Some(0));
+        s.bpm = 60.0;
+        s.next_index = next;
+        s
+    }
+
+    /// Following the first part, with the second one due at 14.5 s. The service has the song a
+    /// second time, so there is another item to pick.
+    fn leading() -> AppService {
+        let store = store();
+        let id = PlaylistId::new("p1");
+        let mut playlist = PlaylistRepo::get(&*store, &id).unwrap().unwrap();
+        let mut again = playlist.items[0].clone();
+        again.id = ItemId::new("i2");
+        playlist.items.push(again);
+        PlaylistRepo::save(&*store, &playlist).unwrap();
+        let app = app(&store);
+        app.playback_at(&source(), looping_or_next(Some(1)), 0);
+        follow(&app, "s1");
+        app
+    }
+
+    fn cleared(app: &AppService) -> bool {
+        app.engine().view().clear
+    }
+
+    fn set_state(app: &AppService, state: FollowState) {
+        run(app, Command::SetFollow { state });
+    }
+
+    #[test]
+    fn the_next_part_shows_before_it_starts() {
+        let app = leading();
+        app.follow_tick(14_400);
+        assert_eq!(live(&app).as_deref(), Some("verso"));
+        app.follow_tick(14_500);
+        assert_eq!(live(&app).as_deref(), Some("coro"));
+        assert_eq!(status(&app).state, FollowState::Following);
+    }
+
+    #[test]
+    fn nothing_is_guessed() {
+        // No word of what comes next, a loop, past the last part, and tempos that time nothing.
+        let mut states = vec![
+            looping_or_next(None),
+            looping_or_next(Some(0)),
+            looping_or_next(Some(2)),
+        ];
+        for bpm in [0.0, -60.0] {
+            let mut s = looping_or_next(Some(1));
+            s.bpm = bpm;
+            states.push(s);
+        }
+        for state in states {
+            let app = app(&store());
+            app.playback_at(&source(), state.clone(), 0);
+            follow(&app, "s1");
+            app.follow_tick(60_000);
+            assert_eq!(live(&app).as_deref(), Some("verso"), "{state:?}");
+        }
+    }
+
+    #[test]
+    fn a_pending_change_is_dropped_when_the_operator_or_the_player_stops() {
+        let held = |app: &AppService| set_state(app, FollowState::Held);
+        let off = |app: &AppService| set_state(app, FollowState::Off);
+        let black = |app: &AppService| run(app, Command::Blackout { on: true });
+        let picked = |app: &AppService| {
+            run(
+                app,
+                Command::ShowItem {
+                    item_id: ItemId::new("i2"),
+                    target: Target::Live,
+                },
+            )
+        };
+        let paused = |app: &AppService| {
+            let mut state = looping_or_next(Some(1));
+            state.phase = PlaybackPhase::Paused;
+            app.playback_at(&source(), state, 5_000);
+        };
+        let gone = |app: &AppService| app.playback_disconnected(&source().session);
+        type Stop<'a> = (&'a str, &'a dyn Fn(&AppService));
+        let stops: [Stop; 6] = [
+            ("held", &held),
+            ("black", &black),
+            ("picked", &picked),
+            ("off", &off),
+            ("paused", &paused),
+            ("gone", &gone),
+        ];
+        for (name, stop) in stops {
+            let app = leading();
+            stop(&app);
+            let before = live(&app);
+            app.follow_tick(60_000);
+            assert_eq!(live(&app), before, "{name}");
+        }
+        // Resuming does not bring back what was pending when the operator took over.
+        let app = leading();
+        black(&app);
+        run(&app, Command::Blackout { on: false });
+        set_state(&app, FollowState::Following);
+        app.follow_tick(60_000);
+        assert_eq!(live(&app).as_deref(), Some("verso"));
+    }
+
+    #[test]
+    fn the_part_that_was_led_is_kept_when_it_starts() {
+        let app = leading();
+        app.follow_tick(14_500);
+        // A late message of the old part, same plans: nothing goes back.
+        let mut late = looping_or_next(Some(1));
+        late.beat = 15.0;
+        app.playback_at(&source(), late, 15_000);
+        app.follow_tick(15_100);
+        assert_eq!(live(&app).as_deref(), Some("coro"));
+        let mut started = playing(Some(1));
+        started.bpm = 60.0;
+        started.beat = 16.0;
+        app.playback_at(&source(), started, 16_000);
+        assert_eq!(live(&app).as_deref(), Some("coro"));
+        assert_eq!(status(&app).state, FollowState::Following);
+    }
+
+    #[test]
+    fn a_change_of_plans_after_leading_goes_back() {
+        let app = leading();
+        app.follow_tick(15_000);
+        app.playback_at(&source(), looping_or_next(Some(0)), 15_100);
+        assert_eq!(live(&app).as_deref(), Some("verso"));
+    }
+
+    #[test]
+    fn going_back_returns_to_the_page_that_was_up() {
+        let app = leading();
+        next(&app); // the second page of the verse
+        app.follow_tick(15_000);
+        assert_eq!(live(&app).as_deref(), Some("coro"));
+        let mut looped = looping_or_next(Some(0));
+        looped.beat = 15.1;
+        app.playback_at(&source(), looped, 15_100);
+        assert_eq!(live(&app).as_deref(), Some("verso dos"));
+        next(&app); // past the last page of the playing part
+        assert_eq!(status(&app).state, FollowState::Held);
+    }
+
+    #[test]
+    fn going_back_to_a_part_that_holds_restores_what_it_held() {
+        let app = leading();
+        let mut links = link("s1");
+        links.sections.insert("V".into(), SectionLink::Hold);
+        run(&app, Command::SaveSongLink { link: links });
+        let before = live(&app);
+        app.follow_tick(15_000);
+        assert_eq!(live(&app).as_deref(), Some("coro"));
+        app.playback_at(&source(), looping_or_next(None), 15_100);
+        assert_eq!(live(&app), before);
+    }
+
+    #[test]
+    fn a_part_that_clears_the_screen_is_led_and_taken_back() {
+        let app = leading();
+        let mut links = link("s1");
+        links.sections.insert("C".into(), SectionLink::Clear);
+        run(&app, Command::SaveSongLink { link: links });
+        app.follow_tick(15_000);
+        assert!(cleared(&app));
+        app.playback_at(&source(), looping_or_next(Some(0)), 15_100);
+        assert!(!cleared(&app));
+        assert_eq!(live(&app).as_deref(), Some("verso"));
+    }
+
+    #[test]
+    fn rewinding_inside_the_part_takes_the_lead_back_and_times_it_again() {
+        let app = leading();
+        app.follow_tick(15_000);
+        app.playback_at(&source(), looping_or_next(Some(1)), 15_100); // back to beat 0
+        assert_eq!(live(&app).as_deref(), Some("verso"));
+        app.follow_tick(29_500);
+        assert_eq!(live(&app).as_deref(), Some("verso"));
+        app.follow_tick(29_600);
+        assert_eq!(live(&app).as_deref(), Some("coro"));
+    }
+
+    #[test]
+    fn a_next_part_with_nothing_linked_leaves_the_screen_and_the_paging() {
+        let app = leading();
+        let mut links = link("s1");
+        links.sections.remove("C");
+        run(&app, Command::SaveSongLink { link: links });
+        app.follow_tick(15_000);
+        assert_eq!(live(&app).as_deref(), Some("verso"));
+        next(&app);
+        assert_eq!(status(&app).state, FollowState::Following);
+    }
+
+    #[test]
+    fn the_lead_time_is_a_setting() {
+        let store = store();
+        let app = app(&store);
+        app.playback_at(&source(), looping_or_next(Some(1)), 0);
+        follow(&app, "s1");
+        assert_eq!(status(&app).lead_ms, 1500);
+        run(&app, Command::SetFollowLead { ms: 90_000 });
+        assert_eq!(status(&app).lead_ms, 3000);
+        run(&app, Command::SetFollowLead { ms: 0 });
+        app.follow_tick(60_000);
+        assert_eq!(
+            live(&app).as_deref(),
+            Some("verso"),
+            "off drops the pending one"
+        );
+        app.playback_at(&source(), looping_or_next(Some(1)), 0);
+        app.follow_tick(60_000);
+        assert_eq!(live(&app).as_deref(), Some("verso"), "off");
+        run(&app, Command::SetFollowLead { ms: 2000 });
+        app.playback_at(&source(), looping_or_next(Some(1)), 0);
+        app.follow_tick(14_000);
+        assert_eq!(live(&app).as_deref(), Some("coro"));
+        let again = self::app(&store);
+        assert_eq!(status(&again).lead_ms, 2000, "kept after a restart");
     }
 }

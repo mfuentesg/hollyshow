@@ -433,6 +433,8 @@ mod tests {
         assert!(!Role::Source.can_dispatch(&Command::SetFollow {
             state: crate::follow::FollowState::Following
         }));
+        assert!(!Role::Source.can_dispatch(&Command::SetFollowLead { ms: 0 }));
+        assert!(!Role::Pastor.can_dispatch(&Command::SetFollowLead { ms: 0 }));
         assert!(!Role::Source.can_query(&QueryRequest::GetFollow { song_id: None }));
         assert!(!Role::Source.sees_preview());
         assert!(!Role::Source.sees_operations());

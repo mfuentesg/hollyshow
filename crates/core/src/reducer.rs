@@ -178,6 +178,7 @@ pub fn apply(
         Command::SetActivePlaylist { .. }
         | Command::RefreshShow
         | Command::SetFollow { .. }
+        | Command::SetFollowLead { .. }
         | Command::SaveSongLink { .. }
         | Command::Unknown => {
             return Err(CoreError::Unsupported(

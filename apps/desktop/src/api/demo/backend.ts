@@ -310,6 +310,7 @@ export function createDemoBackend(seed: DemoSeed = {}): DemoBackend {
     suggestedSong: null,
     suggestedSections: {},
     problem: null,
+    leadMs: 1500,
   };
 
   async function dispatch(cmd: Command): Promise<Ack> {

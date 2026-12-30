@@ -6,4 +6,8 @@ import type { SectionId } from "./SectionId";
 import type { SongId } from "./SongId";
 import type { SongLink } from "./SongLink";
 
-export type FollowStatus = { state: FollowState, connected: boolean, playback: PlaybackState | null, link: SongLink | null, suggestedSong: SongId | null, suggestedSections: { [key in string]: SectionId }, problem: FollowProblem | null, };
+export type FollowStatus = { state: FollowState, connected: boolean, playback: PlaybackState | null, link: SongLink | null, suggestedSong: SongId | null, suggestedSections: { [key in string]: SectionId }, problem: FollowProblem | null, 
+/**
+ * How long before a part its lyrics show; 0 is on the beat.
+ */
+leadMs: number, };

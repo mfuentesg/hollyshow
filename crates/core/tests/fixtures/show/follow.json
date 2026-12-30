@@ -10,7 +10,8 @@
       "link": null,
       "suggestedSong": null,
       "suggestedSections": {},
-      "problem": null
+      "problem": null,
+      "leadMs": 1500
     }
   },
   "error": null
