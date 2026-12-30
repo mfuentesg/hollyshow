@@ -15,3 +15,6 @@ serde.workspace = true
 thiserror.workspace = true
 # Read-only XML tree. DTDs are rejected by default, so entity-expansion bombs cannot occur.
 roxmltree = "0.20"
+
+[dev-dependencies]
+serde_json = { workspace = true }

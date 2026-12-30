@@ -1,9 +1,11 @@
 //! Maps a song exported by Capo (`GET /api/v1/songs`) to a HollyShow [`Song`]. Pure: no network.
-//! Capo's `lyrics` column is ChordPro text, so the body goes through [`ChordProImporter`] and
-//! Capo's own metadata (title, artist, key, bpm, tags) is applied on top.
+//! Capo sends a song already split into parts (`sections`, `order`), which are taken as they are:
+//! Capo is the only reader of its own format. A song without them has its `lyrics` column, which is
+//! ChordPro text, read by [`ChordProImporter`]. Capo's metadata (title, artist, key, bpm, tags) is
+//! applied to either.
 
 use crate::{ChordProImporter, ImportError};
-use hollyshow_core::{Song, SongId};
+use hollyshow_core::{Arrangement, ArrangementId, Section, SectionId, SectionKind, Song, SongId};
 use serde::Deserialize;
 
 pub const CAPO_TAG: &str = "capo";
@@ -22,6 +24,23 @@ pub struct CapoSong {
     #[serde(default)]
     pub tags: Vec<String>,
     pub updated_at: String,
+    /// The song's parts, each once. Empty from a Capo that does not split songs yet.
+    #[serde(default)]
+    pub sections: Vec<CapoSection>,
+    /// Part names in the order they are sung, repeats already unrolled.
+    #[serde(default)]
+    pub order: Vec<String>,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+pub struct CapoSection {
+    /// Unique within the song (`Coro`, `Coro 2`): what other apps remember a part by.
+    pub name: String,
+    #[serde(default)]
+    pub kind: String,
+    /// The words only; empty for an instrumental part.
+    #[serde(default)]
+    pub lyrics: String,
 }
 
 fn published() -> String {
@@ -106,15 +125,80 @@ pub fn capo_song_id(capo_id: &str) -> SongId {
     SongId::new(format!("capo:{capo_id}"))
 }
 
-/// Returns the song and what the importer could not honour.
-pub fn song_from_capo(
-    c: &CapoSong,
-    updated_at_ms: i64,
-) -> Result<(Song, Vec<String>), ImportError> {
-    let title = c.title.trim();
-    if title.is_empty() {
-        return Err(ImportError::Malformed("la cancion no tiene titulo".into()));
+/// A song with only the content filled in: the caller adds Capo's metadata.
+fn from_parts(c: &CapoSong) -> Song {
+    let mut sections: Vec<Section> = Vec::new();
+    for part in &c.sections {
+        // Names are unique by contract; a second one could never be told apart.
+        if sections.iter().any(|s| s.label == part.name) {
+            continue;
+        }
+        let lyrics = part.lyrics.trim();
+        sections.push(Section {
+            id: part_id(&part.name),
+            kind: part_kind(&part.kind),
+            label: part.name.clone(),
+            // A slide of its own, so the previous part's words do not stay up.
+            lyrics: if lyrics.is_empty() {
+                "Instrumental".into()
+            } else {
+                lyrics.into()
+            },
+            translation: None,
+        });
     }
+    let sequence: Vec<SectionId> = c
+        .order
+        .iter()
+        .filter(|name| sections.iter().any(|s| s.label == **name))
+        .map(|name| part_id(name))
+        .collect();
+    let arrangements = if sequence.is_empty() {
+        Vec::new()
+    } else {
+        vec![Arrangement {
+            id: ArrangementId::new("capo"),
+            name: "Capo".into(),
+            sequence,
+        }]
+    };
+    Song {
+        id: capo_song_id(&c.id),
+        title: String::new(),
+        alt_title: None,
+        author: None,
+        copyright: None,
+        ccli: None,
+        key: None,
+        bpm: None,
+        tags: Vec::new(),
+        theme_id: None,
+        sections,
+        arrangements,
+        created_at: 0,
+        updated_at: 0,
+    }
+}
+
+fn part_id(name: &str) -> SectionId {
+    SectionId::new(format!("p:{name}"))
+}
+
+fn part_kind(kind: &str) -> SectionKind {
+    match kind {
+        "intro" => SectionKind::Intro,
+        "verse" => SectionKind::Verse,
+        "preChorus" => SectionKind::PreChorus,
+        "chorus" => SectionKind::Chorus,
+        "bridge" => SectionKind::Bridge,
+        "interlude" => SectionKind::Interlude,
+        "tag" => SectionKind::Tag,
+        "outro" => SectionKind::Outro,
+        _ => SectionKind::Other,
+    }
+}
+
+fn from_chordpro(c: &CapoSong, updated_at_ms: i64) -> Result<(Song, Vec<String>), ImportError> {
     let body = c
         .lyrics
         .as_deref()
@@ -143,6 +227,23 @@ pub fn song_from_capo(
     if song.sections.is_empty() {
         return Err(ImportError::Malformed("la cancion no tiene letra".into()));
     }
+    Ok((song, warnings))
+}
+
+/// Returns the song and what the importer could not honour.
+pub fn song_from_capo(
+    c: &CapoSong,
+    updated_at_ms: i64,
+) -> Result<(Song, Vec<String>), ImportError> {
+    let title = c.title.trim();
+    if title.is_empty() {
+        return Err(ImportError::Malformed("la cancion no tiene titulo".into()));
+    }
+    let (mut song, warnings) = if c.sections.is_empty() {
+        from_chordpro(c, updated_at_ms)?
+    } else {
+        (from_parts(c), Vec::new())
+    };
 
     song.id = capo_song_id(&c.id);
     song.title = title.to_string();
@@ -179,6 +280,7 @@ pub fn song_from_capo(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use hollyshow_core::SectionKind;
 
     fn song(c: &CapoSong, updated_at_ms: i64) -> Result<Song, ImportError> {
         song_from_capo(c, updated_at_ms).map(|(song, _)| song)
@@ -195,7 +297,98 @@ mod tests {
             status: "published".into(),
             tags: vec!["worship".into()],
             updated_at: "2026-01-02T03:04:05Z".into(),
+            sections: vec![],
+            order: vec![],
         }
+    }
+
+    fn part(name: &str, kind: &str, lyrics: &str) -> CapoSection {
+        CapoSection {
+            name: name.into(),
+            kind: kind.into(),
+            lyrics: lyrics.into(),
+        }
+    }
+
+    #[test]
+    fn capo_parts_are_used_as_sent() {
+        let mut c = capo("p", "Partes", Some("[G]nada que ver"));
+        c.sections = vec![
+            part("Intro", "intro", ""),
+            part("Coro", "chorus", "la"),
+            part("Pre-coro", "preChorus", "le"),
+        ];
+        c.order = ["Intro", "Coro", "Pre-coro", "Coro"]
+            .map(String::from)
+            .to_vec();
+        let s = song(&c, 1).unwrap();
+        let got: Vec<_> = s
+            .sections
+            .iter()
+            .map(|x| (x.id.as_str(), x.label.as_str(), x.kind, x.lyrics.as_str()))
+            .collect();
+        assert_eq!(
+            got,
+            [
+                ("p:Intro", "Intro", SectionKind::Intro, "Instrumental"),
+                ("p:Coro", "Coro", SectionKind::Chorus, "la"),
+                ("p:Pre-coro", "Pre-coro", SectionKind::PreChorus, "le"),
+            ]
+        );
+        assert_eq!(played(&s), ["Intro", "Coro", "Pre-coro", "Coro"]);
+        assert_eq!(s.arrangements[0].id.as_str(), "capo");
+        assert_eq!(s.title, "Partes");
+        assert_eq!(s.key.as_deref(), Some("G"));
+        assert!(s.tags.contains(&CAPO_TAG.to_string()));
+        assert_eq!(s.updated_at, 1);
+    }
+
+    fn played(s: &Song) -> Vec<&str> {
+        s.ordered_sections(None)
+            .iter()
+            .map(|x| x.label.as_str())
+            .collect()
+    }
+
+    #[test]
+    fn an_order_that_names_nothing_falls_back_to_the_written_one() {
+        let mut c = capo("p", "Partes", Some("x"));
+        c.sections = vec![part("Coro", "chorus", "la"), part("Raro", "nuevo", "lo")];
+        c.order = vec!["Otro".into()];
+        let s = song(&c, 1).unwrap();
+        assert_eq!(played(&s), ["Coro", "Raro"]);
+        assert_eq!(s.sections[1].kind, SectionKind::Other);
+        assert!(s.arrangements.is_empty());
+
+        // No order at all, and one that only partly names what was sent.
+        c.order = vec![];
+        assert_eq!(played(&song(&c, 1).unwrap()), ["Coro", "Raro"]);
+        c.order = vec!["Raro".into(), "Otro".into()];
+        assert_eq!(played(&song(&c, 1).unwrap()), ["Raro"]);
+    }
+
+    #[test]
+    fn parts_import_without_lyrics_and_their_words_are_not_cleaned_up() {
+        let mut c = capo("p", "Partes", None);
+        // Capo is the only reader of its own format: what it sends is what is sung.
+        c.sections = vec![
+            part("Coro", "chorus", "A\n(C)"),
+            part("Coro", "chorus", "otra"),
+        ];
+        let s = song(&c, 1).unwrap();
+        assert_eq!(s.sections.len(), 1, "names identify a part");
+        assert_eq!(s.sections[0].lyrics, "A\n(C)");
+    }
+
+    #[test]
+    fn the_answer_capo_sends_is_read() {
+        let c: CapoSong = serde_json::from_str(
+            r#"{"id":"a","title":"Santo","artist":null,"updated_at":"2026-12-29T00:00:00Z",
+                "sections":[{"name":"Intro","kind":"intro","lyrics":"","flags":["piano"]}],
+                "order":["Intro"]}"#,
+        )
+        .unwrap();
+        assert_eq!(song(&c, 1).unwrap().sections[0].lyrics, "Instrumental");
     }
 
     const BODY: &str = "{start_of_verse}\n[G]Sublime [D]gracia\n[Em]del Señor\n{end_of_verse}\n\n{start_of_chorus}\n[C]Cuán grande [G]es Él\n{end_of_chorus}\n";
@@ -273,6 +466,8 @@ mod tests {
             status: "published".into(),
             tags: vec![],
             updated_at: "2026-01-01T00:00:00Z".into(),
+            sections: vec![],
+            order: vec![],
         };
         let song = song(&c, 1).expect("imports");
         assert_eq!(song.sections.len(), 1, "{:?}", song.sections);
