@@ -143,6 +143,7 @@
     "navigate": "navegar",
     "run": "ejecutar",
     "groups": {
+      "chapters": "Capítulos",
       "bible": "Biblia",
       "songs": "Canciones",
       "service": "Orden del culto",
@@ -150,6 +151,7 @@
     },
     "refModes": "Enter prepara · Ctrl+Enter muestra en pantalla · Alt+Enter al culto",
     "songModes": "Enter al culto · Alt+Enter editar",
+    "songModesInSongs": "Enter abrir",
     "itemModes": "Enter prepara · Ctrl+Enter muestra en pantalla",
     "openInBible": "Abrir {{ref}} en Biblia",
     "goService": "Ir a Culto",

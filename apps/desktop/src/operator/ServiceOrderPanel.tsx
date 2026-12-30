@@ -58,6 +58,10 @@ export function ServiceOrderPanel() {
   useEffect(() => {
     list.current?.children[liveAt]?.scrollIntoView?.({ block: "nearest" });
   }, [liveAt]);
+  // So does the one just chosen, from here or from the search box.
+  useEffect(() => {
+    list.current?.querySelector('[aria-current="true"]')?.scrollIntoView?.({ block: "nearest" });
+  }, [selectedItemId, items.length]);
 
   const editing =
     typeof dialog === "object" && dialog !== null

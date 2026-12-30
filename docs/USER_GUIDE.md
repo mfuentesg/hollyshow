@@ -33,6 +33,10 @@ La misma cinta sirve para ordenar la canción. Elige una sección para escribir 
 - **Diapositivas:** una línea en blanco empieza otra.
 - **Cambios sin guardar:** si vas a otra canción u otra pantalla, HollyShow pregunta si quieres guardarlos, descartarlos o seguir editando. En Temas pasa lo mismo.
 
+**Buscar desde cualquier parte (⌘K o Ctrl+K)**
+
+Escribe una canción y pulsa Enter: se abre en el culto (la agrega si no estaba) o, si estás en Canciones, abre la canción. Con el nombre de un libro («juan», «marco») aparecen sus capítulos; elige uno y verás sus versículos. Enter prepara el pasaje, Ctrl+Enter lo muestra y Alt+Enter lo agrega al culto.
+
 **Biblia**
 
 Está ordenada como Culto: lo que se ve en grande, lo próximo a su derecha y, abajo, el capítulo completo como una cinta de versículos.

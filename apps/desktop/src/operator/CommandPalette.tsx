@@ -1,10 +1,22 @@
-import { isBlack, type BibleHit, type SongSummary } from "@hollyshow/protocol";
+import {
+  isBlack,
+  type BibleHit,
+  type Passage,
+  type SongSummary,
+  type Verse,
+} from "@hollyshow/protocol";
 import { IconSearch, Modal } from "@hollyshow/ui";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { useApi } from "../api/context";
-import { formatPassage, parseReference, shortPassage } from "../lib/bibleRef";
+import {
+  bookName,
+  formatPassage,
+  parseReference,
+  shortPassage,
+  suggestBook,
+} from "../lib/bibleRef";
 import { cmd } from "../lib/cmd";
 import { addItem, newItem } from "../lib/playlistOps";
 import { matchesAll } from "../lib/text";
@@ -17,13 +29,18 @@ type Mode = "primary" | "live" | "alt";
 
 interface Entry {
   id: string;
-  group: "actions" | "songs" | "bible" | "service";
+  group: "actions" | "songs" | "bible" | "chapters" | "service";
   label: string;
   hint?: string;
   /** What Ctrl+Enter / Alt+Enter do, shown next to the row. */
   modes?: string;
   run: (mode: Mode) => void | Promise<void>;
+  /** A step towards something: it completes the search box and the palette stays open. */
+  fill?: string;
 }
+
+/** Order on screen, and of the arrow keys. */
+const GROUPS: Entry["group"][] = ["bible", "songs", "chapters", "service", "actions"];
 
 export interface PaletteProps {
   onClose: () => void;
@@ -36,28 +53,65 @@ export function CommandPalette({ onClose, onOpenTemplates, onOpenHelp }: Palette
   const { t, i18n } = useTranslation();
   const api = useApi();
   const nav = useNavigate();
+  const { pathname } = useLocation();
+  const inSongs = pathname.startsWith("/operator/songs");
+  // Where what is prepared can be seen.
+  const seesPreview = pathname === "/operator" || pathname.startsWith("/operator/bible");
   const op = useOperator();
   const { p, playlist, versions } = op;
   const [query, setQuery] = useState("");
   const [active, setActive] = useState(0);
-  const [songs, setSongs] = useState<SongSummary[]>([]);
+  // The songs on screen and what was searched to get them: they lag behind the typing.
+  const [found, setFound] = useState<{ q: string | null; items: SongSummary[] }>({
+    q: null,
+    items: [],
+  });
+  const songs = found.items;
+  /** Enter pressed before the results for what is typed arrived. */
+  const [pending, setPending] = useState<Mode | null>(null);
   const [hits, setHits] = useState<BibleHit[]>([]);
   const [selection] = useBibleSelection(versions);
+  // The list of versions is a new one on every render; effects follow the version itself.
+  const version = selection[0];
   const listId = useId();
   const updateEntry = useCheckForUpdatesEntry();
   const lang = i18n.language.startsWith("en") ? "en" : "es";
   const q = query.trim();
   const ref = useMemo(() => (q ? parseReference(q, lang) : null), [q, lang]);
 
+  // «juan» offers its chapters; «juan 3», the verses of that chapter.
+  const book = useMemo(() => (q && !ref ? suggestBook(q, lang) : null), [q, ref, lang]);
+  const chapter =
+    ref && ref.passage.start.verse === null && ref.passage.end.chapter === ref.passage.start.chapter
+      ? ref.passage.start.chapter
+      : null;
+  const [chapterVerses, setChapterVerses] = useState<{ key: string; verses: Verse[] }>({
+    key: "",
+    verses: [],
+  });
+  const chapterKey = ref && chapter !== null ? `${ref.book.osis} ${chapter}` : "";
+  useEffect(() => {
+    if (!ref || chapter === null || !version) return;
+    let alive = true;
+    void api
+      .query({ kind: "getPassage", version, passage: ref.passage })
+      .then((r) => alive && setChapterVerses({ key: chapterKey, verses: r.verses }));
+    return () => {
+      alive = false;
+    };
+    // `ref` is derived from `chapterKey`.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [api, chapterKey, version]);
+
   useEffect(() => {
     let alive = true;
     const id = setTimeout(() => {
       void api
         .query({ kind: "searchSongs", text: q, limit: q ? 6 : 4 })
-        .then((r) => alive && setSongs(r.items));
-      if (q.length >= 3 && !ref) {
+        .then((r) => alive && setFound({ q, items: r.items }));
+      if (q.length >= 3 && !ref && !book) {
         void api
-          .query({ kind: "searchBible", text: q, version: selection[0] ?? null, limit: 4 })
+          .query({ kind: "searchBible", text: q, version: version ?? null, limit: 4 })
           .then((r) => alive && setHits(r.items));
       } else setHits([]);
     }, 120);
@@ -65,41 +119,56 @@ export function CommandPalette({ onClose, onOpenTemplates, onOpenHelp }: Palette
       alive = false;
       clearTimeout(id);
     };
-  }, [api, q, ref, selection]);
+  }, [api, q, ref, book, version]);
 
   const entries = useMemo<Entry[]>(() => {
     const out: Entry[] = [];
     const go = (to: string) => () => nav(to);
     const versionsLabel = selection.join(" + ");
 
+    const passageEntry = (
+      id: string,
+      passage: Passage,
+      label: string,
+      hint: string,
+      title: string,
+      seconds: number,
+    ): Entry => ({
+      id,
+      group: "bible",
+      label,
+      hint,
+      modes: t("palette.refModes"),
+      run: async (mode) => {
+        if (mode === "alt") {
+          if (!playlist) return;
+          const item = newItem(
+            title,
+            { kind: "bible", passage, versions: selection, layout: "columns" },
+            seconds,
+          );
+          op.editPlaylist((pl) => addItem(pl, item));
+          op.selectItem(item.id);
+          return nav("/operator");
+        }
+        await op.send(cmd.showBible(passage, selection, mode === "live" ? "live" : "preview"));
+        if (mode === "primary" && !seesPreview)
+          nav(`/operator/bible?ref=${encodeURIComponent(shortPassage(passage, lang))}`);
+      },
+    });
+
     if (ref) {
       const label = formatPassage(ref.passage, lang);
-      const showRef = (target: "preview" | "live") =>
-        op.send(cmd.showBible(ref.passage, selection, target));
-      out.push({
-        id: "ref",
-        group: "bible",
-        label,
-        hint: versionsLabel,
-        modes: t("palette.refModes"),
-        run: async (mode) => {
-          if (mode === "alt") {
-            if (!playlist) return;
-            op.editPlaylist((pl) =>
-              addItem(
-                pl,
-                newItem(
-                  t("service.reading", { ref: label }),
-                  { kind: "bible", passage: ref.passage, versions: selection, layout: "columns" },
-                  120,
-                ),
-              ),
-            );
-            return;
-          }
-          await showRef(mode === "live" ? "live" : "preview");
-        },
-      });
+      out.push(
+        passageEntry(
+          "ref",
+          ref.passage,
+          label,
+          versionsLabel,
+          t("service.reading", { ref: label }),
+          120,
+        ),
+      );
       out.push({
         id: "ref-open",
         group: "bible",
@@ -107,6 +176,24 @@ export function CommandPalette({ onClose, onOpenTemplates, onOpenHelp }: Palette
         run: () =>
           nav(`/operator/bible?ref=${encodeURIComponent(shortPassage(ref.passage, lang))}`),
       });
+      for (const v of chapterVerses.key === chapterKey ? chapterVerses.verses : []) {
+        const passage = { start: v.reference, end: v.reference };
+        const name = formatPassage(passage, lang);
+        out.push(passageEntry(`verse:${v.reference.verse}`, passage, name, v.text, name, 60));
+      }
+    }
+
+    if (book) {
+      const name = bookName(book.osis, lang);
+      for (let n = 1; n <= book.chapters; n++) {
+        out.push({
+          id: `chapter:${book.osis}.${n}`,
+          group: "chapters",
+          label: `${name} ${n}`,
+          fill: `${name} ${n} `,
+          run: () => {},
+        });
+      }
     }
 
     for (const s of songs) {
@@ -115,49 +202,36 @@ export function CommandPalette({ onClose, onOpenTemplates, onOpenHelp }: Palette
         group: "songs",
         label: s.title,
         hint: [s.author, s.key, s.snippet ? `…${s.snippet}…` : null].filter(Boolean).join(" · "),
-        modes: t("palette.songModes"),
+        modes: t(inSongs ? "palette.songModesInSongs" : "palette.songModes"),
         run: (mode) => {
-          if (mode === "alt") return nav(`/operator/songs/${encodeURIComponent(s.id)}`);
+          // Enter opens what you were looking for, where you are looking for it.
+          if (mode === "alt" || (inSongs && mode === "primary"))
+            return nav(`/operator/songs/${encodeURIComponent(s.id)}`);
           if (!playlist) {
             return void op.projectSong(s).then((ok) => ok && nav("/operator"));
           }
-          const item = newItem(
-            s.title,
-            { kind: "song", songId: s.id, arrangementId: null, transpose: 0 },
-            240,
+          const there = playlist.items.find(
+            (i) => i.content.kind === "song" && i.content.songId === s.id,
           );
-          op.editPlaylist((pl) => addItem(pl, item));
+          const item =
+            there ??
+            newItem(
+              s.title,
+              { kind: "song", songId: s.id, arrangementId: null, transpose: 0 },
+              240,
+            );
+          if (!there) op.editPlaylist((pl) => addItem(pl, item));
           op.selectItem(item.id);
+          return nav("/operator");
         },
       });
     }
 
     for (const h of hits) {
       const passage = { start: h.reference, end: h.reference };
-      out.push({
-        id: `hit:${h.version}:${h.reference.book}.${h.reference.chapter}.${h.reference.verse}`,
-        group: "bible",
-        label: `${formatPassage(passage, lang)} · ${h.version}`,
-        hint: h.text,
-        modes: t("palette.refModes"),
-        run: async (mode) => {
-          if (mode === "alt") {
-            if (playlist)
-              op.editPlaylist((pl) =>
-                addItem(
-                  pl,
-                  newItem(
-                    formatPassage(passage, lang),
-                    { kind: "bible", passage, versions: selection, layout: "columns" },
-                    60,
-                  ),
-                ),
-              );
-            return;
-          }
-          await op.send(cmd.showBible(passage, selection, mode === "live" ? "live" : "preview"));
-        },
-      });
+      const name = formatPassage(passage, lang);
+      const id = `hit:${h.version}:${h.reference.book}.${h.reference.chapter}.${h.reference.verse}`;
+      out.push(passageEntry(id, passage, `${name} · ${h.version}`, h.text, name, 60));
     }
 
     if (q) {
@@ -287,13 +361,25 @@ export function CommandPalette({ onClose, onOpenTemplates, onOpenHelp }: Palette
       { id: "a:help", group: "actions", label: t("shortcuts.title"), hint: "?", run: onOpenHelp },
     ];
     const shownActions = q ? actions.filter((a) => matchesAll(a.label, q)) : actions.slice(0, 9);
-    return [
-      ...out.filter((e) => e.group !== "service"),
-      ...out.filter((e) => e.group === "service"),
-      ...shownActions,
-    ];
+    const all = [...out, ...shownActions];
+    return GROUPS.flatMap((g) => all.filter((e) => e.group === g));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ref, songs, hits, q, p.view, playlist, selection, lang, op.send, t, updateEntry]);
+  }, [
+    ref,
+    book,
+    chapterVerses,
+    songs,
+    hits,
+    q,
+    p.view,
+    playlist,
+    selection,
+    lang,
+    op.send,
+    t,
+    updateEntry,
+    seesPreview,
+  ]);
 
   useEffect(() => setActive(0), [q]);
   const activeIdx = Math.min(active, Math.max(0, entries.length - 1));
@@ -306,9 +392,19 @@ export function CommandPalette({ onClose, onOpenTemplates, onOpenHelp }: Palette
 
   const run = (e: Entry | undefined, mode: Mode) => {
     if (!e) return;
+    if (e.fill) return setQuery(e.fill);
     onClose();
     void e.run(mode);
   };
+
+  const fresh = found.q === q || ref !== null;
+  useEffect(() => {
+    if (!pending || !fresh) return;
+    setPending(null);
+    run(entries[activeIdx], pending);
+    // Only the Enter that waited and the results it waited for matter here.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pending, fresh, entries]);
 
   const onKey = (e: React.KeyboardEvent) => {
     if (e.key === "ArrowDown") {
@@ -319,11 +415,12 @@ export function CommandPalette({ onClose, onOpenTemplates, onOpenHelp }: Palette
       setActive((i) => Math.max(0, i - 1));
     } else if (e.key === "Enter") {
       e.preventDefault();
-      run(entries[activeIdx], e.ctrlKey || e.metaKey ? "live" : e.altKey ? "alt" : "primary");
+      const mode = e.ctrlKey || e.metaKey ? "live" : e.altKey ? "alt" : "primary";
+      if (fresh) run(entries[activeIdx], mode);
+      else setPending(mode);
     }
   };
 
-  const groups: Entry["group"][] = ["bible", "songs", "service", "actions"];
   let n = -1;
   return (
     <Modal
@@ -346,7 +443,10 @@ export function CommandPalette({ onClose, onOpenTemplates, onOpenHelp }: Palette
             aria-label={t("palette.title")}
             placeholder={t("palette.placeholder")}
             value={query}
-            onChange={(e) => setQuery(e.target.value)}
+            onChange={(e) => {
+              setPending(null);
+              setQuery(e.target.value);
+            }}
             onKeyDown={onKey}
             autoComplete="off"
             spellCheck={false}
@@ -359,7 +459,7 @@ export function CommandPalette({ onClose, onOpenTemplates, onOpenHelp }: Palette
           ref={listRef}
           className="palette__list"
         >
-          {groups.map((g) => {
+          {GROUPS.map((g) => {
             const rows = entries.filter((e) => e.group === g);
             if (rows.length === 0) return null;
             return (

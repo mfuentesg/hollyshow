@@ -143,6 +143,7 @@
     "navigate": "navigate",
     "run": "run",
     "groups": {
+      "chapters": "Chapters",
       "bible": "Bible",
       "songs": "Songs",
       "service": "Service order",
@@ -150,6 +151,7 @@
     },
     "refModes": "Enter gets it ready · Ctrl+Enter shows it on screen · Alt+Enter add to service",
     "songModes": "Enter add to service · Alt+Enter edit",
+    "songModesInSongs": "Enter open",
     "itemModes": "Enter gets it ready · Ctrl+Enter shows it on screen",
     "openInBible": "Open {{ref}} in Bible",
     "goService": "Go to Service",

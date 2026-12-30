@@ -542,3 +542,79 @@ describe("projecting a song from the library", () => {
     expect(backend.state.live?.itemId).toBe(item);
   });
 });
+
+describe("opening a song from the search box", () => {
+  const search = async (from: string) => {
+    const user = userEvent.setup();
+    const r = renderApp(from);
+    await screen.findByRole("link", { name: "Culto" });
+    await user.keyboard("{Control>}k{/Control}");
+    const box = await screen.findByRole("combobox", { name: "Paleta de comandos" });
+    await user.type(box, "amazing");
+    const results = screen.getByRole("listbox", { name: "Resultados" });
+    await within(results).findByRole("option", { name: /^Amazing Grace/ });
+    await user.keyboard("{Enter}");
+    return r;
+  };
+  const songsInService = () =>
+    within(screen.getByRole("complementary", { name: "Orden del culto" })).queryAllByText(
+      "Amazing Grace",
+    );
+
+  it("takes you to it in the service, without adding it twice", async () => {
+    await search("/operator/themes");
+    expect(await screen.findByRole("heading", { name: "Amazing Grace" })).toBeInTheDocument();
+    expect(songsInService()).toHaveLength(1);
+  });
+
+  it("opens what was typed even when Enter comes before the results", async () => {
+    const user = userEvent.setup();
+    renderApp("/operator/songs");
+    await screen.findByRole("link", { name: "Culto" });
+    await user.keyboard("{Control>}k{/Control}");
+    const box = await screen.findByRole("combobox", { name: "Paleta de comandos" });
+    // The untyped list is on screen; Enter lands before the search for «amazing» answers.
+    await screen.findAllByRole("option", { name: /^Santo, santo, santo/ });
+    await user.type(box, "amazing{Enter}");
+    expect(await screen.findByLabelText("Título")).toHaveValue("Amazing Grace");
+  });
+
+  it("opens the song itself when you are in Songs", async () => {
+    await search("/operator/songs");
+    expect(await screen.findByLabelText("Título")).toHaveValue("Amazing Grace");
+  });
+});
+
+describe("finding a Bible passage from the search box", () => {
+  const open = async (from = "/operator") => {
+    const user = userEvent.setup();
+    const r = renderApp(from);
+    await screen.findByRole("link", { name: "Culto" });
+    await user.keyboard("{Control>}k{/Control}");
+    const box = await screen.findByRole("combobox", { name: "Paleta de comandos" });
+    const results = () => screen.getByRole("listbox", { name: "Resultados" });
+    return { user, box, results, ...r };
+  };
+
+  it("suggests the chapters of a book, then the verses of the chapter", async () => {
+    const { user, box, results, backend } = await open();
+    await user.type(box, "marco");
+    await within(results()).findByRole("option", { name: /^Marcos 16/ });
+    expect(within(results()).getAllByRole("option", { name: /^Marcos \d+/ })).toHaveLength(16);
+
+    await user.clear(box);
+    await user.type(box, "juan");
+    await user.click(await within(results()).findByRole("option", { name: /^Juan 3/ }));
+    expect(box).toHaveValue("Juan 3 ");
+    await user.click(await within(results()).findByRole("option", { name: /^Juan 3:16/ }));
+    await waitFor(() => expect(backend.state.preview?.slide.kind).toBe("bible"));
+  });
+
+  it("takes you to the passage when you are somewhere else", async () => {
+    const { user, box } = await open("/operator/themes");
+    await user.type(box, "Jn 3:16{Enter}");
+    await waitFor(() =>
+      expect(screen.getByRole("link", { name: "Biblia" })).toHaveAttribute("aria-current", "page"),
+    );
+  });
+});

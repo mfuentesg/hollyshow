@@ -205,3 +205,16 @@ export function samePassage(a: Passage, b: Passage): boolean {
     x.book === y.book && x.chapter === y.chapter && x.verse === y.verse;
   return eq(a.start, b.start) && eq(a.end, b.end);
 }
+
+/** The book a name without numbers points to: «juan», «marco», «1 co». Null when there is a
+    chapter already, or fewer than three letters that are not an abbreviation. */
+export function suggestBook(input: string, lang: BookLang = "es"): BookInfo | null {
+  const key = bookKey(input);
+  if (!key || /\d$/.test(key)) return null;
+  const exact = aliases(lang).get(key);
+  if (exact) return exact;
+  if (key.replace(/^\d/, "").length < 3) return null;
+  // Several may start so («jo»…): the first one in the Bible's order.
+  const starts = (b: BookInfo) => b[lang].some((n) => bookKey(n).startsWith(key));
+  return BOOKS.find(starts) ?? null;
+}
