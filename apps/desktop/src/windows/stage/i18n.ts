@@ -11,7 +11,7 @@ const es = {
   elapsed: "Transcurrido {{time}}",
   blackout: "PANTALLA EN NEGRO",
   chords: "Acordes",
-  empty: "Sin contenido en vivo",
+  empty: "Nada en pantalla",
   kind: { song: "Canción", bible: "Biblia", text: "Texto", media: "Medio", other: "Contenido" },
 };
 const en = {
@@ -22,7 +22,7 @@ const en = {
   elapsed: "Elapsed {{time}}",
   blackout: "SCREEN BLACKED OUT",
   chords: "Chords",
-  empty: "Nothing live",
+  empty: "Nothing on screen",
   kind: { song: "Song", bible: "Bible", text: "Text", media: "Media", other: "Content" },
 };
 

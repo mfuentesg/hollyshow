@@ -98,7 +98,7 @@
     "deny": "Refuse"
   },
   "operator": {
-    "live": "Live",
+    "live": "On screen",
     "preview": "Preview",
     "next": "Next",
     "prev": "Previous",
@@ -152,7 +152,7 @@
     "songModes": "Enter add to service · Alt+Enter edit",
     "itemModes": "Enter gets it ready · Ctrl+Enter shows it on screen",
     "openInBible": "Open {{ref}} in Bible",
-    "goService": "Go to Live service",
+    "goService": "Go to Service",
     "goSongs": "Go to Songs",
     "goBible": "Go to Bible",
     "goThemes": "Go to Themes",
@@ -241,8 +241,8 @@
     "quickName": "Quick projection",
     "pickSong": "Choose a song",
     "startsAtHint": "Start time: the time of every item comes from here",
-    "liveClock": "Live, {{time}} of {{planned}}",
-    "liveOver": "Live, {{time}} over"
+    "liveClock": "On screen, {{time}} of {{planned}}",
+    "liveOver": "On screen, {{time}} over"
   },
   "slides": {
     "title": "Slides",

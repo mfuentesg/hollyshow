@@ -129,7 +129,7 @@ describe("operator: service screen", () => {
   it("says on the live screen why there is nothing to read and how to come back", async () => {
     const user = userEvent.setup();
     renderApp();
-    const live = await screen.findByRole("region", { name: "En vivo" });
+    const live = await screen.findByRole("region", { name: "En pantalla" });
     await user.click(screen.getByRole("button", { name: "Sin texto" }));
     expect(
       await within(live).findByText("Texto oculto. Pulsa «Sin texto» otra vez para volver."),
@@ -154,7 +154,7 @@ describe("operator: service screen", () => {
   it("shows the projector held black after a disconnect, and brings it back in one press", async () => {
     const user = userEvent.setup();
     const { backend } = renderApp();
-    const live = await screen.findByRole("region", { name: "En vivo" });
+    const live = await screen.findByRole("region", { name: "En pantalla" });
     const black = screen.getByRole("button", { name: "Negro" });
     await act(() =>
       backend.api.dispatch(

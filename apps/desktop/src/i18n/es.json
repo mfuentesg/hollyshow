@@ -98,7 +98,7 @@
     "deny": "Rechazar"
   },
   "operator": {
-    "live": "En vivo",
+    "live": "En pantalla",
     "preview": "Preparada",
     "next": "Siguiente",
     "prev": "Anterior",
@@ -152,7 +152,7 @@
     "songModes": "Enter al culto · Alt+Enter editar",
     "itemModes": "Enter prepara · Ctrl+Enter muestra en pantalla",
     "openInBible": "Abrir {{ref}} en Biblia",
-    "goService": "Ir a Culto en vivo",
+    "goService": "Ir a Culto",
     "goSongs": "Ir a Canciones",
     "goBible": "Ir a Biblia",
     "goThemes": "Ir a Temas",
@@ -241,8 +241,8 @@
     "quickName": "Proyección rápida",
     "pickSong": "Elegir una canción",
     "startsAtHint": "Hora de inicio: de aquí salen las horas de cada momento",
-    "liveClock": "En vivo, {{time}} de {{planned}}",
-    "liveOver": "En vivo, {{time}} de más"
+    "liveClock": "En pantalla, {{time}} de {{planned}}",
+    "liveOver": "En pantalla, {{time}} de más"
   },
   "slides": {
     "title": "Diapositivas",
