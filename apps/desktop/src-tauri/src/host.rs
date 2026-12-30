@@ -47,6 +47,16 @@ fn is_reserved(key: &str) -> bool {
         || key.starts_with("capo.")
 }
 
+/// Whether the interface is in English, for the few texts written on this side.
+pub fn english(state: &AppState) -> bool {
+    english_repos(state.app.repos())
+}
+
+fn english_repos(repos: &hollyshow_storage_api::Repos) -> bool {
+    let language = repos.settings.get("ui.language");
+    language.ok().flatten().is_some_and(|l| l == "en")
+}
+
 #[tauri::command(async)]
 pub fn get_setting(state: State<'_, AppState>, key: String) -> Result<Option<String>, WireError> {
     if is_reserved(&key) {
@@ -149,6 +159,10 @@ pub fn import_song_files(
                         s.created_at = now;
                     }
                     s.updated_at = now;
+                    // The parsers' name for a file without one.
+                    if s.title == "Sin título" && english_repos(repos) {
+                        s.title = "Untitled".into();
+                    }
                     match repos.songs.save(&s) {
                         Ok(()) => result.imported.push(s),
                         Err(e) => result.failed.push((f.name.clone(), e.to_string())),
@@ -415,6 +429,18 @@ pub fn set_unsaved(state: State<'_, AppState>, dirty: bool) {
 #[tauri::command(async)]
 pub fn quit_app(app: tauri::AppHandle) {
     app.exit(0);
+}
+
+#[tauri::command]
+pub fn set_window_theme(window: tauri::Window, theme: Option<String>) {
+    let theme = match theme.as_deref() {
+        Some("light") => Some(tauri::Theme::Light),
+        Some("dark") => Some(tauri::Theme::Dark),
+        _ => None,
+    };
+    if let Err(e) = window.set_theme(theme) {
+        log::warn!("window theme: {e}");
+    }
 }
 
 #[tauri::command(async)]

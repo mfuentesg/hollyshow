@@ -47,8 +47,8 @@ está en el historial de git.
 **Interfaz**
 
 - [ ] El celular conserva sus botones anteriores y no recibió el aire ni las animaciones nuevas.
-- [ ] Algunos textos generados por Rust («Sin título», créditos de imágenes) están solo en español.
-- [ ] La barra de título de macOS no sigue el tema de la app.
+- [x] Algunos textos generados por Rust («Sin título», créditos de imágenes) están solo en español.
+- [x] La barra de título de macOS no sigue el tema de la app.
 - [ ] Canvas de diseño sin tableros para: medios, importación, elección de letras para Holly Tracks, aviso de actualización y parte del tema claro.
 - [ ] Revisar aparte: un ítem de imagen en la cinta de Culto, el recorrido con VoiceOver y los umbrales del aviso de cuadros perdidos (3 en un minuto o menos de 24 por segundo).
 

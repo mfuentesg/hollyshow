@@ -80,5 +80,6 @@ export function createTauriHost(): HostApi {
     startupInfo: () => call<Awaited<ReturnType<HostApi["startupInfo"]>>>("startupInfo")(),
     setUnsaved: (dirty) => call<void>("setUnsaved")({ dirty }),
     quitApp: () => call<void>("quitApp")(),
+    setWindowTheme: (theme) => call<void>("setWindowTheme")({ theme }),
   };
 }

@@ -843,6 +843,7 @@ export function createDemoBackend(seed: DemoSeed = {}): DemoBackend {
     },
     async setUnsaved() {},
     async quitApp() {},
+    async setWindowTheme() {},
     async startupInfo() {
       return { resumed: false, crashed: false, playlist: null, hadLive: false, dbRecovered: false };
     },

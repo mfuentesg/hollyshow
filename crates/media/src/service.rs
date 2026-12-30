@@ -94,12 +94,12 @@ impl<F: HttpFetcher> MediaService<F> {
     }
 
     /// Markdown credits page for `ids` (all downloaded images when `None`).
-    pub fn credits(&self, ids: Option<&[String]>) -> Result<String, MediaError> {
+    pub fn credits(&self, ids: Option<&[String]>, english: bool) -> Result<String, MediaError> {
         let mut items = self.library.list()?;
         if let Some(ids) = ids {
             items.retain(|i| ids.contains(&i.id));
         }
-        Ok(credits_markdown(&items))
+        Ok(credits_markdown(&items, english))
     }
 }
 
@@ -130,10 +130,10 @@ mod tests {
         let pick = res.results.iter().find(|r| r.id == "ov-2").unwrap().clone();
         let item = svc.download(pick, false).await.unwrap();
         assert_eq!(svc.list().unwrap(), vec![item.clone()]);
-        let md = svc.credits(None).unwrap();
+        let md = svc.credits(None, false).unwrap();
         assert!(md.contains("Sunrise cross") && md.contains("CC0 1.0"));
         assert!(!svc
-            .credits(Some(&["nope".to_string()]))
+            .credits(Some(&["nope".to_string()]), false)
             .unwrap()
             .contains("Sunrise"));
         assert!(svc.remove(&item.id).unwrap());

@@ -41,6 +41,7 @@ const COMMANDS: &[&str] = &[
     "startup_info",
     "set_unsaved",
     "quit_app",
+    "set_window_theme",
     "usage_report",
     "export_library",
     "import_library",

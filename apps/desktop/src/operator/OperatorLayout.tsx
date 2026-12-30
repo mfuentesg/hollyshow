@@ -4,7 +4,7 @@ import { Outlet } from "react-router-dom";
 import { inTauri, useHost } from "../api/context";
 import { useHostEvents } from "../hooks/useHostEvents";
 import { ToastProvider, useToasts } from "../hooks/useToasts";
-import { THEME_KEY, isAppearance, setAppearance } from "../lib/appearance";
+import { THEME_KEY, isAppearance, setAppearance, useAppearance } from "../lib/appearance";
 import { CapoProvider } from "./capo/CapoContext";
 import { CommandPalette } from "./CommandPalette";
 import { FollowProvider } from "./follow/FollowContext";
@@ -109,6 +109,10 @@ function useHostNotices() {
 function Shell() {
   const op = useOperator();
   const host = useHost();
+  const appearance = useAppearance();
+  useEffect(() => {
+    void host.setWindowTheme(appearance === "system" ? null : appearance).catch(() => {});
+  }, [host, appearance]);
   const { i18n } = useTranslation();
   useEffect(() => {
     void host

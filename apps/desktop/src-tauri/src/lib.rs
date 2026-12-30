@@ -118,6 +118,7 @@ pub fn run() {
             host::startup_info,
             host::set_unsaved,
             host::quit_app,
+            host::set_window_theme,
             host::usage_report,
             host::export_library,
             host::import_library,

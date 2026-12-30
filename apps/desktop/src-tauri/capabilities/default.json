@@ -35,6 +35,7 @@
     "allow-startup-info",
     "allow-set-unsaved",
     "allow-quit-app",
+    "allow-set-window-theme",
     "allow-usage-report",
     "allow-export-library",
     "allow-import-library",

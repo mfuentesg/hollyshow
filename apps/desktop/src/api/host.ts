@@ -256,6 +256,8 @@ export interface HostApi {
   /** Whether an editor holds unsaved edits: closing the window then asks first. */
   setUnsaved(dirty: boolean): Promise<void>;
   quitApp(): Promise<void>;
+  /** The title bar follows the app's theme; `null` follows the system. */
+  setWindowTheme(theme: "light" | "dark" | null): Promise<void>;
 }
 
 /**
@@ -308,4 +310,5 @@ export const HOST_COMMANDS = {
   startupInfo: "startup_info",
   setUnsaved: "set_unsaved",
   quitApp: "quit_app",
+  setWindowTheme: "set_window_theme",
 } as const satisfies Record<keyof HostApi, string>;

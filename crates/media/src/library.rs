@@ -265,20 +265,35 @@ fn link(text: &str, url: Option<&str>) -> String {
 }
 
 /// Markdown "Créditos de imágenes" page for `items` (sorted by title).
-pub fn credits_markdown(items: &[LibraryItem]) -> String {
-    let mut out = String::from("# Créditos de imágenes\n\n");
+pub fn credits_markdown(items: &[LibraryItem], english: bool) -> String {
+    let [heading, none, intro, unknown] = if english {
+        [
+            "Image credits",
+            "No images downloaded yet.",
+            "Openly licensed background images used in this presentation.",
+            "Unknown author",
+        ]
+    } else {
+        [
+            "Créditos de imágenes",
+            "No hay imágenes descargadas todavía.",
+            "Imágenes de fondo con licencia abierta usadas en esta presentación.",
+            "Autor desconocido",
+        ]
+    };
+    let mut out = format!("# {heading}\n\n");
     if items.is_empty() {
-        out.push_str("No hay imágenes descargadas todavía.\n");
+        out.push_str(&format!("{none}\n"));
         return out;
     }
-    out.push_str("Imágenes de fondo con licencia abierta usadas en esta presentación.\n\n");
+    out.push_str(&format!("{intro}\n\n"));
     let mut sorted: Vec<&LibraryItem> = items.iter().collect();
     sorted.sort_by_key(|i| i.result.title.to_lowercase());
     for it in sorted {
         let r = &it.result;
         let creator = match r.creator.as_deref().filter(|c| !c.is_empty()) {
             Some(c) => link(c, r.creator_url.as_deref()),
-            None => "Autor desconocido".to_string(),
+            None => unknown.to_string(),
         };
         out.push_str(&format!(
             "- **{}** — {} · {} · {}\n  - {}\n",
@@ -470,7 +485,8 @@ pub(crate) mod tests {
                 .unwrap(),
             lib.store(&anon, &png(900, 500)).unwrap(),
         ];
-        let md = credits_markdown(&items);
+        let md = credits_markdown(&items, false);
+        assert!(credits_markdown(&[], true).starts_with("# Image credits"));
         assert!(md.starts_with("# Créditos de imágenes\n"));
         let first = md.find("**A first**").unwrap();
         let second = md.find("**Cruz \\[al\\] amanecer**").unwrap();
@@ -479,6 +495,6 @@ pub(crate) mod tests {
         assert!(md.contains("Autor desconocido"));
         assert!(md.contains("[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)"));
         assert!(md.contains("[Openverse](https://example.org/page)"));
-        assert!(credits_markdown(&[]).contains("No hay imágenes"));
+        assert!(credits_markdown(&[], false).contains("No hay imágenes"));
     }
 }

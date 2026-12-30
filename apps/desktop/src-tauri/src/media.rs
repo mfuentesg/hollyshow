@@ -77,7 +77,7 @@ pub fn media_credits(
 ) -> Result<String, WireError> {
     state
         .media
-        .credits(ids.as_deref())
+        .credits(ids.as_deref(), crate::host::english(&state))
         .map_err(|e| err("media", e))
 }
 
