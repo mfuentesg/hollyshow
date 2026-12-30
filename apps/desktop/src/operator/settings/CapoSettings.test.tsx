@@ -11,6 +11,7 @@ const report = (o: Partial<CapoSyncReport> = {}): CapoSyncReport => ({
   skipped: 1,
   failed: [],
   warnings: [],
+  missing: [],
   ...o,
 });
 
@@ -99,6 +100,16 @@ describe("CapoSettings", () => {
     expect(screen.getByText(/sin secciones/)).toBeInTheDocument();
     expect(screen.getByText("Avisos (1)")).toBeInTheDocument();
     expect(screen.getByText(/repetición sin definir/)).toBeInTheDocument();
+  });
+
+  it("names the songs Capo no longer sends", async () => {
+    const user = userEvent.setup();
+    const { connect } = setup();
+    connect.mockResolvedValue(report({ missing: ["Canción borrada"] }));
+    await fill(user);
+    await user.click(screen.getByRole("button", { name: "Conectar" }));
+    expect(await screen.findByText("Canción borrada")).toBeInTheDocument();
+    expect(screen.getByText("1 que Capo ya no envía")).toBeInTheDocument();
   });
 
   it.each([

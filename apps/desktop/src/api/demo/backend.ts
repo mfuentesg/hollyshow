@@ -630,11 +630,11 @@ export function createDemoBackend(seed: DemoSeed = {}): DemoBackend {
     },
     async capoConnect() {
       await new Promise((r) => setTimeout(r, 50));
-      return { added: 0, updated: 0, skipped: 0, failed: [], warnings: [] };
+      return { added: 0, updated: 0, skipped: 0, failed: [], warnings: [], missing: [] };
     },
     async capoSync() {
       await new Promise((r) => setTimeout(r, 50));
-      return { added: 0, updated: 0, skipped: 0, failed: [], warnings: [] };
+      return { added: 0, updated: 0, skipped: 0, failed: [], warnings: [], missing: [] };
     },
     async capoDisconnect() {},
     async savePlaylist(p) {

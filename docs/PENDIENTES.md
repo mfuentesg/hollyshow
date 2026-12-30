@@ -33,8 +33,8 @@ está en el historial de git.
 **Canciones y Capo**
 
 - [ ] Avisar en la app, canción por canción, qué secciones no calzan.
-- [ ] La sincronización no detecta canciones borradas en Capo ni las que quedaron fuera del alcance del token.
-- [ ] Una reimportación completa (al cambiar el importador) pisa los cambios hechos en HollyShow sobre canciones de Capo.
+- [x] La sincronización no detecta canciones borradas en Capo ni las que quedaron fuera del alcance del token.
+- [x] Una reimportación completa (al cambiar el importador) pisa los cambios hechos en HollyShow sobre canciones de Capo.
 - [ ] El escenario ya no muestra acordes, porque se importa solo la letra.
 
 **Operación**

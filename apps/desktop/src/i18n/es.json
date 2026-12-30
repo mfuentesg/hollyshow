@@ -818,7 +818,9 @@
         "generic": "Algo salió mal al comunicarse con Capo."
       },
       "whereToSync": "Las letras nuevas o corregidas se traen desde Canciones, con «Sincronizar».",
-      "goSongs": "Ir a Canciones"
+      "goSongs": "Ir a Canciones",
+      "missingTitle": "{{n}} que Capo ya no envía",
+      "missingDetail": "Se borraron allá o el token ya no las alcanza. Siguen en tu biblioteca; bórralas en Canciones si no las quieres."
     },
     "appearance": {
       "title": "Apariencia e idioma",

@@ -11,6 +11,7 @@ const report = (o: Partial<CapoSyncReport> = {}): CapoSyncReport => ({
   skipped: 0,
   failed: [],
   warnings: [],
+  missing: [],
   ...o,
 });
 const CONNECTED: CapoConfig = {

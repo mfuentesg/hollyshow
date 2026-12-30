@@ -818,7 +818,9 @@
         "generic": "Something went wrong while talking to Capo."
       },
       "whereToSync": "New or corrected lyrics are brought in from Songs, with “Sync”.",
-      "goSongs": "Go to Songs"
+      "goSongs": "Go to Songs",
+      "missingTitle": "{{n}} that Capo no longer sends",
+      "missingDetail": "Deleted there, or out of the token’s reach. They stay in your library; delete them in Songs if you do not want them."
     },
     "appearance": {
       "title": "Appearance and language",

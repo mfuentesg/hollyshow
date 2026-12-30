@@ -5,7 +5,7 @@
 use crate::host::storage as storage_err;
 use crate::state::{blocking, now_ms, AppState};
 use hollyshow_app::AppService;
-use hollyshow_core::{LibraryScope, WireError};
+use hollyshow_core::{LibraryScope, Song, WireError};
 use hollyshow_songs::capo::{capo_song_id, song_from_capo, CapoSong};
 use hollyshow_storage_api::{Repos, SettingsRepo};
 use serde::{Deserialize, Serialize};
@@ -215,6 +215,9 @@ pub struct CapoSyncReport {
     pub failed: Vec<(String, String)>,
     /// `(title, message)` for songs imported with something left out.
     pub warnings: Vec<(String, String)>,
+    /// Titles of songs brought from Capo that it no longer sends (deleted there, or out of the
+    /// token's reach). They stay in the library.
+    pub missing: Vec<String>,
 }
 
 /// Upserts `published` songs by their deterministic id. Other statuses are skipped and nothing
@@ -236,7 +239,21 @@ pub fn store_songs(repos: &Repos, songs: &[CapoSong], now_ms: i64) -> CapoSyncRe
                 continue;
             }
         };
-        let existed = matches!(repos.songs.get(&capo_song_id(&c.id)), Ok(Some(_)));
+        let local = repos.songs.get(&capo_song_id(&c.id)).ok().flatten();
+        // Edited here after Capo's last change: kept, until Capo changes it again.
+        if local.as_ref().is_some_and(|l| l.updated_at > updated_at) {
+            report.skipped += 1;
+            report.warnings.push((
+                c.title.clone(),
+                "editada aquí: se conserva tu versión".into(),
+            ));
+            continue;
+        }
+        let existed = local.is_some();
+        let song = match local {
+            Some(local) => keep_local_fields(song, local),
+            None => song,
+        };
         report
             .warnings
             .extend(warnings.into_iter().map(|w| (c.title.clone(), w)));
@@ -247,6 +264,40 @@ pub fn store_songs(repos: &Repos, songs: &[CapoSong], now_ms: i64) -> CapoSyncRe
         }
     }
     report
+}
+
+/// What Capo does not send survives an update from it.
+fn keep_local_fields(mut song: Song, local: Song) -> Song {
+    song.theme_id = local.theme_id;
+    song.alt_title = song.alt_title.or(local.alt_title);
+    song.copyright = song.copyright.or(local.copyright);
+    song.ccli = song.ccli.or(local.ccli);
+    song.created_at = local.created_at;
+    let sections: HashSet<_> = song.sections.iter().map(|s| s.id.clone()).collect();
+    for arrangement in local.arrangements {
+        let new = song.arrangements.iter().all(|a| a.id != arrangement.id);
+        if new
+            && arrangement.id.as_str() != "capo"
+            && arrangement.sequence.iter().all(|s| sections.contains(s))
+        {
+            song.arrangements.push(arrangement);
+        }
+    }
+    song
+}
+
+/// Titles of the library's Capo songs that are not among `sent`.
+fn missing_in_capo(repos: &Repos, sent: &HashSet<String>) -> Result<Vec<String>, WireError> {
+    let all = repos.songs.search("", 100_000).map_err(storage_err)?;
+    Ok(all
+        .into_iter()
+        .filter(|s| {
+            s.id.as_str()
+                .strip_prefix("capo:")
+                .is_some_and(|id| !sent.contains(id))
+        })
+        .map(|s| s.title)
+        .collect())
 }
 
 const KEY_URL: &str = "capo.url";
@@ -333,23 +384,25 @@ pub async fn run_sync(
     // While Capo has not been seen sending parts, ask for everything: a song whose parts are new
     // to us has not changed there, so an incremental answer would never bring it.
     let probing = version != Some(IMPORTER_VERSION);
-    let asked = since.as_deref().filter(|_| !probing);
-    let (mut songs, server_time) = fetch_all(src, asked).await.map_err(wire)?;
+    // The whole list every time: only so can a song that is gone from Capo be noticed.
+    let (mut songs, server_time) = fetch_all(src, None).await.map_err(wire)?;
+    let sent: HashSet<String> = songs.iter().map(|s| s.id.clone()).collect();
     let has_parts = songs.iter().any(|s| !s.sections.is_empty());
-    if probing && !has_parts {
-        // Still no parts: store only what an incremental run would have brought, so that asking
-        // for everything does not overwrite songs that did not change.
+    if !(probing && has_parts) {
+        // Store only what changed since the last run, so that songs that did not change are not
+        // written again.
         if let Some(since) = &since {
             songs.retain(|s| changed_since(s, since));
         }
     }
     let (app, settings) = (app.clone(), settings.clone());
     blocking(move || {
-        let report = app.write_library_if(
+        let mut report = app.write_library_if(
             LibraryScope::Songs,
             |r: &CapoSyncReport| r.added + r.updated > 0,
             || Ok(store_songs(app.repos(), &songs, now_ms)),
         )?;
+        report.missing = missing_in_capo(app.repos(), &sent)?;
         settings
             .set(KEY_LAST_SYNC, &server_time)
             .map_err(storage_err)?;
@@ -548,6 +601,66 @@ mod tests {
             fetch_all(&f, None).await,
             Err(CapoError::Protocol(_))
         ));
+    }
+
+    fn published(id: &str, updated_at: &str, lyrics: &str) -> CapoSong {
+        let mut c = cs(id, id, Some(lyrics), "published");
+        c.updated_at = updated_at.into();
+        c
+    }
+
+    #[tokio::test]
+    async fn a_song_edited_here_is_kept_until_it_changes_in_capo() {
+        let (_app, repos) = svc();
+        let first = published("1", "2026-01-01T00:00:00Z", "uno");
+        store_songs(&repos, std::slice::from_ref(&first), 5);
+        let mut mine = repos.songs.get(&capo_song_id("1")).unwrap().unwrap();
+        mine.sections[0].lyrics = "mi arreglo".into();
+        mine.updated_at += 1_000;
+        repos.songs.save(&mine).unwrap();
+
+        let again = store_songs(&repos, std::slice::from_ref(&first), 6);
+        assert_eq!((again.updated, again.warnings.len()), (0, 1));
+        let kept = repos.songs.get(&capo_song_id("1")).unwrap().unwrap();
+        assert_eq!(kept.sections[0].lyrics, "mi arreglo");
+
+        let newer = published("1", "2030-01-01T00:00:00Z", "dos");
+        assert_eq!(store_songs(&repos, &[newer], 7).updated, 1);
+        let replaced = repos.songs.get(&capo_song_id("1")).unwrap().unwrap();
+        assert_eq!(replaced.sections[0].lyrics, "dos");
+    }
+
+    #[tokio::test]
+    async fn an_update_from_capo_keeps_what_only_exists_here() {
+        let (_app, repos) = svc();
+        store_songs(&repos, &[published("1", "2026-01-01T00:00:00Z", "uno")], 5);
+        let mut song = repos.songs.get(&capo_song_id("1")).unwrap().unwrap();
+        song.theme_id = Some(hollyshow_core::ThemeId::new("noche"));
+        song.ccli = Some("123".into());
+        repos.songs.save(&song).unwrap();
+        store_songs(&repos, &[published("1", "2030-01-01T00:00:00Z", "dos")], 6);
+        let after = repos.songs.get(&capo_song_id("1")).unwrap().unwrap();
+        assert_eq!(after.theme_id.as_ref().map(|t| t.as_str()), Some("noche"));
+        assert_eq!(after.ccli.as_deref(), Some("123"));
+    }
+
+    #[tokio::test]
+    async fn songs_capo_no_longer_sends_are_reported_and_left_alone() {
+        let (app, repos) = svc();
+        let old = published("gone", "2026-01-01T00:00:00Z", "[G]a");
+        let stays = published("stays", "2026-01-01T00:00:00Z", "[G]b");
+        store_songs(&repos, &[old, stays.clone()], 5);
+        repos.settings.set(KEY_IMPORTER, IMPORTER_VERSION).unwrap();
+        repos
+            .settings
+            .set(KEY_LAST_SYNC, "2026-02-01T00:00:00Z")
+            .unwrap();
+        let f = Fake::new(vec![page(vec![stays], None, "2026-03-01T00:00:00Z")]);
+        let report = run_sync(&app, &repos.settings, &f, false, 6).await.unwrap();
+        assert_eq!(report.missing, ["gone"]);
+        // The unchanged one is not written again.
+        assert_eq!((report.added, report.updated), (0, 0));
+        assert!(repos.songs.get(&capo_song_id("gone")).unwrap().is_some());
     }
 
     #[tokio::test]
@@ -847,42 +960,35 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn run_sync_incremental_uses_the_saved_cursor_and_full_ignores_it() {
+    async fn an_incremental_sync_writes_only_what_changed_since_the_cursor() {
         let (app, repos) = svc();
-        repos
-            .settings
-            .set(KEY_LAST_SYNC, "2026-01-01T00:00:00Z")
-            .unwrap();
-        repos.settings.set(KEY_IMPORTER, IMPORTER_VERSION).unwrap();
-        let f = Fake::new(vec![
-            page(vec![], None, "2026-02-01T00:00:00Z"),
-            page(vec![], None, "2026-03-01T00:00:00Z"),
-        ]);
-        run_sync(&app, &repos.settings, &f, false, 5).await.unwrap();
-        run_sync(&app, &repos.settings, &f, true, 5).await.unwrap();
-        let calls = f.calls.lock().unwrap();
-        // The saved cursor is rewound by the safety margin; a full run sends nothing.
-        assert_eq!(calls[0].0.as_deref(), Some("2025-12-31T23:55:00.000Z"));
-        assert_eq!(calls[1].0, None);
-        // The stored cursor is the first page's server_time, unchanged.
-        assert_eq!(
-            repos.settings.get(KEY_LAST_SYNC).unwrap().as_deref(),
-            Some("2026-03-01T00:00:00Z")
-        );
-    }
-
-    #[tokio::test]
-    async fn run_sync_incremental_margin_handles_offsets() {
-        let (app, repos) = svc();
+        // Two hours ahead of UTC, to the half second: the margin rewinds it to 23:55:00.500Z.
         repos
             .settings
             .set(KEY_LAST_SYNC, "2026-01-01T02:00:00.500+02:00")
             .unwrap();
         repos.settings.set(KEY_IMPORTER, IMPORTER_VERSION).unwrap();
-        let f = Fake::new(vec![page(vec![], None, "2026-02-01T00:00:00Z")]);
-        run_sync(&app, &repos.settings, &f, false, 5).await.unwrap();
-        let calls = f.calls.lock().unwrap();
-        assert_eq!(calls[0].0.as_deref(), Some("2025-12-31T23:55:00.500Z"));
+        let songs = vec![
+            published("old", "2025-12-31T23:55:00.000Z", "a"),
+            published("new", "2025-12-31T23:55:00.500Z", "b"),
+        ];
+        let f = Fake::new(vec![
+            page(songs.clone(), None, "2026-02-01T00:00:00Z"),
+            page(songs, None, "2026-03-01T00:00:00Z"),
+        ]);
+        let report = run_sync(&app, &repos.settings, &f, false, 5).await.unwrap();
+        assert_eq!(report.added, 1);
+        let report = run_sync(&app, &repos.settings, &f, true, 5).await.unwrap();
+        assert_eq!(
+            (report.added, report.updated),
+            (1, 1),
+            "a full run takes all"
+        );
+        // The stored cursor is the first page's server_time, unchanged.
+        assert_eq!(
+            repos.settings.get(KEY_LAST_SYNC).unwrap().as_deref(),
+            Some("2026-03-01T00:00:00Z")
+        );
     }
 
     #[tokio::test]
@@ -917,17 +1023,19 @@ mod tests {
         let song = with_parts(cs("1", "A", None, "published"));
         let f = Fake::new(vec![
             page(vec![song], None, "2026-02-01T00:00:00Z"),
-            page(vec![], None, "2026-03-01T00:00:00Z"),
+            page(
+                vec![with_parts(cs("1", "A", None, "published"))],
+                None,
+                "2026-03-01T00:00:00Z",
+            ),
         ]);
         run_sync(&app, &repos.settings, &f, false, 5).await.unwrap();
         assert_eq!(
             repos.settings.get(KEY_IMPORTER).unwrap().as_deref(),
             Some(IMPORTER_VERSION)
         );
-        run_sync(&app, &repos.settings, &f, false, 5).await.unwrap();
-        let calls = f.calls.lock().unwrap();
-        assert_eq!(calls[0].0, None);
-        assert!(calls[1].0.is_some());
+        let report = run_sync(&app, &repos.settings, &f, false, 5).await.unwrap();
+        assert_eq!(report.updated, 0, "incremental from then on");
     }
 
     fn with_parts(mut song: CapoSong) -> CapoSong {
@@ -961,7 +1069,7 @@ mod tests {
         let f = Fake::new(vec![
             page(vec![old.clone()], None, "2026-04-01T00:00:00Z"),
             page(vec![with_parts(old.clone())], None, "2026-05-01T00:00:00Z"),
-            page(vec![], None, "2026-06-01T00:00:00Z"),
+            page(vec![with_parts(old.clone())], None, "2026-06-01T00:00:00Z"),
         ]);
 
         let report = run_sync(&app, &repos.settings, &f, false, 5).await.unwrap();
@@ -984,10 +1092,8 @@ mod tests {
             Some("5")
         );
 
-        run_sync(&app, &repos.settings, &f, false, 5).await.unwrap();
-        let calls = f.calls.lock().unwrap();
-        assert_eq!((&calls[0].0, &calls[1].0), (&None, &None));
-        assert!(calls[2].0.is_some(), "incremental from then on");
+        let report = run_sync(&app, &repos.settings, &f, false, 5).await.unwrap();
+        assert_eq!(report.updated, 0, "incremental from then on");
     }
 
     #[tokio::test]

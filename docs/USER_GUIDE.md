@@ -150,6 +150,9 @@ Si usas Capo para mantener tu repertorio, HollyShow puede traer esas canciones a
 - **Bloqueado:** mientras HollyShow está bloqueado no se puede sincronizar (aparece un aviso); pulsa «Bloqueado» para quitarlo y vuelve a intentarlo.
 - Si ves «El token no es válido o fue revocado», crea un token nuevo en Capo y vuelve a conectar; tus canciones locales no se tocan.
 
+- Si corriges en HollyShow una canción de Capo, al sincronizar se conserva tu versión hasta que cambie en Capo. El tema elegido y el número CCLI se conservan siempre.
+- Las canciones que Capo ya no envía (borradas o fuera del alcance del token) se listan al sincronizar; no se borran solas.
+
 ## 7. Avisos del firewall
 
 - **Windows:** al primer inicio aparece «Windows Defender Firewall ha bloqueado algunas características». Marca **Redes privadas** y pulsa «Permitir acceso». Si la red de la iglesia está como «Pública», cámbiala a «Privada» o crea la regla en Seguridad de Windows > Firewall.

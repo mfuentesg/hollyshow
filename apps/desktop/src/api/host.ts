@@ -116,6 +116,8 @@ export interface CapoSyncReport {
   failed: [string, string][];
   /** `[song title, message]` for songs imported with something left out. */
   warnings: [string, string][];
+  /** Titles of songs Capo no longer sends; they stay in the library. */
+  missing: string[];
 }
 
 export type BibleImportFormat =

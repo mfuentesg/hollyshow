@@ -22,7 +22,20 @@ export function CapoIssues({ report }: { report: CapoSyncReport }) {
     ["settings.capo.failedTitle", report.failed],
     ["settings.capo.warningsTitle", report.warnings],
   ] as const;
-  return groups.map(
+  const missing = report.missing.length > 0 && (
+    <section key="missing" className="stack gap-8">
+      <h3 className="subhead">{t("settings.capo.missingTitle", { n: report.missing.length })}</h3>
+      <p className="muted small">{t("settings.capo.missingDetail")}</p>
+      <ul className="picklist">
+        {report.missing.map((song, i) => (
+          <li key={`${song}:${i}`} className="picklist__row capo-issue">
+            <strong>{song}</strong>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+  const issues = groups.map(
     ([title, songs]) =>
       songs.length > 0 && (
         <section key={title} className="stack gap-8">
@@ -37,5 +50,11 @@ export function CapoIssues({ report }: { report: CapoSyncReport }) {
           </ul>
         </section>
       ),
+  );
+  return (
+    <>
+      {issues}
+      {missing}
+    </>
   );
 }
