@@ -115,7 +115,8 @@ Si usas Capo para mantener tu repertorio, HollyShow puede traer esas canciones a
 
 - Las canciones **publicadas** que el dueño del token puede ver en Capo: las suyas y las de sus equipos. Las canciones en borrador o archivadas se omiten.
 - Cada canción llega con su letra y acordes y con la etiqueta `capo`.
-- Las secciones se leen como en Capo:
+- Si tu Capo entrega las canciones ya divididas en partes, se usan tal cual, con sus nombres y en el orden en que se cantan. Una parte instrumental (sin letra) tiene su propia diapositiva, que dice «Instrumental».
+- Si no, HollyShow lee las secciones como en Capo:
 
 | En Capo                                      | En HollyShow                                                  |
 | -------------------------------------------- | ------------------------------------------------------------- |
@@ -176,9 +177,11 @@ HollyShow puede mover la letra sola cuando Holly Tracks cambia de canción o de 
 3. Pulsa «Seguir la música». La franja sobre la cinta dice qué suena, si la letra lo sigue y, si no, por qué.
 4. Las canciones con el mismo título se reconocen solas y se agregan al culto al sonar. Si no encuentra la letra, pulsa «Elegir letra», revisa qué muestra cada parte y pulsa «Guardar».
 
-- Si avanzas, retrocedes o usas Negro, Sin texto, Logo o la Biblia, el seguimiento queda **en pausa** hasta que pulses «Retomar».
+- Si avanzas o retrocedes fuera de la parte que suena, o usas Negro, Sin texto, Logo o la Biblia, el seguimiento queda **en pausa** hasta que pulses «Retomar».
 - Si se corta la conexión, la pantalla se queda como estaba.
-- Si una sección tiene varias diapositivas, se avanza a mano. Al pulsar «Retomar» dentro de esa sección, la diapositiva se queda donde está.
+- Si la parte que suena tiene varias diapositivas, avanza a mano con «Siguiente» y «Anterior»: dentro de esa parte el seguimiento no se pausa; salir de ella sí lo pausa. Al pulsar «Retomar» dentro de la parte, la diapositiva se queda donde está.
+- La letra de la parte siguiente puede entrar un poco antes que la música: 1,5 s por defecto, y lo ajustas en Ajustes > Holly Tracks, en «Adelantar la letra» (de «No» a 3 s). Una canción puede traer su propio adelanto desde Holly Tracks, que manda sobre ese ajuste, y en una parte muy corta nunca se adelanta más de la mitad. Solo funciona si Holly Tracks avisa qué parte viene; si no, la letra cambia al empezar la parte.
+- Si Holly Tracks dice de qué parte de Capo se trata, se usa esa parte aunque el enlace guardado diga otra cosa.
 - Si la letra o el tipo de una parte cambian (por ejemplo, al sincronizar con Capo), la pantalla no cambia y la franja lo dice: pulsa «Revisar letra» y luego «Guardar».
 - Solo se escucha a un Holly Tracks a la vez.
 - Holly Tracks no puede conectarse si el remoto usa HTTPS.

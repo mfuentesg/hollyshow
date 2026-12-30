@@ -33,10 +33,12 @@
 ### Task 1: Import Capo's parts
 
 **Files:**
+
 - Modify: `crates/songs/src/capo.rs`
 - Modify: `apps/desktop/src-tauri/src/capo.rs` (`IMPORTER_VERSION` `"4"` → `"5"`)
 
 **Interfaces:**
+
 - Produces: `CapoSong.sections: Vec<CapoSection { name, kind, lyrics }>`, `CapoSong.order: Vec<String>` (both `#[serde(default)]`). Section id `p:{name}`, label `name`, one arrangement with id `capo`.
 
 - [ ] **Step 1: Write the failing tests** (in the existing test module; add `sections: vec![], order: vec![]` to the `capo()` helper)
@@ -80,10 +82,12 @@ fn an_order_that_names_nothing_falls_back_to_the_written_one() {
 ### Task 2: Link by Capo part name
 
 **Files:**
+
 - Modify: `crates/core/src/follow.rs`, `crates/app/src/service/follow.rs`
 - Modify: `crates/core/tests/fixtures/playback.json` (add `"capoSection": "Coro"` to one section and `"nextIndex": 1`), generated bindings
 
 **Interfaces:**
+
 - Produces: `PlaybackSection.capo_section: Option<String>`, `PlaybackState.next_index: Option<u32>`; `pub fn capo_links(sections: &[PlaybackSection], song: &Song) -> BTreeMap<String, SectionLink>` in core (case-insensitive match of `capo_section` against `Section.label`).
 
 - [ ] **Step 1: Write the failing test** (in `service/follow.rs` tests; `playing()` gains the two fields as `None`)
@@ -111,9 +115,11 @@ fn the_players_capo_part_wins_over_the_saved_link() {
 ### Task 3: Paging inside the playing part keeps following
 
 **Files:**
+
 - Modify: `crates/app/src/service.rs:192`, `crates/app/src/service/follow.rs`
 
 **Interfaces:**
+
 - Produces: `Follower.showing: Option<(ItemId, Range<usize>)>`, set whenever the follower applies or confirms a part; `fn stays_in_part(&self, cmd: &Command) -> bool`.
 
 - [ ] **Step 1: Write the failing test** (the fixture's `Verso 1` is two slides: `verso`, `verso dos`)
@@ -140,10 +146,12 @@ fn paging_inside_the_playing_part_keeps_following() {
 ### Task 4: Lyrics lead the music
 
 **Files:**
+
 - Modify: `crates/app/src/service/follow.rs`, `crates/app/src/service.rs`, `crates/core/src/{command,follow}.rs`
 - Modify: `apps/desktop/src-tauri/src/lib.rs` (a thread calling `follow_tick` every 100 ms, beside `sync_on_start`)
 
 **Interfaces:**
+
 - Produces: `AppService::playback_at(&self, ctx, state, now_ms: i64)` (`playback` calls it with the clock); `AppService::follow_tick(&self, now_ms: i64)`; `Command::SetFollowLead { ms: u32 }` (Operator only, clamped to 3000, key `follow.leadMs`); `FollowStatus.lead_ms: u32` (1500 when unset).
 
 - [ ] **Step 1: Write the failing tests** (16 beats at 60 bpm = 16 s; lead 1.5 s → due at 14 500 ms)
@@ -204,11 +212,13 @@ fn a_change_of_plans_after_leading_goes_back() {
 ### Task 5: Setting, design and docs
 
 **Files:**
+
 - Modify: `apps/desktop/src/operator/settings/FollowSettings.tsx`, `apps/desktop/src/api/demo/backend.ts`, `apps/desktop/src/i18n/{es,en}.json`
 - Test: `apps/desktop/src/operator/settings/FollowSettings.test.tsx` (create)
 - Modify: `docs/USER_GUIDE.md`, `docs/ARCHITECTURE.md`, the follow-settings board on the design canvas
 
 **Interfaces:**
+
 - Consumes: `SetFollowLead`, `FollowStatus.leadMs` (Task 4).
 
 - [ ] **Step 1: Write the failing test**

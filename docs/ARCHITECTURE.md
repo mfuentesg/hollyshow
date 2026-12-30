@@ -318,6 +318,8 @@ la red y el almacenamiento viven en el shell, no en `crates/app`, porque ahí ya
 - **Flujo.** `GET <url>/api/v1/songs` con `Authorization: Bearer <token>`, paginado (200 por página, máx. 500) con cursor
   y `updated_since` (la `server_time` de la primera página de la última sincronización correcta; `capo_connect` hace una sincronización completa, sin `updated_since`). `fetch_all` pide todas las páginas;
   `store_songs` guarda solo las canciones con estado `published`. El id local es `capo:<uuid de Capo>` y toda canción lleva la etiqueta `capo`.
+- **Partes.** Si la canción trae `sections` (y `order`), Capo es el único que interpreta su formato: cada parte es una sección
+  `p:<nombre>` y `order` es el arreglo `capo`; una parte sin letra dice «Instrumental». Sin `sections` se usa lo de abajo.
 - **Directivas.** `ChordProImporter` sigue a Capo (`song-pipeline.ts`): valores `Nombre[, N][, banderas][, label:][, transpose:]`,
   `repeat` y `start_of_extend` resueltos al terminar la canción (admiten referencias hacia adelante), voltas por número de pasada e
   `inline` solo en intro, final e interludio. Lo no resuelto vuelve como aviso (`import_with_warnings`). `capo.importer_version`
@@ -358,3 +360,10 @@ Un dispositivo emparejado con `Role::Source` solo puede enviar `ClientMsg::Playb
 `crates/core/tests/fixtures/playback.json`). El emparejamiento y la lógica de destino son puros (`crates/core/src/follow.rs`);
 el seguidor vive en `crates/app/src/service/follow.rs` y mueve el motor con `GoTo`. Los vínculos se guardan en el ajuste
 `follow.links` (una resincronización de Capo reemplaza la canción, no el vínculo). Las interfaces consultan `getFollow`.
+
+- **Partes de Capo.** `capoSection` (nombre de la parte, sin distinguir mayúsculas) manda sobre el vínculo guardado.
+- **Páginas.** `Next`/`Prev` dentro de la parte que suena no pausan el seguimiento.
+- **Adelanto.** Con `nextIndex`, cada mensaje fija un plazo (`lead_in_ms`: compás, tempo y largo de la parte menos el adelanto,
+  como mucho media parte) que dispara `follow_tick`, llamado cada 100 ms por el escritorio. El adelanto es `leadMs` del mensaje
+  o, si no viene, el ajuste `follow.leadMs` (`SetFollowLead`, 0 a 3000 ms, 1500 por defecto). Si tras adelantar cambia el plan
+  (otra parte, bucle, retroceso), se vuelve a lo que estaba en pantalla.

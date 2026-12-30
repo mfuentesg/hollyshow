@@ -23,6 +23,14 @@ import { useApi } from "../../api/context";
 import { useRemote } from "../remote/RemoteContext";
 
 const POLL_MS = 1000;
+/** How early a part's lyrics may show, and each option's label. */
+const LEADS = [
+  [0, "off"],
+  [1000, "s1"],
+  [1500, "s15"],
+  [2000, "s2"],
+  [3000, "s3"],
+] as const;
 
 /** `<select>` value of a link: `id:<section>`, `hold`, `clear` or "" (not linked). */
 function toValue(link: SectionLink | undefined): string {
@@ -153,6 +161,22 @@ export function FollowSettings() {
             {t("alerts.generic.detail")}
           </Notice>
         )}
+        <Field label={t("settings.follow.lead")} hint={t("settings.follow.leadHint")}>
+          {(id, describedBy) => (
+            <Select
+              id={id}
+              aria-describedby={describedBy}
+              value={status.leadMs}
+              onChange={(e) => void send({ kind: "setFollowLead", ms: Number(e.target.value) })}
+            >
+              {LEADS.map(([ms, label]) => (
+                <option key={ms} value={ms}>
+                  {t(`settings.follow.leads.${label}`)}
+                </option>
+              ))}
+            </Select>
+          )}
+        </Field>
         <div className="settings-actions">
           {!status.connected && (
             <Button icon={<IconQrCode />} onClick={() => openPanel("tracks")}>

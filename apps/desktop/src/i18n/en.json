@@ -761,6 +761,15 @@
         "notInService": "This song is not in the open service.",
         "unlinkedSection": "No lyrics chosen for this part.",
         "needsReview": "The lyrics changed: check what each part shows."
+      },
+      "lead": "Show lyrics early",
+      "leadHint": "Needs Holly Tracks to say which part comes next.",
+      "leads": {
+        "off": "Off",
+        "s1": "1 s",
+        "s15": "1.5 s",
+        "s2": "2 s",
+        "s3": "3 s"
       }
     },
     "capo": {

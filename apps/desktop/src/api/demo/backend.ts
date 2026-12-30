@@ -327,6 +327,9 @@ export function createDemoBackend(seed: DemoSeed = {}): DemoBackend {
       case "setFollow":
         follow.state = cmd.state;
         return ack(true);
+      case "setFollowLead":
+        follow.leadMs = cmd.ms;
+        return ack(true);
       case "saveSongLink":
         follow.link = cmd.link;
         return ack(true);
