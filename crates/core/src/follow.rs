@@ -68,6 +68,52 @@ pub struct PlaybackState {
     pub lead_ms: Option<u32>,
 }
 
+/// A section as it stands in the player's library, with nothing playing.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct CatalogSection {
+    pub section_id: String,
+    pub name: String,
+    #[serde(rename = "type")]
+    pub kind: String,
+    #[serde(default)]
+    pub capo_section: Option<String>,
+}
+
+/// One song of the player's library; its sections are in the song's order.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct CatalogSong {
+    pub song_id: String,
+    pub title: String,
+    #[serde(default)]
+    pub capo_song_id: Option<String>,
+    pub sections: Vec<CatalogSection>,
+}
+
+/// A song of the player's library that would not follow as it is.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct CatalogReview {
+    pub tracks_song_id: String,
+    pub title: String,
+    /// The library song it follows; `None` when there is none.
+    pub song_id: Option<SongId>,
+    /// The names of the sung sections with no lyrics to show.
+    pub parts: Vec<String>,
+}
+
+/// Whether the player's section type is one with words.
+pub fn is_sung(player_type: &str) -> bool {
+    matches!(
+        player_type,
+        "verse" | "preChorus" | "chorus" | "bridge" | "tag"
+    )
+}
+
 /// What one of the player's sections shows.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(tag = "kind", rename_all = "camelCase")]

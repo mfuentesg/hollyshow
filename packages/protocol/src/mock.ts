@@ -115,6 +115,9 @@ export function createMockApi(seed: MockSeed = {}): HollyApi & {
             },
           };
           break;
+        case "getFollowCatalog":
+          res = { kind: "followCatalog", total: 0, songs: [] };
+          break;
         case "unknown":
           res = { kind: "unknown" };
           break;

@@ -32,10 +32,10 @@ está en el historial de git.
 
 **Canciones y Capo**
 
-- [ ] Avisar en la app, canción por canción, qué secciones no calzan. La parte de Capo está: al sincronizar avisa de partes repetidas y de un orden que no cuadra. Falta comparar con Holly Tracks sin que esté sonando, para lo que tendría que enviar su catálogo.
+- [x] Avisar en la app, canción por canción, qué secciones no calzan: Ajustes › Holly Tracks lista las canciones por corregir.
 - [x] La sincronización no detecta canciones borradas en Capo ni las que quedaron fuera del alcance del token.
 - [x] Una reimportación completa (al cambiar el importador) pisa los cambios hechos en HollyShow sobre canciones de Capo.
-- [ ] El escenario ya no muestra acordes, porque se importa solo la letra. Para decidir: traerlos de Capo solo para el escenario.
+- [x] Acordes de Capo: decidido no traerlos, para que no aparezcan por error.
 
 **Operación**
 
@@ -46,11 +46,11 @@ está en el historial de git.
 
 **Interfaz**
 
-- [ ] El celular conserva sus botones anteriores y su espaciado: pasarlo al sistema del computador es un rediseño, con tableros. Ya responde al tocar y aparece con suavidad.
+- [x] El celular usa los mismos botones que el computador.
 - [x] Algunos textos generados por Rust («Sin título», créditos de imágenes) están solo en español.
 - [x] La barra de título de macOS no sigue el tema de la app.
-- [ ] Canvas de diseño sin tableros para: medios, importación, elección de letras para Holly Tracks, aviso de actualización y parte del tema claro.
-- [ ] Revisar aparte: un ítem de imagen en la cinta de Culto, el recorrido con VoiceOver y los umbrales del aviso de cuadros perdidos (3 en un minuto o menos de 24 por segundo).
+- [x] Canvas de diseño: medios, importación, elegir letra, aviso de actualización y tema claro.
+- [ ] Revisar a mano: un ítem de imagen en la cinta de Culto, el recorrido con VoiceOver (todos los controles ya tienen nombre) y los umbrales del aviso de cuadros perdidos (3 en un minuto o menos de 24 por segundo).
 
 ## Para más adelante (en pausa)
 

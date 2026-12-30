@@ -5,10 +5,10 @@ use super::AppService;
 use crate::guard::contain;
 use crate::usage::now_ms;
 use hollyshow_core::{
-    capo_links, lead_in_ms, occurrence, suggest_sections, suggest_song, target_slide, Command,
-    FollowProblem, FollowState, FollowStatus, ItemContent, ItemId, PlaybackPhase, PlaybackState,
-    Role, Section, SectionId, SectionLink, SessionId, Song, SongId, SongLink, Target,
-    DEFAULT_LEAD_MS, MAX_LEAD_MS,
+    capo_links, is_sung, lead_in_ms, occurrence, suggest_sections, suggest_song, target_slide,
+    CatalogReview, CatalogSong, Command, FollowProblem, FollowState, FollowStatus, ItemContent,
+    ItemId, PlaybackPhase, PlaybackSection, PlaybackState, Role, Section, SectionId, SectionLink,
+    SessionId, Song, SongId, SongLink, Target, DEFAULT_LEAD_MS, MAX_LEAD_MS,
 };
 use hollyshow_storage_api::SettingsRepo;
 use std::collections::{BTreeMap, BTreeSet};
@@ -61,6 +61,8 @@ pub(super) struct Follower {
     marks: Marks,
     by_hand: ByHand,
     playback: Option<PlaybackState>,
+    /// The player's library, as it last listed it.
+    catalog: Vec<CatalogSong>,
     /// The connected player's session; `None` once it drops.
     source: Option<SessionId>,
     /// (song, section index, pass) already acted on: only a change moves the slide.
@@ -168,6 +170,39 @@ impl Follower {
             (Some(saved), Some(section)) => *saved != mark(section),
             (None, Some(_)) => false,
         }
+    }
+}
+
+/// A listed song as the matching reads one, with nothing playing.
+fn as_playback(song: &CatalogSong) -> PlaybackState {
+    PlaybackState {
+        host_id: String::new(),
+        song_token: String::new(),
+        song_id: song.song_id.clone(),
+        title: song.title.clone(),
+        artist: None,
+        capo_song_id: song.capo_song_id.clone(),
+        phase: PlaybackPhase::Stopped,
+        setlist_index: None,
+        sections: song
+            .sections
+            .iter()
+            .map(|s| PlaybackSection {
+                section_id: s.section_id.clone(),
+                name: s.name.clone(),
+                kind: s.kind.clone(),
+                start_beat: 0.0,
+                length_beats: 0.0,
+                capo_section: s.capo_section.clone(),
+            })
+            .collect(),
+        section_index: None,
+        queued_index: None,
+        beat: 0.0,
+        bpm: 0.0,
+        pass: 0,
+        next_index: None,
+        lead_ms: None,
     }
 }
 
@@ -385,6 +420,77 @@ impl AppService {
             .map(|i| (playback.song_id.clone(), i, playback.pass));
     }
 
+    /// The player's whole library, on connect and when it changes.
+    pub fn catalog(&self, ctx: &super::ClientCtx, songs: Vec<CatalogSong>) {
+        if ctx.role != Role::Source {
+            return;
+        }
+        let mut follower = self.follower();
+        if follower.source.as_ref().is_some_and(|s| *s != ctx.session) {
+            return;
+        }
+        follower.catalog = songs;
+    }
+
+    /// How many songs the player listed, and those that would not follow as they are.
+    pub(super) fn follow_catalog(&self) -> (u32, Vec<CatalogReview>) {
+        let follower = self.follower();
+        let mut review: Vec<CatalogReview> = follower
+            .catalog
+            .iter()
+            .filter_map(|song| self.review(&follower, song))
+            .collect();
+        review.sort_by_cached_key(|r| r.title.to_lowercase());
+        let total = u32::try_from(follower.catalog.len()).unwrap_or(u32::MAX);
+        (total, review)
+    }
+
+    /// What is wrong with one of the player's songs, if anything, as if it were playing.
+    fn review(&self, follower: &Follower, listed: &CatalogSong) -> Option<CatalogReview> {
+        let playback = as_playback(listed);
+        let linked = self.effective_link(follower, &playback);
+        let song = match &linked {
+            Some(l) => self.song(&l.link.song_id),
+            None => self.library_song(&playback),
+        };
+        let mut found = CatalogReview {
+            tracks_song_id: listed.song_id.clone(),
+            title: listed.title.clone(),
+            song_id: song.as_ref().map(|s| s.id.clone()),
+            parts: Vec::new(),
+        };
+        let Some(song) = song else {
+            return Some(found);
+        };
+        let suggested = suggest_sections(&playback.sections, &song);
+        let chosen = follower.by_hand.get(&listed.song_id);
+        let mut seen = BTreeSet::new();
+        for part in &listed.sections {
+            let id = part.section_id.as_str();
+            if !seen.insert(id) {
+                continue;
+            }
+            let to = linked.as_ref().and_then(|l| l.link.sections.get(id));
+            let fine = match to {
+                Some(SectionLink::Section { id: to }) => {
+                    song.section(to).is_some()
+                        && (linked.as_ref().is_some_and(|l| l.by_name.contains_key(id))
+                            || !follower.changed_since_linked(&listed.song_id, &song, to))
+                }
+                Some(SectionLink::Clear) => true,
+                // Holding is what parts without words do; on a sung one it has to be a choice.
+                Some(SectionLink::Hold) => {
+                    !is_sung(&part.kind) || chosen.is_some_and(|c| c.contains(id))
+                }
+                None => !is_sung(&part.kind) || suggested.contains_key(id),
+            };
+            if !fine {
+                found.parts.push(part.name.clone());
+            }
+        }
+        (!found.parts.is_empty()).then_some(found)
+    }
+
     pub fn playback_disconnected(&self, session: &SessionId) {
         let mut follower = self.follower();
         if follower.source.as_ref() == Some(session) {
@@ -472,23 +578,25 @@ impl AppService {
         }
     }
 
+    /// The library song with the player's Capo id, else the one with its title.
+    fn library_song(&self, playback: &PlaybackState) -> Option<Song> {
+        let from_capo = playback
+            .capo_song_id
+            .as_ref()
+            .and_then(|id| self.song(&SongId::new(format!("capo:{id}"))));
+        from_capo.or_else(|| {
+            let found = self.repos.songs.search(&playback.title, 50).ok()?;
+            let id = suggest_song(&playback.title, playback.artist.as_deref(), &found)?;
+            self.song(&id)
+        })
+    }
+
     /// The library song the player's song is, when at least one of its sections matches.
     fn automatic_link(&self, playback: &PlaybackState) -> Option<SongLink> {
         if playback.song_id.is_empty() {
             return None;
         }
-        let from_capo = playback
-            .capo_song_id
-            .as_ref()
-            .and_then(|id| self.song(&SongId::new(format!("capo:{id}"))));
-        let song = match from_capo {
-            Some(song) => song,
-            None => {
-                let found = self.repos.songs.search(&playback.title, 50).ok()?;
-                let id = suggest_song(&playback.title, playback.artist.as_deref(), &found)?;
-                self.song(&id)?
-            }
-        };
+        let song = self.library_song(playback)?;
         let found = suggest_sections(&playback.sections, &song);
         if found.is_empty() {
             return None;
@@ -1068,6 +1176,94 @@ mod tests {
             app.engine().view().blackout,
             "following never lifts blackout"
         );
+    }
+
+    fn listed(id: &str, title: &str, parts: &[(&str, &str)]) -> CatalogSong {
+        CatalogSong {
+            song_id: id.into(),
+            title: title.into(),
+            capo_song_id: None,
+            sections: parts
+                .iter()
+                .map(|(name, kind)| CatalogSection {
+                    section_id: (*name).into(),
+                    name: (*name).into(),
+                    kind: (*kind).into(),
+                    capo_section: None,
+                })
+                .collect(),
+        }
+    }
+
+    fn review(app: &AppService) -> (u32, Vec<CatalogReview>) {
+        match app.query(&op(), &QueryRequest::GetFollowCatalog) {
+            Ok(QueryResponse::FollowCatalog { total, songs }) => (total, songs),
+            other => panic!("unexpected {other:?}"),
+        }
+    }
+
+    #[test]
+    fn the_catalog_names_the_parts_that_would_not_follow() {
+        let app = app(&store());
+        app.catalog(
+            &source(),
+            vec![
+                listed(
+                    "A",
+                    "Santo",
+                    &[
+                        ("Verso 1", "verse"),
+                        ("Intro", "intro"),
+                        ("Puente", "bridge"),
+                    ],
+                ),
+                listed("B", "Santo", &[("Verso 1", "verse"), ("Coro", "chorus")]),
+                listed("C", "Desconocida", &[("Verso 1", "verse")]),
+            ],
+        );
+        let (total, songs) = review(&app);
+        assert_eq!(total, 3);
+        assert_eq!(
+            songs,
+            [
+                CatalogReview {
+                    tracks_song_id: "C".into(),
+                    title: "Desconocida".into(),
+                    song_id: None,
+                    parts: vec![],
+                },
+                CatalogReview {
+                    tracks_song_id: "A".into(),
+                    title: "Santo".into(),
+                    song_id: Some(SongId::new("s1")),
+                    parts: vec!["Puente".into()],
+                },
+            ]
+        );
+    }
+
+    #[test]
+    fn a_part_the_operator_settled_is_not_named_and_a_new_catalog_replaces_the_old() {
+        let app = app(&store());
+        let song = listed("T", "Santo", &[("V", "verse"), ("B", "bridge")]);
+        app.catalog(&source(), vec![song.clone()]);
+        assert_eq!(review(&app).1[0].parts, ["B"]);
+
+        let mut chosen = link("s1");
+        chosen.sections.remove("C");
+        chosen.sections.insert("B".into(), SectionLink::Hold);
+        run(&app, Command::SaveSongLink { link: chosen });
+        assert_eq!(review(&app), (1, vec![]));
+
+        app.catalog(&source(), vec![]);
+        assert_eq!(review(&app), (0, vec![]));
+    }
+
+    #[test]
+    fn only_a_source_sends_a_catalog() {
+        let app = app(&store());
+        app.catalog(&op(), vec![listed("A", "Santo", &[])]);
+        assert_eq!(review(&app), (0, vec![]));
     }
 
     #[test]

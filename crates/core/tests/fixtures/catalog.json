@@ -1,0 +1,20 @@
+{
+  "type": "catalog",
+  "songs": [
+    {
+      "songId": "7B1E2C9A-4C1D-4B8E-9A57-0C6E2F1D3A10",
+      "title": "Sublime gracia",
+      "capoSongId": "capo-123",
+      "sections": [
+        { "sectionId": "0F5A8B3E-1111-4C1D-8E2F-000000000001", "name": "Verso 1", "type": "verse" },
+        {
+          "sectionId": "0F5A8B3E-1111-4C1D-8E2F-000000000002",
+          "name": "Coro",
+          "type": "chorus",
+          "capoSection": "Coro"
+        }
+      ]
+    },
+    { "songId": "7B1E2C9A-4C1D-4B8E-9A57-0C6E2F1D3A11", "title": "Santo", "sections": [] }
+  ]
+}

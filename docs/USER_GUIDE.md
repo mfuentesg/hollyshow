@@ -191,6 +191,7 @@ HollyShow puede mover la letra sola cuando Holly Tracks cambia de canción o de 
 - Si la parte que suena tiene varias diapositivas, avanza a mano con «Siguiente» y «Anterior»: dentro de esa parte el seguimiento no se pausa; salir de ella sí lo pausa. Al pulsar «Retomar» dentro de la parte, la diapositiva se queda donde está.
 - La letra de la parte siguiente puede entrar un poco antes que la música: 1,5 s por defecto, y lo ajustas en Ajustes > Holly Tracks, en «Adelantar la letra» (de «No» a 3 s). Una canción puede traer su propio adelanto desde Holly Tracks, que manda sobre ese ajuste, y en una parte muy corta nunca se adelanta más de la mitad. Solo funciona si Holly Tracks avisa qué parte viene; si no, la letra cambia al empezar la parte.
 - Si Holly Tracks dice de qué parte de Capo se trata, se usa esa parte. Lo que tú hayas cambiado a mano (por ejemplo, «Mantener la diapositiva» o «Limpiar») se respeta.
+- Antes de tocar, Ajustes > Holly Tracks lista en «Canciones por corregir» las de la biblioteca de Holly Tracks que no están en HollyShow o que tienen partes cantadas sin letra. Aparece con Holly Tracks conectado y actualizado.
 - Si la letra o el tipo de una parte cambian (por ejemplo, al sincronizar con Capo), la pantalla no cambia y la franja lo dice: pulsa «Revisar letra» y luego «Guardar».
 - Solo se escucha a un Holly Tracks a la vez.
 - Holly Tracks no puede conectarse si el remoto usa HTTPS.

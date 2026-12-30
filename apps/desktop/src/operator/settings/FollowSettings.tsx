@@ -1,4 +1,5 @@
 import type {
+  CatalogReview,
   FollowState,
   FollowStatus,
   SectionLink,
@@ -23,6 +24,8 @@ import { useApi } from "../../api/context";
 import { useRemote } from "../remote/RemoteContext";
 
 const POLL_MS = 1000;
+/** The library review reads every song, so it is asked for less often than the status. */
+const REVIEW_MS = 5000;
 /** How early a part's lyrics may show, and each option's label. */
 const LEADS = [
   [0, "off"],
@@ -58,6 +61,7 @@ export function FollowSettings() {
     sections: Record<string, string>;
   }>({ of: "", songId: null, sections: {} });
   const [error, setError] = useState(false);
+  const [review, setReview] = useState<{ total: number; songs: CatalogReview[] } | null>(null);
 
   const trackId = status?.playback?.songId ?? "";
   const edits = draft.of === trackId ? draft : { of: trackId, songId: null, sections: {} };
@@ -77,6 +81,17 @@ export function FollowSettings() {
     const timer = setInterval(() => void refresh(), POLL_MS);
     return () => clearInterval(timer);
   }, [refresh]);
+
+  useEffect(() => {
+    const read = () =>
+      void api
+        .query({ kind: "getFollowCatalog" })
+        .then((r) => setReview({ total: r.total, songs: r.songs }))
+        .catch(() => setError(true));
+    read();
+    const timer = setInterval(read, REVIEW_MS);
+    return () => clearInterval(timer);
+  }, [api]);
 
   useEffect(() => {
     void api
@@ -263,6 +278,32 @@ export function FollowSettings() {
             </Button>
           </div>
         </form>
+      )}
+
+      {review && review.songs.length > 0 && (
+        <section className="card" aria-labelledby="follow-review">
+          <h2 className="card__title" id="follow-review">
+            {t("settings.follow.catalog.title")}
+          </h2>
+          <p className="muted">
+            {t("settings.follow.catalog.summary", {
+              count: review.songs.length,
+              total: review.total,
+            })}
+          </p>
+          <ul className="follow-review">
+            {review.songs.map((s) => (
+              <li key={s.tracksSongId}>
+                <strong>{s.title}</strong>
+                <span className="muted">
+                  {s.songId
+                    ? t("settings.follow.catalog.parts", { parts: s.parts.join(", ") })
+                    : t("settings.follow.catalog.missing")}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
       )}
     </div>
   );

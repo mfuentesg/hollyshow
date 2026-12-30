@@ -109,4 +109,24 @@ describe("FollowSettings", () => {
     expect(backend.follow.leadMs).toBe(2000);
     await waitFor(() => expect(lead).toHaveValue("2000"));
   });
+
+  it("names the songs of Holly Tracks that would not follow", async () => {
+    const { backend } = renderApp("/operator/settings/tracks");
+    backend.followCatalog = {
+      total: 3,
+      songs: [
+        { tracksSongId: "A", title: "Santo", songId: "s1", parts: ["Puente", "Coro 2"] },
+        { tracksSongId: "B", title: "Nueva", songId: null, parts: [] },
+      ],
+    };
+    const card = await screen.findByRole(
+      "region",
+      { name: "Canciones por corregir" },
+      { timeout: 6000 },
+    );
+    expect(card).toHaveTextContent("Santo");
+    expect(card).toHaveTextContent("Sin letra para: Puente, Coro 2");
+    expect(card).toHaveTextContent("No está en HollyShow");
+    expect(card).toHaveTextContent("2 de 3 canciones de Holly Tracks no seguirán bien.");
+  }, 10000);
 });

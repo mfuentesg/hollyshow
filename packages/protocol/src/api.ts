@@ -22,6 +22,7 @@ export interface QueryResponseKinds {
   searchBible: "bibleHits";
   listThemes: "themes";
   getFollow: "follow";
+  getFollowCatalog: "followCatalog";
   unknown: "unknown";
 }
 

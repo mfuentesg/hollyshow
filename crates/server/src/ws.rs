@@ -21,6 +21,9 @@ use tokio::time::{interval, sleep_until, timeout, Instant, MissedTickBehavior};
 
 /// Largest frame accepted from a client; a hello or a command is a few hundred bytes.
 pub const MAX_FRAME_BYTES: usize = 64 * 1024;
+/// A paired player is also allowed its library: the socket takes this much, and everyone else is
+/// held to [`MAX_FRAME_BYTES`].
+pub const MAX_SOURCE_FRAME_BYTES: usize = 4 * 1024 * 1024;
 /// Consecutive undecodable frames tolerated before the socket is dropped.
 const MAX_BAD_FRAMES: u32 = 8;
 /// Consecutive rate-limited frames tolerated before the socket is dropped.
@@ -193,6 +196,14 @@ pub async fn run(shared: Arc<Shared>, ip: IpAddr, mut socket: WebSocket) {
             .await
         }
     };
+    if hello.len() > MAX_FRAME_BYTES {
+        return close(
+            &mut socket,
+            &shared,
+            Some(reject("bad_request", "mensaje demasiado grande")),
+        )
+        .await;
+    }
     let Ok(ClientMsg::Hello {
         protocol_min,
         protocol_max,
@@ -391,6 +402,9 @@ async fn session_loop(
                 let Some(Ok(frame)) = frame else { return };
                 deadline = Instant::now() + cfg.idle_timeout();
                 let text = match frame {
+                    Message::Text(t) if t.len() > MAX_FRAME_BYTES && ctx.role != Role::Source => {
+                        return close(socket, shared, Some(reject("bad_request", "mensaje demasiado grande"))).await;
+                    }
                     Message::Text(t) => t,
                     Message::Close(_) => return,
                     Message::Binary(_) => { bad_frames += 1; if bad_frames > MAX_BAD_FRAMES { return } else { continue } }
@@ -489,6 +503,10 @@ async fn handle(service: &Arc<AppService>, ctx: &ClientCtx, msg: ClientMsg) -> V
             // Reads the library from SQLite: keep it off the async workers.
             let (svc, c) = (service.clone(), ctx.clone());
             let _ = tokio::task::spawn_blocking(move || svc.playback(&c, playback)).await;
+            Vec::new()
+        }
+        ClientMsg::Catalog { songs } => {
+            service.catalog(ctx, songs);
             Vec::new()
         }
         ClientMsg::Hello { .. } | ClientMsg::Unknown => Vec::new(),

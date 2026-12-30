@@ -7,7 +7,7 @@ use crate::bible::{BibleHit, BibleVersion, Passage, Verse, VersionCode};
 use crate::command::Command;
 use crate::error::{CoreError, WireError};
 use crate::event::Event;
-use crate::follow::{FollowStatus, PlaybackState};
+use crate::follow::{CatalogReview, CatalogSong, FollowStatus, PlaybackState};
 use crate::ids::{CommandId, PlaylistId, QueryId, SongId};
 use crate::playlist::{Playlist, PlaylistSummary};
 use crate::song::{Song, SongSummary};
@@ -28,6 +28,7 @@ pub const CAPABILITIES: &[&str] = &[
     "stage-feed",
     "live-edit",
     "follow",
+    "catalog",
 ];
 
 /// Picks the protocol revision for a client that supports `[client_min, client_max]`.
@@ -183,6 +184,8 @@ pub enum QueryRequest {
         #[serde(default)]
         song_id: Option<SongId>,
     },
+    /// Which of the player's songs would not follow as they are.
+    GetFollowCatalog,
     /// A query from a newer protocol revision; answered with `unsupported`.
     #[serde(other)]
     Unknown,
@@ -222,6 +225,12 @@ pub enum QueryResponse {
     },
     Follow {
         status: Box<FollowStatus>,
+    },
+    FollowCatalog {
+        /// How many songs the player listed.
+        total: u32,
+        /// Only those with something to fix, by title.
+        songs: Vec<CatalogReview>,
     },
     /// Placeholder so old clients survive new response kinds.
     #[serde(other)]
@@ -267,6 +276,11 @@ pub enum ClientMsg {
     /// Only accepted from [`Role::Source`].
     Playback {
         playback: PlaybackState,
+    },
+    /// The player's whole library, replacing the one sent before. Only accepted from
+    /// [`Role::Source`].
+    Catalog {
+        songs: Vec<CatalogSong>,
     },
     /// A frame type from a newer protocol revision; answered with an `unsupported` error.
     #[serde(other)]
@@ -426,6 +440,20 @@ impl Ack {
 mod tests {
     use super::*;
     use serde_json::json;
+
+    #[test]
+    fn the_players_catalog_is_read_as_it_sends_it() {
+        let msg: ClientMsg =
+            serde_json::from_str(include_str!("../tests/fixtures/catalog.json")).unwrap();
+        let ClientMsg::Catalog { songs } = msg else {
+            panic!("unexpected {msg:?}");
+        };
+        assert_eq!(songs[0].capo_song_id.as_deref(), Some("capo-123"));
+        assert_eq!(songs[0].sections[1].capo_section.as_deref(), Some("Coro"));
+        assert!(songs[1].sections.is_empty());
+        assert!(CAPABILITIES.contains(&"catalog"));
+        assert!(!Role::Source.can_query(&QueryRequest::GetFollowCatalog));
+    }
 
     #[test]
     fn a_source_reports_playback_and_nothing_else() {

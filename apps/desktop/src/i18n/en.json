@@ -791,6 +791,12 @@
         "s15": "1.5 s",
         "s2": "2 s",
         "s3": "3 s"
+      },
+      "catalog": {
+        "title": "Songs to fix",
+        "summary": "{{count}} of {{total}} Holly Tracks songs will not follow properly.",
+        "missing": "Not in HollyShow",
+        "parts": "No lyrics for: {{parts}}"
       }
     },
     "capo": {

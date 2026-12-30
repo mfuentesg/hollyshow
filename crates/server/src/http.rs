@@ -737,8 +737,8 @@ async fn ws_upgrade(
     }
     let ip = addr.ip();
     upgrade
-        .max_message_size(ws::MAX_FRAME_BYTES)
-        .max_frame_size(ws::MAX_FRAME_BYTES)
+        .max_message_size(ws::MAX_SOURCE_FRAME_BYTES)
+        .max_frame_size(ws::MAX_SOURCE_FRAME_BYTES)
         .on_upgrade(move |socket| ws::run(s, ip, socket))
 }
 

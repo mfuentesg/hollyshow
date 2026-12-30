@@ -6,6 +6,7 @@ import {
   type ApiUpdate,
   type BibleVersion,
   type Command,
+  type CatalogReview,
   type FollowStatus,
   type HollyApi,
   type MonitorInfo,
@@ -67,6 +68,8 @@ export interface DemoBackend {
   readonly state: PresentationState;
   /** What the follow screen shows; tests and the demo change it directly. */
   follow: FollowStatus;
+  /** What the review of the player's library answers; tests change it. */
+  followCatalog: { total: number; songs: CatalogReview[] };
 }
 
 const LOCKED = new Set(["updateSlide", "setOutputLook", "removeOutput"]);
@@ -312,6 +315,7 @@ export function createDemoBackend(seed: DemoSeed = {}): DemoBackend {
     problem: null,
     leadMs: 1500,
   };
+  let followCatalog: DemoBackend["followCatalog"] = { total: 0, songs: [] };
 
   async function dispatch(cmd: Command): Promise<Ack> {
     log.push(cmd);
@@ -537,6 +541,9 @@ export function createDemoBackend(seed: DemoSeed = {}): DemoBackend {
         break;
       case "getFollow":
         res = { kind: "follow", status: structuredClone(follow) };
+        break;
+      case "getFollowCatalog":
+        res = { kind: "followCatalog", ...structuredClone(followCatalog) };
         break;
       case "unknown":
         res = { kind: "unknown" };
@@ -855,6 +862,12 @@ export function createDemoBackend(seed: DemoSeed = {}): DemoBackend {
     api,
     host,
     follow,
+    get followCatalog() {
+      return followCatalog;
+    },
+    set followCatalog(value) {
+      followCatalog = value;
+    },
     get state() {
       return state;
     },

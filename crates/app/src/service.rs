@@ -494,6 +494,11 @@ impl AppService {
                 })
                 .ok_or_else(|| WireError::from(CoreError::Internal));
         }
+        if matches!(q, QueryRequest::GetFollowCatalog) {
+            return contain("follow", || self.follow_catalog())
+                .map(|(total, songs)| QueryResponse::FollowCatalog { total, songs })
+                .ok_or_else(|| WireError::from(CoreError::Internal));
+        }
         match contain("query", || query::execute(&self.repos, q)) {
             Some(Ok(r)) => Ok(r),
             Some(Err(e)) => Err(query::wire_error(&e)),

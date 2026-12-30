@@ -1018,6 +1018,46 @@ async fn a_paired_source_reports_playback_and_its_drop_is_noticed() {
     panic!("the dropped player still shows as connected");
 }
 
+#[tokio::test]
+async fn a_source_may_send_a_large_catalog_and_others_may_not() {
+    let h = start().await;
+    let token = pair(&h, Role::Source, "Holly Tracks").await;
+    let (mut source, _) = join(&h, "source", Some(&token)).await;
+    let operator = pair(&h, Role::Operator, "Operador").await;
+    let (mut op, _) = join(&h, "operator", Some(&operator)).await;
+    let songs: Vec<Value> = (0..2000)
+        .map(|i| json!({"songId": format!("id-{i}"), "title": "Santo".repeat(20), "sections": []}))
+        .collect();
+    let catalog = json!({"type": "catalog", "songs": songs});
+    assert!(catalog.to_string().len() > 64 * 1024);
+    send(&mut source, catalog.clone()).await;
+    send(&mut source, json!({"type": "ping", "t": 1})).await;
+    recv_type(&mut source, "pong").await;
+    send(
+        &mut op,
+        json!({"type": "query", "id": "c", "query": {"kind": "getFollowCatalog"}}),
+    )
+    .await;
+    let reply = recv_type(&mut op, "queryResult").await;
+    assert_eq!(reply["result"]["total"], 2000);
+
+    send(&mut op, catalog).await;
+    let mut closed = false;
+    while let Some(Ok(frame)) = tokio::time::timeout(Duration::from_secs(5), op.next())
+        .await
+        .unwrap()
+    {
+        if matches!(frame, Message::Close(_)) {
+            closed = true;
+            break;
+        }
+    }
+    assert!(
+        closed,
+        "an oversized frame from an operator ends the socket"
+    );
+}
+
 async fn follow_status(ws: &mut Ws, id: &str) -> Value {
     send(
         ws,

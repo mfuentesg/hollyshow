@@ -33,7 +33,7 @@ pub(crate) fn execute(repos: &Repos, q: &QueryRequest) -> StorageResult<QueryRes
         QueryRequest::ListThemes => QueryResponse::Themes {
             items: repos.themes.list()?,
         },
-        QueryRequest::GetFollow { .. } | QueryRequest::Unknown => {
+        QueryRequest::GetFollow { .. } | QueryRequest::GetFollowCatalog | QueryRequest::Unknown => {
             return Err(StorageError::Invalid("unsupported query".into()));
         }
     })
