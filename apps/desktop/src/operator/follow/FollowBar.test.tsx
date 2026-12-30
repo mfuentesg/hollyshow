@@ -25,6 +25,29 @@ describe("FollowBar", () => {
     await i18n.changeLanguage("es");
   });
 
+  it("stays out of the way of someone who does not use Holly Tracks", async () => {
+    const r = renderApp("/operator");
+    await screen.findByRole("complementary", { name: "Orden del culto" });
+    await waitFor(() => expect(screen.queryByRole("region", { name: "Holly Tracks" })).toBeNull());
+    expect(r.backend.follow.state).toBe("off");
+  });
+
+  it("resumes with the R key", async () => {
+    const user = userEvent.setup();
+    const { backend } = await connected({ state: "held" });
+    await screen.findByRole("button", { name: "Retomar" }, { timeout: 3000 });
+    await user.keyboard("r");
+    await waitFor(() => expect(backend.follow.state).toBe("following"));
+  });
+
+  it("does nothing with R unless it is paused", async () => {
+    const user = userEvent.setup();
+    const { backend } = await connected({ state: "off" });
+    await screen.findByRole("button", { name: "Seguir la música" }, { timeout: 3000 });
+    await user.keyboard("r");
+    expect(backend.follow.state).toBe("off");
+  });
+
   it("resumes following from the main screen", async () => {
     const user = userEvent.setup();
     const { backend } = await connected({ state: "held" });
@@ -86,6 +109,8 @@ describe("FollowBar", () => {
   it("opens the Holly Tracks panel without turning remote control on", async () => {
     const user = userEvent.setup();
     const { backend } = renderApp("/operator", { remoteEnabled: false });
+    // Someone who follows, with the player gone.
+    backend.follow.state = "held";
     const bar = await screen.findByRole("region", { name: "Holly Tracks" });
     await user.click(await within(bar).findByRole("button", { name: "Conectar" }));
     expect(await screen.findByRole("dialog", { name: "Control remoto" })).toBeInTheDocument();

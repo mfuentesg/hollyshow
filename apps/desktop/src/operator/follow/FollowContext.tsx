@@ -10,6 +10,7 @@ import {
   type ReactNode,
 } from "react";
 import { useApi } from "../../api/context";
+import { decideKey, targetKind } from "../../lib/shortcuts";
 import { useOperator } from "../OperatorContext";
 
 const POLL_MS = 1000;
@@ -78,6 +79,30 @@ export function FollowProvider({ children }: { children: ReactNode }) {
     added.current = songId;
     void addSong();
   }, [status, songId, addSong]);
+
+  // R resumes from any screen, and only when there is something to resume.
+  const held = status?.state === "held";
+  useEffect(() => {
+    if (!held) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.defaultPrevented || e.isComposing || e.repeat) return;
+      const r = decideKey(
+        {
+          key: e.key,
+          ctrl: e.ctrlKey,
+          meta: e.metaKey,
+          shift: e.shiftKey,
+          alt: e.altKey,
+          target: targetKind(e.target),
+        },
+        { buffer: "", at: 0 },
+        Date.now(),
+      );
+      if (r.action?.type === "resume") void setState("following");
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [held, setState]);
 
   const value = useMemo(() => ({ status, setState, addSong }), [status, setState, addSong]);
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;

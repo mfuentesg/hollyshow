@@ -178,12 +178,12 @@ Si usas Capo para mantener tu repertorio, HollyShow puede traer esas canciones a
 
 HollyShow puede mover la letra sola cuando Holly Tracks cambia de canción o de sección.
 
-1. En **Culto**, sobre la cinta de diapositivas, pulsa **Conectar** (o **Remoto**, arriba a la derecha), enciende el control remoto si está apagado y pulsa **Conectar Holly Tracks**.
+1. Pulsa **Remoto**, arriba a la derecha, enciende el control remoto si está apagado y pulsa **Conectar Holly Tracks**.
 2. En Holly Tracks, en el iPad o Mac que reproduce, abre **Conectar**, toca **Enviar a HollyShow** y escanea el código.
-3. Pulsa «Seguir la música». La franja sobre la cinta dice qué suena, si la letra lo sigue y, si no, por qué.
+3. Pulsa «Seguir la música». La franja sobre la cinta dice qué suena, si la letra lo sigue y, si no, por qué. La franja solo aparece cuando Holly Tracks está conectado o el seguimiento ya está activado.
 4. Las canciones con el mismo título se reconocen solas y se agregan al culto al sonar. Si no encuentra la letra, pulsa «Elegir letra», revisa qué muestra cada parte y pulsa «Guardar».
 
-- Si avanzas o retrocedes fuera de la parte que suena, o usas Negro, Sin texto, Logo o la Biblia, el seguimiento queda **en pausa** hasta que pulses «Retomar».
+- Si avanzas o retrocedes fuera de la parte que suena, o usas Negro, Sin texto, Logo o la Biblia, el seguimiento queda **en pausa** hasta que pulses «Retomar» o la tecla **R**. Si solo tapaste la pantalla (Negro, Sin texto o Logo), al quitarlo se retoma solo.
 - Si se corta la conexión, la pantalla se queda como estaba.
 - Si la parte que suena tiene varias diapositivas, avanza a mano con «Siguiente» y «Anterior»: dentro de esa parte el seguimiento no se pausa; salir de ella sí lo pausa. Al pulsar «Retomar» dentro de la parte, la diapositiva se queda donde está.
 - La letra de la parte siguiente puede entrar un poco antes que la música: 1,5 s por defecto, y lo ajustas en Ajustes > Holly Tracks, en «Adelantar la letra» (de «No» a 3 s). Una canción puede traer su propio adelanto desde Holly Tracks, que manda sobre ese ajuste, y en una parte muy corta nunca se adelanta más de la mitad. Solo funciona si Holly Tracks avisa qué parte viene; si no, la letra cambia al empezar la parte.

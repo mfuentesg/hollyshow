@@ -22,6 +22,7 @@ export type ShortcutAction =
   | { type: "redo" }
   | { type: "palette" }
   | { type: "help" }
+  | { type: "resume" }
   | { type: "settings" }
   | { type: "jump"; section: string; to: "live" | "preview" };
 
@@ -54,6 +55,7 @@ export function targetKind(el: EventTarget | null): TargetKind {
  *  Enter                            preview -> live
  *  V1 V2 C P U I F T N              jump to a section (Shift = to preview)
  *  B  L  X                          black / logo / clear
+ *  R                                 resume following Holly Tracks
  *  Ctrl+K  Ctrl+Z  Ctrl+Shift+Z     palette / undo / redo      ?  help
  */
 export function decideKey(e: KeyInput, buffer: KeyBuffer, now: number): ShortcutResult {
@@ -93,6 +95,7 @@ export function decideKey(e: KeyInput, buffer: KeyBuffer, now: number): Shortcut
   if (k === "?") return { action: { type: "help" }, buffer, consume: true };
   if (lower === "b") return { action: { type: "blackout" }, buffer, consume: true };
   if (lower === "l") return { action: { type: "logo" }, buffer, consume: true };
+  if (lower === "r") return { action: { type: "resume" }, buffer, consume: false };
   if (lower === "x") return { action: { type: "clear" }, buffer, consume: true };
 
   if (k.length === 1 && isSectionKeyChar(k)) {

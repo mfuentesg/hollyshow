@@ -189,6 +189,7 @@ impl AppService {
         let paging = taken_from
             .as_deref()
             .is_some_and(|f| self.stays_in_part(f, &cmd));
+        let cmd_kind = cmd.clone();
         let ack = match cmd {
             Command::ShowBible {
                 passage,
@@ -249,9 +250,12 @@ impl AppService {
         };
         if ack.ok && !ack.duplicate {
             if let Some(follower) = taken_from.as_deref_mut().filter(|_| !paging) {
-                self.hold_following(follower);
+                self.hold_following(follower, &cmd_kind);
             }
             drop(taken_from);
+            if follow::uncovers(&cmd_kind) {
+                self.resume_following_uncovered();
+            }
             self.note_usage();
             self.persist();
         }

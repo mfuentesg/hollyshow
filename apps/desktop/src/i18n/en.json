@@ -184,7 +184,8 @@
     "logo": "logo",
     "palette": "command palette",
     "settings": "open settings",
-    "reorder": "move item in the order"
+    "reorder": "move item in the order",
+    "resume": "resume Holly Tracks"
   },
   "service": {
     "title": "Service order",

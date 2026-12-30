@@ -33,7 +33,8 @@ export function FollowBar() {
   const nav = useNavigate();
   const { openPanel } = useRemote();
   const { status, setState, addSong } = useFollow();
-  if (!status) return null;
+  // Never followed and nothing connected: whoever does not use Holly Tracks sees no strip.
+  if (!status || (status.state === "off" && !status.connected)) return null;
 
   const v = followView(status);
   const { main, fix } = v;

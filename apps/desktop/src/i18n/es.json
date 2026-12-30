@@ -184,7 +184,8 @@
     "logo": "logo",
     "palette": "paleta de comandos",
     "settings": "abrir ajustes",
-    "reorder": "mover ítem del orden"
+    "reorder": "mover ítem del orden",
+    "resume": "retomar Holly Tracks"
   },
   "service": {
     "title": "Orden del culto",

@@ -73,6 +73,8 @@ pub(super) struct Follower {
     due: Option<Due>,
     /// The next part, already up.
     ahead: Option<Ahead>,
+    /// Following is held only because the screen is covered: uncovering it resumes.
+    covered: bool,
 }
 
 #[derive(Clone, Copy)]
@@ -206,6 +208,24 @@ pub(super) fn takes_over(cmd: &Command, role: Role) -> bool {
         Command::Blackout { on } | Command::Clear { on } | Command::Logo { on } => *on,
         _ => false,
     }
+}
+
+/// Commands that take a cover (black, clear, logo) off the screen.
+pub(super) fn uncovers(cmd: &Command) -> bool {
+    matches!(
+        cmd,
+        Command::Blackout { on: false }
+            | Command::Clear { on: false }
+            | Command::Logo { on: false }
+    )
+}
+
+/// Covering the screen, as opposed to putting something else on it.
+fn covers(cmd: &Command) -> bool {
+    matches!(
+        cmd,
+        Command::Blackout { on: true } | Command::Clear { on: true } | Command::Logo { on: true }
+    )
 }
 
 /// The link in force, and which of its sections the player's Capo part names settled.
@@ -399,6 +419,7 @@ impl AppService {
     pub(super) fn set_follow(&self, state: FollowState) {
         let mut follower = self.follower();
         follower.state = state;
+        follower.covered = false;
         self.save_follow_state(state);
         follower.applied = None;
         follower.ahead = None;
@@ -422,9 +443,26 @@ impl AppService {
     }
 
     /// The operator took over: remembered, so a restart does not move their screen.
-    pub(super) fn hold_following(&self, follower: &mut Follower) {
-        if follower.hold() {
+    pub(super) fn hold_following(&self, follower: &mut Follower, cmd: &Command) {
+        let held = follower.hold();
+        follower.covered = covers(cmd) && (held || follower.covered);
+        if held {
             self.save_follow_state(follower.state);
+        }
+    }
+
+    /// Once nothing covers the screen, a hold that was only the cover's ends by itself.
+    pub(super) fn resume_following_uncovered(&self) {
+        let view = self.engine.view();
+        if view.blackout || view.clear || view.logo {
+            return;
+        }
+        let resume = {
+            let follower = self.follower();
+            follower.covered && follower.state == FollowState::Held
+        };
+        if resume {
+            self.set_follow(FollowState::Following);
         }
     }
 
@@ -975,6 +1013,39 @@ mod tests {
         app.playback(&source(), playing(Some(1)));
         assert_eq!(live(&app).as_deref(), Some("coro"));
         assert_eq!(status(&app).problem, None);
+    }
+
+    #[test]
+    fn taking_off_black_goes_back_to_following_by_itself() {
+        let app = app(&store());
+        app.playback(&source(), playing(Some(0)));
+        follow(&app, "s1");
+        run(&app, Command::Blackout { on: true });
+        run(&app, Command::Clear { on: true });
+        app.playback(&source(), playing(Some(1)));
+        run(&app, Command::Blackout { on: false });
+        // Still covered: the words are hidden.
+        assert_eq!(status(&app).state, FollowState::Held);
+        run(&app, Command::Clear { on: false });
+        assert_eq!(status(&app).state, FollowState::Following);
+        assert_eq!(live(&app).as_deref(), Some("coro"));
+    }
+
+    #[test]
+    fn choosing_a_slide_while_black_keeps_the_screen_in_the_operators_hands() {
+        let app = app(&store());
+        app.playback(&source(), playing(Some(0)));
+        follow(&app, "s1");
+        run(&app, Command::Blackout { on: true });
+        run(
+            &app,
+            Command::Next {
+                expected_version: None,
+                epoch: None,
+            },
+        );
+        run(&app, Command::Blackout { on: false });
+        assert_eq!(status(&app).state, FollowState::Held);
     }
 
     #[test]
