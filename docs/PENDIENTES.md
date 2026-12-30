@@ -5,6 +5,7 @@ está en el historial de git.
 
 ## 1. Antes del próximo culto: probar con equipo real
 
+- [ ] Ver en Ajustes › Holly Tracks la lista «Canciones por corregir». El 30/12 debía mostrar «A ti me rindo» (Verse 3, Verse 4, Bridge, Down Bridge), «Con Humildad» (Verse 2) y «Se Oye en las Naciones» (no está en HollyShow).
 - [ ] Vincular una canción en Holly Tracks («Vincular con Capo») y ver que HollyShow siga sus partes.
 - [ ] Ensayar esa canción completa, con conteo previo: que la letra entre a tiempo, pausar, retomar y que la canción se agregue sola al culto. Ajustar «Adelantar la letra».
 - [ ] Proyector y pantalla de escenario: desconectar y reconectar el cable (queda en negro y «Negro» lo libera), y el aviso «Proyector sin abrir».
