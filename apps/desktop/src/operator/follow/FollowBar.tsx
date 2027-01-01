@@ -1,6 +1,7 @@
 import type { FollowState } from "@hollyshow/protocol";
 import {
   Button,
+  IconCheck,
   IconWarning,
   IconEdit,
   IconPause,
@@ -32,12 +33,13 @@ export function FollowBar() {
   const { t } = useTranslation();
   const nav = useNavigate();
   const { openPanel } = useRemote();
-  const { status, setState, addSong } = useFollow();
+  const { status, setState, setMarking, addSong } = useFollow();
   // Never followed and nothing connected: whoever does not use Holly Tracks sees no strip.
   if (!status || (status.state === "off" && !status.connected)) return null;
 
   const v = followView(status);
   const { main, fix } = v;
+  const markable = ["marking", "following", "paused", "stopped"].includes(v.kind);
   // The name of the part changes with every verse: it stays out of what is read aloud.
   const detail =
     v.kind === "following"
@@ -66,6 +68,15 @@ export function FollowBar() {
             onClick={() => (fix === "add" ? void addSong() : nav("/operator/settings/tracks"))}
           >
             {t(`follow.fix.${v.kind === "unlinked" ? "choose" : fix}`)}
+          </Button>
+        )}
+        {markable && (
+          <Button
+            key="mark"
+            icon={status.marking ? <IconCheck /> : <IconEdit />}
+            onClick={() => void setMarking(!status.marking)}
+          >
+            {t(status.marking ? "follow.mark.done" : "follow.mark.start")}
           </Button>
         )}
         {/* One button through every state, so the keyboard focus never falls off it. */}

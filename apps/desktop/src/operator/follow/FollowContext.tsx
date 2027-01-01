@@ -18,6 +18,8 @@ const POLL_MS = 1000;
 interface FollowCtx {
   status: FollowStatus | null;
   setState: (state: FollowState) => Promise<void>;
+  /** Rehearsal: «Next» records when each slide goes up. */
+  setMarking: (on: boolean) => Promise<void>;
   /** Puts the song being played in the service and follows it. */
   addSong: () => Promise<void>;
 }
@@ -65,6 +67,14 @@ export function FollowProvider({ children }: { children: ReactNode }) {
     [send, refresh],
   );
 
+  const setMarking = useCallback(
+    async (on: boolean) => {
+      await send({ kind: "setFollowMarking", on });
+      await refresh();
+    },
+    [send, refresh],
+  );
+
   const songId = status?.link?.songId;
   const addSong = useCallback(async () => {
     if (!songId) return;
@@ -104,6 +114,9 @@ export function FollowProvider({ children }: { children: ReactNode }) {
     return () => window.removeEventListener("keydown", onKey);
   }, [held, setState]);
 
-  const value = useMemo(() => ({ status, setState, addSong }), [status, setState, addSong]);
+  const value = useMemo(
+    () => ({ status, setState, setMarking, addSong }),
+    [status, setState, setMarking, addSong],
+  );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

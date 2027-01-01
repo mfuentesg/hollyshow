@@ -797,7 +797,8 @@
         "summary": "{{count}} de {{total}} canciones de Holly Tracks no seguirán bien.",
         "missing": "No está en HollyShow",
         "parts": "Sin letra para: {{parts}}"
-      }
+      },
+      "forgetMarks": "Borrar tiempos marcados"
     },
     "capo": {
       "title": "Capo",
@@ -957,6 +958,14 @@
       "review": "Revisar letra",
       "choose": "Elegir letra",
       "add": "Agregar al culto"
+    },
+    "marking": {
+      "title": "Marcando tiempos",
+      "detail": "Pulsa «Siguiente» justo cuando deba cambiar la letra."
+    },
+    "mark": {
+      "start": "Marcar tiempos",
+      "done": "Terminar de marcar"
     }
   },
   "clock": {

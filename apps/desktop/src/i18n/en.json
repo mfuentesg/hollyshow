@@ -797,7 +797,8 @@
         "summary": "{{count}} of {{total}} Holly Tracks songs will not follow properly.",
         "missing": "Not in HollyShow",
         "parts": "No lyrics for: {{parts}}"
-      }
+      },
+      "forgetMarks": "Delete marked times"
     },
     "capo": {
       "title": "Capo",
@@ -957,6 +958,14 @@
       "review": "Check lyrics",
       "choose": "Choose lyrics",
       "add": "Add to service"
+    },
+    "marking": {
+      "title": "Marking the times",
+      "detail": "Press “Next” right when the lyrics should change."
+    },
+    "mark": {
+      "start": "Mark times",
+      "done": "Finish marking"
     }
   },
   "clock": {

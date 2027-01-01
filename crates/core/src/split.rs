@@ -109,7 +109,12 @@ pub fn split_song(
             .as_deref()
             .map(|t| t.lines().collect())
             .unwrap_or_default();
-        for chunk in chunk_line_indices(&raw, cfg) {
+        let mut chunks = chunk_line_indices(&raw, cfg);
+        // A Capo part without words is a blank slide, so the previous part's do not stay up.
+        if chunks.is_empty() && section.id.as_str().starts_with("p:") {
+            chunks.push(Vec::new());
+        }
+        for chunk in chunks {
             let mut slide = Slide::blank(format!("{}:{}", section.id, slides.len()));
             slide.kind = SlideKind::Lyrics;
             slide.label = Some(section.label.clone());
@@ -622,5 +627,13 @@ mod tests {
         assert!(slides
             .iter()
             .all(|s| s.size_group.as_deref() == Some("bible:John.1.1-John.1.10")));
+    }
+
+    #[test]
+    fn a_part_without_words_is_a_blank_slide() {
+        let s = song(&[("p:Intro", "")], &[]);
+        let slides = split_song(&s, None, LyricsSplit::default());
+        assert_eq!(slides.len(), 1);
+        assert!(slides[0].lines.is_empty());
     }
 }

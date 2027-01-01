@@ -97,6 +97,15 @@ pub enum Command {
     SetFollowLead {
         ms: u32,
     },
+    /// Rehearsal: while on, following waits for `Next` and remembers the beat of each press.
+    /// Operator only.
+    SetFollowMarking {
+        on: bool,
+    },
+    /// Drop the rehearsed marks of one of the player's songs. Operator only.
+    ForgetFollowMarks {
+        tracks_song_id: String,
+    },
     /// Remember which song and sections a player's song shows. Operator only.
     SaveSongLink {
         link: SongLink,

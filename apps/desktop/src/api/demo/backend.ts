@@ -314,6 +314,8 @@ export function createDemoBackend(seed: DemoSeed = {}): DemoBackend {
     suggestedSections: {},
     problem: null,
     leadMs: 1500,
+    marking: false,
+    marked: false,
   };
   let followCatalog: DemoBackend["followCatalog"] = { total: 0, songs: [] };
 
@@ -333,6 +335,13 @@ export function createDemoBackend(seed: DemoSeed = {}): DemoBackend {
         return ack(true);
       case "setFollowLead":
         follow.leadMs = cmd.ms;
+        return ack(true);
+      case "setFollowMarking":
+        follow.marking = cmd.on;
+        if (cmd.on) follow.state = "following";
+        return ack(true);
+      case "forgetFollowMarks":
+        follow.marked = false;
         return ack(true);
       case "saveSongLink":
         follow.link = cmd.link;

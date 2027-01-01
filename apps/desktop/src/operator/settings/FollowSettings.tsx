@@ -208,6 +208,16 @@ export function FollowSettings() {
               {t("settings.follow.hold")}
             </Button>
           )}
+          {status.marked && playback?.songId && (
+            <Button
+              icon={<IconClose />}
+              onClick={() =>
+                void send({ kind: "forgetFollowMarks", tracksSongId: playback.songId })
+              }
+            >
+              {t("settings.follow.forgetMarks")}
+            </Button>
+          )}
           {status.state !== "off" && (
             <Button icon={<IconClose />} variant="danger" onClick={() => setState("off")}>
               {t("settings.follow.off")}

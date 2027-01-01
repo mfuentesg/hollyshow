@@ -319,7 +319,7 @@ la red y el almacenamiento viven en el shell, no en `crates/app`, porque ahí ya
   y `updated_since` (la `server_time` de la primera página de la última sincronización correcta; `capo_connect` hace una sincronización completa, sin `updated_since`). `fetch_all` pide todas las páginas;
   `store_songs` guarda solo las canciones con estado `published`. El id local es `capo:<uuid de Capo>` y toda canción lleva la etiqueta `capo`.
 - **Partes.** Si la canción trae `sections` (y `order`), Capo es el único que interpreta su formato: cada parte es una sección
-  `p:<nombre>` y `order` es el arreglo `capo`; una parte sin letra dice «Instrumental». Sin `sections` se usa lo de abajo.
+  `p:<nombre>` y `order` es el arreglo `capo`; una parte sin letra es una diapositiva en blanco. Sin `sections` se usa lo de abajo.
 - **Directivas.** `ChordProImporter` sigue a Capo (`song-pipeline.ts`): valores `Nombre[, N][, banderas][, label:][, transpose:]`,
   `repeat` y `start_of_extend` resueltos al terminar la canción (admiten referencias hacia adelante), voltas por número de pasada e
   `inline` solo en intro, final e interludio. Lo no resuelto vuelve como aviso (`import_with_warnings`). `capo.importer_version`
@@ -376,3 +376,9 @@ el seguidor vive en `crates/app/src/service/follow.rs` y mueve el motor con `GoT
   como mucho media parte) que dispara `follow_tick`, llamado cada 100 ms por el escritorio. El adelanto es `leadMs` del mensaje
   o, si no viene, el ajuste `follow.leadMs` (`SetFollowLead`, 0 a 3000 ms, 1500 por defecto). Si tras adelantar cambia el plan
   (otra parte, bucle, retroceso), se vuelve a lo que estaba en pantalla.
+- **Diapositivas dentro de una parte.** El tiempo de la parte se reparte entre sus diapositivas, menos el adelanto
+  (`page_turns`). Una vuelta o un rebobinado vuelve a la primera; si el operador pasa una diapositiva a mano, el resto de esa
+  pasada es suyo.
+- **Tiempos marcados.** En `SetFollowMarking` nada avanza solo: cada «Siguiente» muestra la diapositiva que toca según el orden
+  del reproductor y guarda el pulso en el ajuste `follow.cues` (por canción y parte; vale mientras la parte tenga las mismas
+  diapositivas). La primera puede marcarse antes de la parte (entra antes) o después (espera).

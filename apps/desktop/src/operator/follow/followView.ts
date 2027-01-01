@@ -9,6 +9,7 @@ export type FollowKind =
   | "following"
   | "paused"
   | "stopped"
+  | "marking"
   | FollowProblem;
 
 export interface FollowView {
@@ -45,6 +46,8 @@ export function followView(status: FollowStatus): FollowView {
   const review = problem && problem !== "notInService" ? ("review" as const) : null;
   if (state === "off") return { ...base, kind: "off", tone: "quiet", main: "follow", fix: review };
   if (state === "held") return { ...base, kind: "held", tone: "warn", main: "resume", fix: review };
+  // A rehearsal: nothing moves by itself, whatever else is going on.
+  if (status.marking) return { ...base, kind: "marking", tone: "warn", main: "hold", fix: review };
   if (!hasSong) return { ...base, kind: "noSong", tone: "quiet", main: "hold" };
   if (problem) return { ...base, kind: problem, tone: "warn", main: "hold", fix: review ?? "add" };
   const phase = playback!.phase;

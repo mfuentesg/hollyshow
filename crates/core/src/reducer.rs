@@ -188,6 +188,8 @@ pub fn apply(
         | Command::RefreshShow
         | Command::SetFollow { .. }
         | Command::SetFollowLead { .. }
+        | Command::SetFollowMarking { .. }
+        | Command::ForgetFollowMarks { .. }
         | Command::SaveSongLink { .. }
         | Command::Unknown => {
             return Err(CoreError::Unsupported(

@@ -5,10 +5,11 @@ use super::AppService;
 use crate::guard::contain;
 use crate::usage::now_ms;
 use hollyshow_core::{
-    capo_links, is_sung, lead_in_ms, occurrence, suggest_sections, suggest_song, target_slide,
-    CatalogReview, CatalogSong, Command, FollowProblem, FollowState, FollowStatus, ItemContent,
-    ItemId, PlaybackPhase, PlaybackSection, PlaybackState, Role, Section, SectionId, SectionLink,
-    SessionId, Song, SongId, SongLink, Target, DEFAULT_LEAD_MS, MAX_LEAD_MS,
+    capo_links, is_sung, lead_in_ms, occurrence, page_turns, suggest_sections, suggest_song,
+    target_slide, Ack, CatalogReview, CatalogSong, Command, FollowProblem, FollowState,
+    FollowStatus, ItemContent, ItemId, PartMarks, PlaybackPhase, PlaybackSection, PlaybackState,
+    Role, Section, SectionId, SectionLink, SessionId, Song, SongId, SongLink, Target,
+    DEFAULT_LEAD_MS, MAX_LEAD_MS,
 };
 use hollyshow_storage_api::SettingsRepo;
 use std::collections::{BTreeMap, BTreeSet};
@@ -19,6 +20,9 @@ const ON_KEY: &str = "follow.on";
 const MARKS_KEY: &str = "follow.marks";
 const HAND_KEY: &str = "follow.byHand";
 const LEAD_KEY: &str = "follow.leadMs";
+const CUES_KEY: &str = "follow.cues";
+/// A loop reported within these beats of the part's start shows its first slide again.
+const RESTART_BEATS: f64 = 2.0;
 /// Told that a part starts this much later than the lead expected, the player went back in it.
 const REWOUND_MS: i64 = 1000;
 
@@ -54,6 +58,17 @@ fn saved_state(state: FollowState) -> &'static str {
     }
 }
 
+/// Rehearsed marks: `tracks song → player section id`.
+type Cues = BTreeMap<String, BTreeMap<String, PartMarks>>;
+
+/// A slide of the part playing, waiting for its beat.
+struct Turn {
+    at_ms: i64,
+    item: ItemId,
+    slides: Range<usize>,
+    page: usize,
+}
+
 #[derive(Default)]
 pub(super) struct Follower {
     state: FollowState,
@@ -77,6 +92,15 @@ pub(super) struct Follower {
     ahead: Option<Ahead>,
     /// Following is held only because the screen is covered: uncovering it resumes.
     covered: bool,
+    cues: Cues,
+    /// When `playback` was received.
+    received_ms: i64,
+    turns: Vec<Turn>,
+    /// (song, section index, pass) whose slides the operator is turning.
+    paged: Option<(String, u32, u32)>,
+    marking: bool,
+    /// (section index, slide of the part) last shown by a rehearsal.
+    cursor: Option<(u32, usize)>,
 }
 
 #[derive(Clone, Copy)]
@@ -120,6 +144,9 @@ impl Follower {
         let by_hand = read(HAND_KEY)
             .and_then(|json| serde_json::from_str(&json).ok())
             .unwrap_or_default();
+        let cues = read(CUES_KEY)
+            .and_then(|json| serde_json::from_str(&json).ok())
+            .unwrap_or_default();
         let state = match read(ON_KEY).as_deref() {
             Some("1") => FollowState::Following,
             Some("held") => FollowState::Held,
@@ -134,6 +161,7 @@ impl Follower {
             marks,
             by_hand,
             lead_ms,
+            cues,
             ..Self::default()
         }
     }
@@ -148,6 +176,23 @@ impl Follower {
     fn drop_lead(&mut self) {
         self.due = None;
         self.ahead = None;
+        self.turns.clear();
+    }
+
+    /// The operator turned a slide of the part playing: the rest of this pass is theirs.
+    pub(super) fn paged_by_hand(&mut self) {
+        self.turns.clear();
+        self.paged = self.part_key();
+    }
+
+    fn part_key(&self) -> Option<(String, u32, u32)> {
+        let p = self.playback.as_ref()?;
+        Some((p.song_id.clone(), p.section_index?, p.pass))
+    }
+
+    fn marks_of(&self, playback: &PlaybackState, index: usize) -> Option<&PartMarks> {
+        let section = playback.sections.get(index)?;
+        self.cues.get(&playback.song_id)?.get(&section.section_id)
     }
 
     /// The operator put something else on screen: stop following until told to resume.
@@ -171,6 +216,43 @@ impl Follower {
             (None, Some(_)) => false,
         }
     }
+}
+
+/// Whether the player is at the start of the part it was already playing, having gone back.
+fn starts_over(before: &PlaybackState, now: &PlaybackState) -> bool {
+    let from_start = now
+        .section_index
+        .and_then(|i| now.sections.get(i as usize))
+        .is_some_and(|s| now.beat - s.start_beat < RESTART_BEATS);
+    from_start
+        && before.song_id == now.song_id
+        && before.section_index == now.section_index
+        && (before.pass != now.pass || now.beat < before.beat)
+}
+
+/// How long until the next part's slide is due: the rehearsed beat when it was marked to come in
+/// early, never when it was marked to come in late, else the lead.
+fn entry_wait(follower: &Follower, playback: &PlaybackState) -> Option<i64> {
+    let lead = || lead_in_ms(playback, follower.lead_ms);
+    let (Some(at), Some(next)) = (playback.section_index, playback.next_index) else {
+        return lead();
+    };
+    let Some(mark) = follower
+        .marks_of(playback, next as usize)
+        .and_then(|m| m.at.get(&0).copied())
+    else {
+        return lead();
+    };
+    let part = playback.sections.get(at as usize)?;
+    if mark >= 0.0
+        || next == at
+        || playback.phase != PlaybackPhase::Playing
+        || !(playback.bpm > 0.0 && playback.bpm.is_finite())
+    {
+        return None;
+    }
+    let beats = part.start_beat + part.length_beats + mark - playback.beat;
+    Some((beats / playback.bpm * 60_000.0).round() as i64)
 }
 
 /// A listed song as the matching reads one, with nothing playing.
@@ -299,11 +381,20 @@ impl AppService {
                 }
             }
         }
-        let wait = lead_in_ms(&state, follower.lead_ms);
+        let wait = entry_wait(&follower, &state);
         let next = state.next_index;
+        let again = follower
+            .playback
+            .as_ref()
+            .is_some_and(|before| starts_over(before, &state));
         follower.playback = Some(state);
+        follower.received_ms = now_ms;
         self.settle_lead(&mut follower, wait);
         self.apply_playback(&mut follower);
+        if again {
+            self.first_slide(&mut follower);
+        }
+        self.plan_turns(&mut follower);
         follower.due = match (wait, next) {
             (Some(wait), Some(index)) if follower.ahead.is_none() => Some(Due {
                 at_ms: now_ms.saturating_add(wait),
@@ -320,6 +411,7 @@ impl AppService {
 
     fn lead(&self, now_ms: i64) {
         let mut follower = self.follower();
+        self.turn_pages(&mut follower, now_ms);
         let Some(due) = follower.due.filter(|d| now_ms >= d.at_ms) else {
             return;
         };
@@ -348,7 +440,223 @@ impl AppService {
         let plan = self.plan(&follower, &upcoming);
         if matches!(plan, Ok(Some(_))) && self.carry_out(&mut follower, plan) {
             follower.ahead = Some(ahead);
+            follower.turns.clear();
         }
+    }
+
+    /// The part playing began again (a loop, a rewind): back to its first slide.
+    fn first_slide(&self, follower: &mut Follower) {
+        if follower.state != FollowState::Following || follower.marking {
+            return;
+        }
+        follower.paged = None;
+        let (Some((item, slides)), Some(live)) = (&follower.showing, self.engine.view().live)
+        else {
+            return;
+        };
+        let at = live.slide_index as usize;
+        if live.item_id.as_ref() == Some(item) && slides.contains(&at) && at > slides.start {
+            self.send(Command::GoTo {
+                item_id: item.clone(),
+                slide_index: slides.start as u32,
+                target: Target::Live,
+            });
+        }
+    }
+
+    /// Times the slides still to come of the part playing.
+    fn plan_turns(&self, follower: &mut Follower) {
+        follower.turns.clear();
+        if follower.state != FollowState::Following
+            || follower.source.is_none()
+            || follower.marking
+            || follower.ahead.is_some()
+            || follower.paged == follower.part_key()
+        {
+            return;
+        }
+        let Some(playback) = follower.playback.as_ref() else {
+            return;
+        };
+        let bpm = playback.bpm;
+        if playback.phase != PlaybackPhase::Playing || !(bpm > 0.0 && bpm.is_finite()) {
+            return;
+        }
+        let Some(index) = playback.section_index.map(|i| i as usize) else {
+            return;
+        };
+        let Some(part) = playback.sections.get(index) else {
+            return;
+        };
+        let Ok(Some(Action::GoTo(item, slides))) = self.plan(follower, playback) else {
+            return;
+        };
+        let lead_ms = playback
+            .lead_ms
+            .map_or(follower.lead_ms, |own| own.min(MAX_LEAD_MS));
+        let lead = f64::from(lead_ms) / 60_000.0 * bpm;
+        let marks = follower.marks_of(playback, index);
+        let turns = page_turns(part.length_beats, slides.len(), lead, marks)
+            .into_iter()
+            .map(|(page, beat)| Turn {
+                at_ms: follower.received_ms.saturating_add(
+                    ((part.start_beat + beat - playback.beat) / bpm * 60_000.0).round() as i64,
+                ),
+                item: item.clone(),
+                slides: slides.clone(),
+                page,
+            })
+            .collect();
+        follower.turns = turns;
+    }
+
+    /// Goes to the slides whose beat has come. A slide is only turned from the one before it, so
+    /// the screen is never pulled from somewhere the operator took it.
+    fn turn_pages(&self, follower: &mut Follower, now_ms: i64) {
+        while follower.turns.first().is_some_and(|t| t.at_ms <= now_ms) {
+            let turn = follower.turns.remove(0);
+            let view = self.engine.view();
+            let here = view
+                .live
+                .filter(|c| c.item_id.as_ref() == Some(&turn.item))
+                .map(|c| c.slide_index as usize);
+            let from_here = match turn.page {
+                0 => here.is_none_or(|i| !turn.slides.contains(&i)),
+                page => here == Some(turn.slides.start + page - 1) && !view.clear && !view.logo,
+            };
+            if !from_here {
+                continue;
+            }
+            follower.showing = Some((turn.item.clone(), turn.slides.clone()));
+            self.send(Command::GoTo {
+                item_id: turn.item,
+                slide_index: (turn.slides.start + turn.page) as u32,
+                target: Target::Live,
+            });
+        }
+    }
+
+    pub(super) fn set_follow_marking(&self, on: bool) {
+        {
+            let mut follower = self.follower();
+            follower.marking = on;
+            follower.cursor = None;
+            follower.due = None;
+            follower.turns.clear();
+        }
+        if on {
+            self.set_follow(FollowState::Following);
+        }
+    }
+
+    pub(super) fn forget_follow_marks(&self, tracks_song_id: &str) {
+        let mut follower = self.follower();
+        follower.cues.remove(tracks_song_id);
+        self.save_cues(&follower);
+        self.plan_turns(&mut follower);
+    }
+
+    fn save_cues(&self, follower: &Follower) {
+        let saved = serde_json::to_string(&follower.cues).map_err(|e| e.to_string());
+        if let Err(e) = saved.and_then(|json| {
+            self.repos
+                .settings
+                .set(CUES_KEY, &json)
+                .map_err(|e| e.to_string())
+        }) {
+            log::warn!("follow settings: {e}");
+        }
+    }
+
+    /// `Next` during a rehearsal: shows the following slide in the player's order and remembers
+    /// the beat it was asked for. `None` when this is an ordinary command.
+    pub(super) fn marking_step(&self, ctx: &super::ClientCtx, cmd: &Command) -> Option<Ack> {
+        let Command::Next {
+            expected_version, ..
+        } = cmd
+        else {
+            return None;
+        };
+        let mut follower = self.follower();
+        let version = self.engine.view().version;
+        if !follower.marking
+            || ctx.role != Role::Operator
+            || follower.state != FollowState::Following
+            || follower.source.is_none()
+            || expected_version.is_some_and(|v| v != version)
+        {
+            return None;
+        }
+        let playback = follower.playback.clone()?;
+        if playback.phase != PlaybackPhase::Playing || playback.bpm <= 0.0 {
+            return None;
+        }
+        let playing = playback.section_index?;
+        let beat = playback.beat
+            + (now_ms() - follower.received_ms).max(0) as f64 * playback.bpm / 60_000.0;
+        let next = playback.next_index.unwrap_or(playing + 1);
+        let cursor = follower.cursor;
+        let (mut index, mut page) = match cursor {
+            Some((at, page)) if at == playing || at == next => (at, page + 1),
+            Some(_) => (playing, 0),
+            // Just started: after whatever slide of this part is already up.
+            None => {
+                let up = self.engine.view().live.and_then(|live| {
+                    let Ok(Some(Action::GoTo(item, slides))) = self.plan(&follower, &playback)
+                    else {
+                        return None;
+                    };
+                    let at = live.slide_index as usize;
+                    (live.item_id.as_ref() == Some(&item) && slides.contains(&at))
+                        .then(|| at - slides.start)
+                });
+                (playing, up.map_or(0, |page| page + 1))
+            }
+        };
+        // Past the last slide of a part comes the next one; parts with no words are passed over.
+        for _ in 0..=playback.sections.len() {
+            let mut upcoming = playback.clone();
+            upcoming.section_index = Some(index);
+            if let Ok(Some(Action::GoTo(item, slides))) = self.plan(&follower, &upcoming) {
+                if page < slides.len() {
+                    let section = &playback.sections.get(index as usize)?;
+                    let mut offset = beat - section.start_beat;
+                    // Asking for a part again before it loops: the mark is before its start.
+                    if index == playing && cursor.is_some_and(|(at, p)| at == index && p >= page) {
+                        offset -= section.length_beats;
+                    }
+                    let (song, id) = (playback.song_id.clone(), section.section_id.clone());
+                    let marks = follower
+                        .cues
+                        .entry(song)
+                        .or_default()
+                        .entry(id)
+                        .or_default();
+                    if marks.pages != slides.len() {
+                        *marks = PartMarks {
+                            pages: slides.len(),
+                            ..PartMarks::default()
+                        };
+                    }
+                    marks.at.insert(page, offset);
+                    self.save_cues(&follower);
+                    follower.cursor = Some((index, page));
+                    follower.showing = Some((item.clone(), slides.clone()));
+                    self.send(Command::GoTo {
+                        item_id: item,
+                        slide_index: (slides.start + page) as u32,
+                        target: Target::Live,
+                    });
+                    return Some(Ack::ok(self.engine.view().version, false));
+                }
+            }
+            index = if index == playing { next } else { index + 1 };
+            page = 0;
+            if index as usize >= playback.sections.len() {
+                break;
+            }
+        }
+        Some(Ack::ok(version, false))
     }
 
     /// The command that would bring back what is on screen now.
@@ -529,10 +837,13 @@ impl AppService {
         self.save_follow_state(state);
         follower.applied = None;
         follower.ahead = None;
+        follower.paged = None;
         if state != FollowState::Following {
             follower.due = None;
+            follower.marking = false;
         }
         self.apply_playback(&mut follower);
+        self.plan_turns(&mut follower);
     }
 
     pub(super) fn set_follow_lead(&self, ms: u32) {
@@ -627,6 +938,7 @@ impl AppService {
         follower.applied = None;
         follower.ahead = None;
         self.apply_playback(&mut follower);
+        self.plan_turns(&mut follower);
         Ok(())
     }
 
@@ -716,6 +1028,11 @@ impl AppService {
             connected: follower.source.is_some(),
             lead_ms: follower.lead_ms,
             playback: follower.playback.clone(),
+            marking: follower.marking,
+            marked: follower
+                .playback
+                .as_ref()
+                .is_some_and(|p| follower.cues.contains_key(&p.song_id)),
             ..FollowStatus::default()
         };
         let Some(playback) = follower.playback.as_ref().filter(|p| !p.song_id.is_empty()) else {
@@ -891,7 +1208,8 @@ impl AppService {
     }
 
     fn apply_playback(&self, follower: &mut Follower) {
-        if follower.state != FollowState::Following || follower.source.is_none() {
+        if follower.state != FollowState::Following || follower.source.is_none() || follower.marking
+        {
             return;
         }
         let Some(playback) = follower.playback.as_ref() else {
@@ -908,7 +1226,20 @@ impl AppService {
         if follower.applied.as_ref() == Some(&key) {
             return;
         }
-        let plan = self.plan(follower, playback);
+        let mut plan = self.plan(follower, playback);
+        // Rehearsed to come in later: the screen waits for its beat.
+        let waits = follower
+            .marks_of(playback, index as usize)
+            .and_then(|m| m.at.get(&0))
+            .is_some_and(|at| {
+                playback
+                    .sections
+                    .get(index as usize)
+                    .is_some_and(|s| playback.beat - s.start_beat < *at)
+            });
+        if waits && matches!(plan, Ok(Some(Action::GoTo(..)))) {
+            plan = Ok(None);
+        }
         follower.applied = Some(key);
         self.carry_out(follower, plan);
     }
@@ -1748,7 +2079,7 @@ mod tests {
     fn the_next_part_shows_before_it_starts() {
         let app = leading();
         app.follow_tick(14_400);
-        assert_eq!(live(&app).as_deref(), Some("verso"));
+        assert_eq!(live(&app).as_deref(), Some("verso dos"));
         app.follow_tick(14_500);
         assert_eq!(live(&app).as_deref(), Some("coro"));
         assert_eq!(status(&app).state, FollowState::Following);
@@ -1772,7 +2103,13 @@ mod tests {
             app.playback_at(&source(), state.clone(), 0);
             follow(&app, "s1");
             app.follow_tick(60_000);
-            assert_eq!(live(&app).as_deref(), Some("verso"), "{state:?}");
+            // Without a tempo there is no time to share out between the pages.
+            let page = if state.bpm > 0.0 {
+                "verso dos"
+            } else {
+                "verso"
+            };
+            assert_eq!(live(&app).as_deref(), Some(page), "{state:?}");
         }
     }
 
@@ -1818,7 +2155,7 @@ mod tests {
         run(&app, Command::Blackout { on: false });
         set_state(&app, FollowState::Following);
         app.follow_tick(60_000);
-        assert_eq!(live(&app).as_deref(), Some("verso"));
+        assert_eq!(live(&app).as_deref(), Some("verso dos"));
     }
 
     #[test]
@@ -1844,7 +2181,7 @@ mod tests {
         let app = leading();
         app.follow_tick(15_000);
         app.playback_at(&source(), looping_or_next(Some(0)), 15_100);
-        assert_eq!(live(&app).as_deref(), Some("verso"));
+        assert_eq!(live(&app).as_deref(), Some("verso dos"));
     }
 
     #[test]
@@ -1884,7 +2221,7 @@ mod tests {
         assert!(cleared(&app));
         app.playback_at(&source(), looping_or_next(Some(0)), 15_100);
         assert!(!cleared(&app));
-        assert_eq!(live(&app).as_deref(), Some("verso"));
+        assert_eq!(live(&app).as_deref(), Some("verso dos"));
     }
 
     #[test]
@@ -1892,9 +2229,9 @@ mod tests {
         let app = leading();
         app.follow_tick(15_000);
         app.playback_at(&source(), looping_or_next(Some(1)), 15_100); // back to beat 0
-        assert_eq!(live(&app).as_deref(), Some("verso"));
+        assert_eq!(live(&app).as_deref(), Some("verso dos"));
         app.follow_tick(29_500);
-        assert_eq!(live(&app).as_deref(), Some("verso"));
+        assert_eq!(live(&app).as_deref(), Some("verso dos"));
         app.follow_tick(29_600);
         assert_eq!(live(&app).as_deref(), Some("coro"));
     }
@@ -1906,8 +2243,14 @@ mod tests {
         links.sections.remove("C");
         run(&app, Command::SaveSongLink { link: links });
         app.follow_tick(15_000);
-        assert_eq!(live(&app).as_deref(), Some("verso"));
-        next(&app);
+        assert_eq!(live(&app).as_deref(), Some("verso dos"));
+        run(
+            &app,
+            Command::Prev {
+                expected_version: None,
+                epoch: None,
+            },
+        );
         assert_eq!(status(&app).state, FollowState::Following);
     }
 
@@ -1924,12 +2267,12 @@ mod tests {
         app.follow_tick(60_000);
         assert_eq!(
             live(&app).as_deref(),
-            Some("verso"),
+            Some("verso dos"),
             "off drops the pending one"
         );
         app.playback_at(&source(), looping_or_next(Some(1)), 0);
         app.follow_tick(60_000);
-        assert_eq!(live(&app).as_deref(), Some("verso"), "off");
+        assert_eq!(live(&app).as_deref(), Some("verso dos"), "off");
         run(&app, Command::SetFollowLead { ms: 2000 });
         app.playback_at(&source(), looping_or_next(Some(1)), 0);
         app.follow_tick(14_000);
@@ -1948,9 +2291,133 @@ mod tests {
         follow(&app, "s1");
         run(&app, Command::SetFollowLead { ms: 0 }); // does not cancel what the song asked for
         app.follow_tick(12_900);
-        assert_eq!(live(&app).as_deref(), Some("verso"));
+        assert_eq!(live(&app).as_deref(), Some("verso dos"));
         app.follow_tick(13_000);
         assert_eq!(live(&app).as_deref(), Some("coro"));
         assert_eq!(status(&app).lead_ms, 0, "the setting is what it was");
+    }
+
+    // ---- turning the pages of a part, and rehearsed marks ----------------------------------
+
+    /// Following the verse (two pages, 16 beats at 60 bpm) from `beat`, reported at 0 ms.
+    fn verse_at(app: &AppService, beat: f64, pass: u32) {
+        let mut state = looping_or_next(None);
+        state.beat = beat;
+        state.pass = pass;
+        app.playback_at(&source(), state, 0);
+    }
+
+    #[test]
+    fn the_pages_of_a_part_share_its_time() {
+        let app = app(&store());
+        verse_at(&app, 0.0, 0);
+        follow(&app, "s1");
+        app.follow_tick(6_400);
+        assert_eq!(live(&app).as_deref(), Some("verso"));
+        app.follow_tick(6_500); // half of 16 s, less the 1.5 s of lead
+        assert_eq!(live(&app).as_deref(), Some("verso dos"));
+        assert_eq!(status(&app).state, FollowState::Following);
+        verse_at(&app, 0.0, 1);
+        assert_eq!(live(&app).as_deref(), Some("verso"), "a loop starts over");
+    }
+
+    #[test]
+    fn a_page_turned_by_hand_is_not_turned_again() {
+        let app = app(&store());
+        verse_at(&app, 0.0, 0);
+        follow(&app, "s1");
+        app.follow_tick(6_500);
+        run(
+            &app,
+            Command::Prev {
+                expected_version: None,
+                epoch: None,
+            },
+        );
+        verse_at(&app, 10.0, 0);
+        app.follow_tick(60_000);
+        assert_eq!(live(&app).as_deref(), Some("verso"));
+        assert_eq!(status(&app).state, FollowState::Following);
+    }
+
+    /// The player at `beat` of the song, with the chorus (beats 16 to 32) after the verse.
+    fn song_at(index: u32, beat: f64) -> PlaybackState {
+        let mut state = playing(Some(index));
+        state.sections[1].start_beat = 16.0;
+        state.bpm = 60.0;
+        state.beat = beat;
+        state.next_index = (index == 0).then_some(1);
+        state
+    }
+
+    fn marking(app: &AppService, on: bool) {
+        run(app, Command::SetFollowMarking { on });
+    }
+
+    #[test]
+    fn rehearsed_marks_are_repeated() {
+        let repos = store();
+        let first = app(&repos);
+        first.playback(&source(), song_at(0, 0.0));
+        follow(&first, "s1");
+        marking(&first, true);
+        assert!(status(&first).marking);
+        first.follow_tick(i64::MAX);
+        assert_eq!(
+            live(&first).as_deref(),
+            Some("verso"),
+            "marking moves nothing by itself"
+        );
+        first.playback(&source(), song_at(0, 11.0));
+        next(&first); // second page of the verse at beat 11
+        assert_eq!(live(&first).as_deref(), Some("verso dos"));
+        first.playback(&source(), song_at(0, 13.0));
+        next(&first); // the chorus, three beats early
+        assert_eq!(live(&first).as_deref(), Some("coro"));
+        assert_eq!(status(&first).state, FollowState::Following);
+        marking(&first, false);
+        assert!(status(&first).marked);
+
+        let again = app(&repos);
+        again.playback_at(&source(), song_at(0, 0.0), 0);
+        start_following(&again);
+        again.follow_tick(10_800);
+        assert_eq!(live(&again).as_deref(), Some("verso"));
+        again.follow_tick(11_200);
+        assert_eq!(live(&again).as_deref(), Some("verso dos"));
+        again.follow_tick(12_800);
+        assert_eq!(live(&again).as_deref(), Some("verso dos"));
+        again.follow_tick(13_200);
+        assert_eq!(live(&again).as_deref(), Some("coro"));
+
+        run(
+            &again,
+            Command::ForgetFollowMarks {
+                tracks_song_id: "T".into(),
+            },
+        );
+        assert!(!status(&again).marked);
+    }
+
+    #[test]
+    fn words_that_come_in_late_wait_for_their_beat() {
+        let app = app(&store());
+        app.playback(&source(), song_at(0, 0.0));
+        follow(&app, "s1");
+        marking(&app, true);
+        app.playback(&source(), song_at(1, 20.0));
+        assert_eq!(live(&app).as_deref(), Some("verso"));
+        next(&app); // the chorus comes in four beats late
+        assert_eq!(live(&app).as_deref(), Some("coro"));
+        marking(&app, false);
+
+        app.playback_at(&source(), song_at(0, 0.0), 0);
+        app.follow_tick(15_000); // the lead would have shown the chorus here
+        assert_eq!(live(&app).as_deref(), Some("verso dos"));
+        app.playback_at(&source(), song_at(1, 16.0), 16_000);
+        app.follow_tick(19_800);
+        assert_eq!(live(&app).as_deref(), Some("verso dos"));
+        app.follow_tick(20_200);
+        assert_eq!(live(&app).as_deref(), Some("coro"));
     }
 }

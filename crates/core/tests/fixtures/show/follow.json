@@ -11,6 +11,8 @@
       "suggestedSong": null,
       "suggestedSections": {},
       "problem": null,
+      "marking": false,
+      "marked": false,
       "leadMs": 1500
     }
   },

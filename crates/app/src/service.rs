@@ -183,6 +183,9 @@ impl AppService {
             );
         }
         let session = &ctx.session;
+        if let Some(ack) = self.marking_step(ctx, &cmd) {
+            return ack;
+        }
         // Held across the command, so a move the follower is making cannot land on top of it.
         let mut taken_from = follow::takes_over(&cmd, ctx.role).then(|| self.follower());
         // Asked before the command moves the screen.
@@ -229,6 +232,14 @@ impl AppService {
                 self.set_follow_lead(ms);
                 Ack::ok(self.engine.view().version, false)
             }
+            Command::SetFollowMarking { on } => {
+                self.set_follow_marking(on);
+                Ack::ok(self.engine.view().version, false)
+            }
+            Command::ForgetFollowMarks { tracks_song_id } => {
+                self.forget_follow_marks(&tracks_song_id);
+                Ack::ok(self.engine.view().version, false)
+            }
             Command::SaveSongLink { link } => match self.save_song_link(link) {
                 Ok(()) => Ack::ok(self.engine.view().version, false),
                 Err(e) => self.ack_err(&CoreError::Invalid(e), false),
@@ -249,8 +260,10 @@ impl AppService {
             other => self.ack_from(self.engine.dispatch(session, id, other.into())),
         };
         if ack.ok && !ack.duplicate {
-            if let Some(follower) = taken_from.as_deref_mut().filter(|_| !paging) {
-                self.hold_following(follower, &cmd_kind);
+            match taken_from.as_deref_mut() {
+                Some(follower) if paging => follower.paged_by_hand(),
+                Some(follower) => self.hold_following(follower, &cmd_kind),
+                None => {}
             }
             drop(taken_from);
             if follow::uncovers(&cmd_kind) {

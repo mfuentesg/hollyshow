@@ -48,6 +48,25 @@ describe("FollowBar", () => {
     expect(backend.follow.state).toBe("off");
   });
 
+  it("marks the times in a rehearsal, and stops", async () => {
+    const user = userEvent.setup();
+    const playback = {
+      songId: "T1",
+      title: "Nueva",
+      phase: "playing",
+      sections: [],
+      sectionIndex: null,
+    } as unknown as FollowStatus["playback"];
+    const { backend } = await connected({ state: "following", playback });
+    await user.click(
+      await screen.findByRole("button", { name: "Marcar tiempos" }, { timeout: 3000 }),
+    );
+    await waitFor(() => expect(backend.follow.marking).toBe(true));
+    await screen.findByText("Marcando tiempos", undefined, { timeout: 3000 });
+    await user.click(screen.getByRole("button", { name: "Terminar de marcar" }));
+    await waitFor(() => expect(backend.follow.marking).toBe(false));
+  });
+
   it("resumes following from the main screen", async () => {
     const user = userEvent.setup();
     const { backend } = await connected({ state: "held" });

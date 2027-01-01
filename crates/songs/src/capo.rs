@@ -165,17 +165,12 @@ fn from_parts(c: &CapoSong) -> Song {
         if sections.iter().any(|s| s.label == part.name) {
             continue;
         }
-        let lyrics = part.lyrics.trim();
         sections.push(Section {
             id: part_id(&part.name),
             kind: part_kind(&part.kind),
             label: part.name.clone(),
-            // A slide of its own, so the previous part's words do not stay up.
-            lyrics: if lyrics.is_empty() {
-                "Instrumental".into()
-            } else {
-                lyrics.into()
-            },
+            // Empty for an instrumental part: a blank slide.
+            lyrics: part.lyrics.trim().into(),
             translation: None,
         });
     }
@@ -384,7 +379,7 @@ mod tests {
         assert_eq!(
             got,
             [
-                ("p:Intro", "Intro", SectionKind::Intro, "Instrumental"),
+                ("p:Intro", "Intro", SectionKind::Intro, ""),
                 ("p:Coro", "Coro", SectionKind::Chorus, "la"),
                 ("p:Pre-coro", "Pre-coro", SectionKind::PreChorus, "le"),
             ]
@@ -442,7 +437,7 @@ mod tests {
                 "order":["Intro"]}"#,
         )
         .unwrap();
-        assert_eq!(song(&c, 1).unwrap().sections[0].lyrics, "Instrumental");
+        assert_eq!(song(&c, 1).unwrap().sections[0].lyrics, "");
     }
 
     const BODY: &str = "{start_of_verse}\n[G]Sublime [D]gracia\n[Em]del Señor\n{end_of_verse}\n\n{start_of_chorus}\n[C]Cuán grande [G]es Él\n{end_of_chorus}\n";

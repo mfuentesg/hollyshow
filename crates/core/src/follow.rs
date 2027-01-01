@@ -165,6 +165,10 @@ pub struct FollowStatus {
     pub suggested_song: Option<SongId>,
     pub suggested_sections: BTreeMap<String, SectionId>,
     pub problem: Option<FollowProblem>,
+    /// A rehearsal is marking when each slide goes up.
+    pub marking: bool,
+    /// The song being played has rehearsed marks.
+    pub marked: bool,
     /// How long before a part its lyrics show; 0 is on the beat.
     pub lead_ms: u32,
 }
@@ -192,6 +196,41 @@ pub fn lead_in_ms(playback: &PlaybackState, lead_ms: u32) -> Option<i64> {
     }
     let lead = f64::from(lead_ms).min(ms(part.length_beats) / 2.0);
     Some((left - lead).round() as i64)
+}
+
+/// The beats a rehearsal marked for one of the player's sections.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+pub struct PartMarks {
+    /// How many slides the part had; marks for another count say nothing.
+    pub pages: usize,
+    /// When each slide goes up, in beats from the start of the part. The first one's may be
+    /// negative (before the part) or later than the start.
+    pub at: BTreeMap<usize, f64>,
+}
+
+/// When each slide of a part of `pages` goes up, in beats from its start: as rehearsed, else the
+/// part's length shared out evenly, `lead_beats` early. The first slide is only listed when it
+/// was marked to come in after the part starts.
+pub fn page_turns(
+    length_beats: f64,
+    pages: usize,
+    lead_beats: f64,
+    marks: Option<&PartMarks>,
+) -> Vec<(usize, f64)> {
+    let marks = marks.filter(|m| m.pages == pages);
+    let marked = |page: usize| marks.and_then(|m| m.at.get(&page).copied());
+    let mut out = Vec::new();
+    let mut last = 0.0_f64;
+    if let Some(at) = marked(0).filter(|at| *at > 0.0) {
+        out.push((0, at));
+        last = at;
+    }
+    for page in 1..pages {
+        let share = length_beats * page as f64 / pages as f64 - lead_beats;
+        last = marked(page).unwrap_or(share).max(last);
+        out.push((page, last));
+    }
+    out
 }
 
 /// The library song with the same title; several are told apart by artist. Only a suggestion.

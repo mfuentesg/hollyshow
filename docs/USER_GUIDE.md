@@ -121,7 +121,7 @@ Si usas Capo para mantener tu repertorio, HollyShow puede traer esas canciones a
 
 - Las canciones **publicadas** que el dueño del token puede ver en Capo: las suyas y las de sus equipos. Las canciones en borrador o archivadas se omiten.
 - Cada canción llega con su letra y acordes y con la etiqueta `capo`.
-- Si tu Capo entrega las canciones ya divididas en partes, se usan tal cual, con sus nombres y en el orden en que se cantan. Una parte instrumental (sin letra) tiene su propia diapositiva, que dice «Instrumental».
+- Si tu Capo entrega las canciones ya divididas en partes, se usan tal cual, con sus nombres y en el orden en que se cantan. Una parte instrumental (sin letra) tiene su propia diapositiva en blanco, solo con el fondo.
 - Si no, HollyShow lee las secciones como en Capo:
 
 | En Capo                                      | En HollyShow                                                  |

@@ -8,6 +8,14 @@ import type { SongLink } from "./SongLink";
 
 export type FollowStatus = { state: FollowState, connected: boolean, playback: PlaybackState | null, link: SongLink | null, suggestedSong: SongId | null, suggestedSections: { [key in string]: SectionId }, problem: FollowProblem | null, 
 /**
+ * A rehearsal is marking when each slide goes up.
+ */
+marking: boolean, 
+/**
+ * The song being played has rehearsed marks.
+ */
+marked: boolean, 
+/**
  * How long before a part its lyrics show; 0 is on the beat.
  */
 leadMs: number, };
