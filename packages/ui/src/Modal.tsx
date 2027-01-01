@@ -44,6 +44,19 @@ export function Modal({
     return () => opener?.focus?.();
   }, []);
 
+  // With the focus elsewhere (a notice, an element that went away) Esc still closes the dialog on
+  // top. From inside one, `onKeyDown` below has it.
+  useEffect(() => {
+    const onEscape = (e: KeyboardEvent) => {
+      if (e.key !== "Escape" || e.defaultPrevented || e.isComposing) return;
+      if ((e.target as Element | null)?.closest?.("[role=dialog]")) return;
+      const open = document.querySelectorAll(".hs-modal");
+      if (open[open.length - 1] === ref.current) onCloseRef.current();
+    };
+    window.addEventListener("keydown", onEscape);
+    return () => window.removeEventListener("keydown", onEscape);
+  }, []);
+
   const onKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === "Escape") {
       e.stopPropagation();

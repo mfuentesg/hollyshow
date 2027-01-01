@@ -9,6 +9,7 @@ import {
   IconPlus,
   IconRight,
   IconUp,
+  useStrayEscape,
 } from "@hollyshow/ui";
 import { useEffect, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -134,6 +135,7 @@ export function SongRibbon({
     el?.scrollIntoView?.({ block: "nearest", inline: "nearest" });
     setFocus(null);
   }, [focus]);
+  useStrayEscape(menu, () => setMenu(false));
   useEffect(() => {
     if (!menu) return;
     const onDown = (e: MouseEvent) => {

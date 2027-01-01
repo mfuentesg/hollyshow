@@ -1,6 +1,15 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import { Button, ButtonGroup, Chip, EmptyState, IconButton, Modal, SwitchRow } from "./index";
+import {
+  Button,
+  ButtonGroup,
+  Chip,
+  EmptyState,
+  IconButton,
+  Modal,
+  SwitchRow,
+  useStrayEscape,
+} from "./index";
 
 describe("ui components", () => {
   it("Button forwards clicks and variants", () => {
@@ -51,6 +60,42 @@ describe("ui components", () => {
     render(<SwitchRow label="Copyright" checked={false} onChange={onChange} />);
     fireEvent.click(screen.getByLabelText("Copyright"));
     expect(onChange).toHaveBeenCalledWith(true);
+  });
+
+  it("Escape closes the dialog on top even when the focus has left it", () => {
+    const under = vi.fn();
+    const over = vi.fn();
+    render(
+      <>
+        <button type="button">Aviso</button>
+        <Modal title="Uno" onClose={under} closeLabel="Cerrar">
+          a
+        </Modal>
+        <Modal title="Dos" onClose={over} closeLabel="Cerrar">
+          b
+        </Modal>
+      </>,
+    );
+    screen.getByRole("button", { name: "Aviso" }).focus();
+    fireEvent.keyDown(document.activeElement!, { key: "Escape" });
+    expect(over).toHaveBeenCalledOnce();
+    expect(under).not.toHaveBeenCalled();
+  });
+
+  it("a popup closes on Escape while the focus is outside it", () => {
+    const onClose = vi.fn();
+    function Popup({ open }: { open: boolean }) {
+      useStrayEscape(open, onClose);
+      return <div role="dialog">x</div>;
+    }
+    const r = render(<Popup open />);
+    fireEvent.keyDown(screen.getByRole("dialog"), { key: "Escape" });
+    expect(onClose).not.toHaveBeenCalled();
+    fireEvent.keyDown(document.body, { key: "Escape" });
+    expect(onClose).toHaveBeenCalledOnce();
+    r.rerender(<Popup open={false} />);
+    fireEvent.keyDown(document.body, { key: "Escape" });
+    expect(onClose).toHaveBeenCalledOnce();
   });
 
   it("Modal closes on Escape and traps Tab", () => {

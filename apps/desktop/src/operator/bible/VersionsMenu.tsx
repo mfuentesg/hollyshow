@@ -1,5 +1,5 @@
 import type { BibleVersion } from "@hollyshow/protocol";
-import { IconBook, IconSettings } from "@hollyshow/ui";
+import { IconBook, IconSettings, useStrayEscape } from "@hollyshow/ui";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
@@ -21,6 +21,7 @@ export function VersionsMenu({
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null);
   const button = useRef<HTMLButtonElement>(null);
+  useStrayEscape(open, () => setOpen(false));
   useEffect(() => {
     if (!open) return;
     const away = (e: PointerEvent) => !root.current?.contains(e.target as Node) && setOpen(false);

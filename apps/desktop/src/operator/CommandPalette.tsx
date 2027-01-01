@@ -430,7 +430,15 @@ export function CommandPalette({ onClose, onOpenTemplates, onOpenHelp }: Palette
       bare
       width={640}
     >
-      <div className="palette">
+      {/* A click on a row, a heading or the foot must not take the focus off the search box. */}
+      <div
+        className="palette"
+        onMouseDown={(e) => {
+          const on = e.target as HTMLElement;
+          // The list itself is its scrollbar.
+          if (on.tagName !== "INPUT" && on !== listRef.current) e.preventDefault();
+        }}
+      >
         <label className="palette__input">
           <IconSearch size={16} />
           <input

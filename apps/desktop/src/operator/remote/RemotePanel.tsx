@@ -1,4 +1,11 @@
-import { Button, IconButton, IconClose, IconQrCode, SwitchRow } from "@hollyshow/ui";
+import {
+  Button,
+  IconButton,
+  IconClose,
+  IconQrCode,
+  SwitchRow,
+  useStrayEscape,
+} from "@hollyshow/ui";
 import { useEffect, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
@@ -31,6 +38,7 @@ export function RemotePanel({ onClose }: { onClose: () => void }) {
   const waiting = request !== null;
 
   useEffect(() => panel.current?.focus(), []);
+  useStrayEscape(true, onClose);
   // The request takes the place of the buttons and the code. If one of them had the focus, the
   // panel itself keeps it: never the page (Space would move the slide) and never "Allow".
   useEffect(() => {

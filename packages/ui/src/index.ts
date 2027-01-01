@@ -32,3 +32,4 @@ export type {
 export { Modal } from "./Modal";
 export type { ModalProps } from "./Modal";
 export * from "./icons";
+export { useStrayEscape } from "./useStrayEscape";

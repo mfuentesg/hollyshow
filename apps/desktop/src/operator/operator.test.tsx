@@ -199,6 +199,19 @@ describe("operator: service screen", () => {
     expect(await screen.findByRole("option", { name: /Santo, santo, santo/ })).toBeInTheDocument();
   });
 
+  it("the search box keeps the focus when the palette is clicked", async () => {
+    const user = userEvent.setup();
+    renderApp("/operator");
+    await screen.findByRole("complementary", { name: "Orden del culto" });
+    await user.keyboard("{Control>}k{/Control}");
+    const box = within(await screen.findByRole("dialog")).getByRole("combobox");
+    await user.type(box, "juan");
+    await user.click(await screen.findByRole("option", { name: /Juan 3$/ }));
+    expect(box).toHaveFocus();
+    await user.click(screen.getByText(/↑↓/));
+    expect(box).toHaveFocus();
+  });
+
   it("palette parses a Bible reference and previews it", async () => {
     const user = userEvent.setup();
     const { backend } = renderApp();
