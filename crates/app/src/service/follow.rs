@@ -3,7 +3,7 @@
 
 use super::AppService;
 use crate::guard::contain;
-use crate::show::TITLE_SLIDE_ID;
+use crate::show::TITLE_SLIDE_PREFIX;
 use crate::usage::now_ms;
 use hollyshow_core::{
     capo_links, is_sung, lead_in_ms, occurrence, page_turns, suggest_sections, suggest_song,
@@ -1291,34 +1291,39 @@ impl AppService {
             })
     }
 
-    /// The song's title, for the parts without words before the singing starts. `None` leaves
-    /// the part to its link: one the operator chose, one with words, or a later one.
-    fn title_for_intro(
+    /// What a part with nothing to sing shows: the song's title before the singing starts, and
+    /// later nothing for an interlude or an ending. `None` leaves the part to its link: one the
+    /// operator chose, or one with words.
+    fn wordless_part(
         &self,
         follower: &Follower,
         playback: &PlaybackState,
         index: usize,
         link: &SongLink,
     ) -> Option<Action> {
-        if playback.sections[..=index].iter().any(|s| is_sung(&s.kind)) {
+        let part = &playback.sections[index];
+        if is_sung(&part.kind) {
             return None;
         }
-        let part = &playback.sections[index].section_id;
         let chosen = follower.by_hand.get(&link.tracks_song_id);
-        if chosen.is_some_and(|c| c.contains(part)) {
+        if chosen.is_some_and(|c| c.contains(&part.section_id)) {
             return None;
         }
-        if let Some(SectionLink::Section { id }) = link.sections.get(part) {
+        if let Some(SectionLink::Section { id }) = link.sections.get(&part.section_id) {
             let song = self.song(&link.song_id)?;
             let words = |l: &str| l.trim() != "---" && !strip_chords(l).trim().is_empty();
             if song.section(id)?.lyrics.lines().any(words) {
                 return None;
             }
         }
+        if playback.sections[..index].iter().any(|s| is_sung(&s.kind)) {
+            return matches!(part.kind.as_str(), "instrumental" | "outro" | "intro")
+                .then_some(Action::Clear);
+        }
         let (item, _) = self.item_of(&link.song_id)?;
         let titled = self.engine.with_state(|s| {
             let first = s.entry(&item)?.slides.first()?;
-            Some(first.id.as_str() == TITLE_SLIDE_ID)
+            Some(first.id.as_str().starts_with(TITLE_SLIDE_PREFIX))
         })?;
         titled.then_some(Action::GoTo(item, 0..1))
     }
@@ -1345,8 +1350,8 @@ impl AppService {
         let Some(section) = playback.sections.get(index) else {
             return Ok(None);
         };
-        if let Some(title) = self.title_for_intro(follower, playback, index, &link) {
-            return Ok(Some(title));
+        if let Some(action) = self.wordless_part(follower, playback, index, &link) {
+            return Ok(Some(action));
         }
         let id = match link.sections.get(&section.section_id) {
             None => return Err(FollowProblem::UnlinkedSection),
@@ -1677,28 +1682,42 @@ mod tests {
         assert_eq!(live(&app).as_deref(), Some("coro"));
     }
 
-    #[test]
-    fn a_later_instrumental_is_blank() {
+    /// The verse, then a part of `kind` that has no words.
+    fn verse_then(kind: &str) -> PlaybackState {
+        let mut state = playing(Some(0));
+        let mut part = state.sections[0].clone();
+        part.section_id = "S".into();
+        part.name = kind.into();
+        part.kind = kind.into();
+        state.sections.push(part);
+        state
+    }
+
+    /// What following does on reaching that last part, linked as the suggestion left it.
+    fn reaching_the_end_of(kind: &str, chosen: Option<SectionLink>) -> bool {
         let app = app(&store());
-        let mut state = with_intro(Some(1));
-        let mut solo = state.sections[0].clone();
-        solo.section_id = "S".into();
-        solo.name = "instrumental".into();
-        solo.kind = "instrumental".into();
-        state.sections.push(solo);
+        let mut state = verse_then(kind);
         app.playback(&source(), state.clone());
-        let mut link = link("s1");
-        link.sections.insert("S".into(), SectionLink::Clear);
-        run(&app, Command::SaveSongLink { link });
-        run(
-            &app,
-            Command::SetFollow {
-                state: FollowState::Following,
-            },
-        );
-        state.section_index = Some(3);
+        follow(&app, "s1");
+        if let Some(to) = chosen {
+            let mut link = link("s1");
+            link.sections.insert("S".into(), to);
+            run(&app, Command::SaveSongLink { link });
+        }
+        state.section_index = Some(2);
         app.playback(&source(), state);
-        assert!(app.engine().view().clear);
+        app.engine().view().clear
+    }
+
+    #[test]
+    fn a_later_part_without_words_is_blank() {
+        assert!(reaching_the_end_of("instrumental", None));
+        assert!(reaching_the_end_of("outro", None));
+    }
+
+    #[test]
+    fn a_later_part_held_by_hand_keeps_the_words() {
+        assert!(!reaching_the_end_of("outro", Some(SectionLink::Hold)));
     }
 
     #[test]

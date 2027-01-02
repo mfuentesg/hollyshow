@@ -3,14 +3,15 @@
 
 use hollyshow_bible::{build_bible_slide, VersionText};
 use hollyshow_core::{
-    BibleVersion, ItemContent, Playlist, ServiceItem, ShowEntry, Slide, SlideKind, Song, Theme,
-    Verse,
+    BibleVersion, ItemContent, ItemId, Playlist, ServiceItem, ShowEntry, Slide, SlideKind, Song,
+    Theme, Verse,
 };
 use hollyshow_songs::{SlideSplitter, SplitOptions};
 use hollyshow_storage_api::Repos;
 
-/// Id of the slide every song starts on. No section id can be `#title`.
-pub(crate) const TITLE_SLIDE_ID: &str = "#title:0";
+/// What the id of the slide every song starts on begins with; the item's follows. No section
+/// id starts with `#`.
+pub(crate) const TITLE_SLIDE_PREFIX: &str = "#title:";
 
 pub fn build_show(
     repos: &Repos,
@@ -42,7 +43,7 @@ fn slides_for(repos: &Repos, splitter: &dyn SlideSplitter, item: &ServiceItem) -
                 opts.transpose = *transpose;
                 let mut slides = splitter.split(&song, arrangement_id.as_ref(), opts);
                 if !slides.is_empty() {
-                    slides.insert(0, title_slide(&song));
+                    slides.insert(0, title_slide(&song, &item.id));
                 }
                 slides
             }
@@ -108,8 +109,8 @@ fn slides_for(repos: &Repos, splitter: &dyn SlideSplitter, item: &ServiceItem) -
     slides
 }
 
-fn title_slide(song: &Song) -> Slide {
-    let mut s = Slide::blank(TITLE_SLIDE_ID);
+fn title_slide(song: &Song, item: &ItemId) -> Slide {
+    let mut s = Slide::blank(format!("{TITLE_SLIDE_PREFIX}{item}"));
     s.kind = SlideKind::Lyrics;
     s.lines = vec![song.title.clone()];
     s.chart = s.lines.clone();
@@ -156,7 +157,7 @@ fn theme_for(
 mod tests {
     use super::*;
     use hollyshow_core::{
-        Arrangement, ArrangementId, BibleRef, ItemId, ParallelLayout, Passage, PlaylistId, Section,
+        Arrangement, ArrangementId, BibleRef, ParallelLayout, Passage, PlaylistId, Section,
         SectionId, SectionKind, SongId, VersionCode,
     };
     use hollyshow_songs::DefaultSplitter;
@@ -229,10 +230,19 @@ mod tests {
     #[test]
     fn a_song_starts_on_its_title() {
         let slides = song_show("uno");
-        assert_eq!(slides[0].id.as_str(), TITLE_SLIDE_ID);
+        assert_eq!(slides[0].id.as_str(), "#title:song");
         assert_eq!(slides[0].lines, ["s1"]);
         assert_eq!(slides[0].label, None);
         assert_eq!(slides[1].lines, ["uno"]);
+    }
+
+    #[test]
+    fn each_song_of_a_service_has_its_own_title_id() {
+        // Screens fade from one slide to another by id.
+        let a = title_slide(&song("s1", "uno"), &ItemId::new("a"));
+        let b = title_slide(&song("s1", "uno"), &ItemId::new("b"));
+        assert_ne!(a.id, b.id);
+        assert!(a.id.as_str().starts_with(TITLE_SLIDE_PREFIX));
     }
 
     #[test]

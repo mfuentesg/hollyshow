@@ -21,6 +21,7 @@ import {
   type Song,
   type Theme,
   type Verse,
+  TITLE_SLIDE_PREFIX,
 } from "@hollyshow/protocol";
 import { composeBibleSlide, defaultBibleOptions } from "../../lib/bibleSlide";
 import { fold } from "../../lib/text";
@@ -191,10 +192,6 @@ export function createDemoBackend(seed: DemoSeed = {}): DemoBackend {
     return composeBibleSlide(id, p, texts, layout, defaultBibleOptions);
   }
 
-  /** Every song's title slide has the same id: its corrections are kept by item. */
-  const editKey = (itemId: string, slideId: string) =>
-    slideId === "#title:0" ? `${itemId}${slideId}` : slideId;
-
   function expand(pl: Playlist): ShowEntry[] {
     return pl.items.map((it): ShowEntry => {
       const c = it.content;
@@ -234,7 +231,7 @@ export function createDemoBackend(seed: DemoSeed = {}): DemoBackend {
           if (slides.length)
             slides.unshift(
               mk(0, null, [song.title], {
-                id: "#title:0",
+                id: `${TITLE_SLIDE_PREFIX}${it.id}`,
                 chart: [song.title],
                 themeId: song.themeId,
               }),
@@ -266,7 +263,7 @@ export function createDemoBackend(seed: DemoSeed = {}): DemoBackend {
         case "header":
           break;
       }
-      slides = slides.map((s) => liveEdits.get(editKey(it.id, s.id)) ?? s);
+      slides = slides.map((s) => liveEdits.get(s.id) ?? s);
       return { itemId: it.id, title: it.title, slides, durationSecs: it.durationSecs };
     });
   }
@@ -384,7 +381,7 @@ export function createDemoBackend(seed: DemoSeed = {}): DemoBackend {
         if (!e || cmd.slideIndex >= e.slides.length) return ack(false, "unknown_item", cmd.itemId);
         const old = e.slides[cmd.slideIndex]!;
         const slide = { ...cmd.slide, id: old.id };
-        liveEdits.set(editKey(e.itemId, old.id), slide);
+        liveEdits.set(old.id, slide);
         const show = state.show.map((x) =>
           x.itemId === cmd.itemId
             ? { ...x, slides: x.slides.map((s, i) => (i === cmd.slideIndex ? slide : s)) }

@@ -95,6 +95,7 @@ function fakeHost(cfg) {
     ],
     ["Final", ["Dios en tres personas,", "bendita Trinidad."]],
   ].map(([l, lines], i) => slide(`i-santo:${i}`, l, lines));
+  santo.unshift(slide("#title:i-santo", null, ["Santo, santo, santo"]));
   const show = [
     {
       itemId: "i-count",
@@ -114,6 +115,7 @@ function fakeHost(cfg) {
       title: "Amazing Grace",
       durationSecs: 240,
       slides: [
+        slide("#title:i-grace", null, ["Amazing Grace"]),
         slide("i-grace:0", "Verso 1", [
           "Amazing grace, how sweet the sound",
           "That saved a wretch like me",
@@ -138,8 +140,8 @@ function fakeHost(cfg) {
     epoch: 1,
     version: 7,
     showRevision: 1,
-    live: { itemId: "i-santo", slideIndex: 0, slide: santo[0] },
-    preview: { itemId: "i-santo", slideIndex: 1, slide: santo[1] },
+    live: { itemId: "i-santo", slideIndex: 1, slide: santo[1] },
+    preview: { itemId: "i-santo", slideIndex: 2, slide: santo[2] },
     blackout: false,
     clear: false,
     logo: false,

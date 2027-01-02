@@ -11,3 +11,4 @@ export { emptyState, lyricSlide, sampleShow } from "./fixtures";
 export const PROTOCOL_VERSION = 1;
 export { isStaleCommandCode } from "./staleness";
 export { isBlack } from "./black";
+export { TITLE_SLIDE_PREFIX, isTitleSlide } from "./slides";

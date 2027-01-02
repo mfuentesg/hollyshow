@@ -1,3 +1,4 @@
+import { isTitleSlide } from "@hollyshow/protocol";
 import type { BibleColumn, Cue, ShowEntry, Slide, StateView, Timer } from "@hollyshow/protocol";
 
 /** Plain text of a slide for small previews. Bible slides list each version's text and reference. */
@@ -78,7 +79,7 @@ export function sectionRuns(
     const last = runs.at(-1);
     if (last && section === previous) last.end = i + 1;
     else {
-      const title = s.id === "#title:0" ? ({ title: true } as const) : {};
+      const title = isTitleSlide(s) ? ({ title: true } as const) : {};
       runs.push({ label: s.label ?? "", start: i, end: i + 1, ...title });
     }
     previous = section;
