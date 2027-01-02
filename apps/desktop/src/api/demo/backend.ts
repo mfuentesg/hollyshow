@@ -191,6 +191,10 @@ export function createDemoBackend(seed: DemoSeed = {}): DemoBackend {
     return composeBibleSlide(id, p, texts, layout, defaultBibleOptions);
   }
 
+  /** Every song's title slide has the same id: its corrections are kept by item. */
+  const editKey = (itemId: string, slideId: string) =>
+    slideId === "#title:0" ? `${itemId}${slideId}` : slideId;
+
   function expand(pl: Playlist): ShowEntry[] {
     return pl.items.map((it): ShowEntry => {
       const c = it.content;
@@ -227,6 +231,15 @@ export function createDemoBackend(seed: DemoSeed = {}): DemoBackend {
             themeId: it.themeId,
             idPrefix: it.id,
           });
+          if (slides.length)
+            slides.unshift(
+              mk(0, null, [song.title], {
+                id: "#title:0",
+                chart: [song.title],
+                themeId: song.themeId,
+              }),
+            );
+          if (it.themeId) slides = slides.map((s) => ({ ...s, themeId: it.themeId }));
           break;
         }
         case "bible":
@@ -253,7 +266,7 @@ export function createDemoBackend(seed: DemoSeed = {}): DemoBackend {
         case "header":
           break;
       }
-      slides = slides.map((s) => liveEdits.get(s.id) ?? s);
+      slides = slides.map((s) => liveEdits.get(editKey(it.id, s.id)) ?? s);
       return { itemId: it.id, title: it.title, slides, durationSecs: it.durationSecs };
     });
   }
@@ -371,7 +384,7 @@ export function createDemoBackend(seed: DemoSeed = {}): DemoBackend {
         if (!e || cmd.slideIndex >= e.slides.length) return ack(false, "unknown_item", cmd.itemId);
         const old = e.slides[cmd.slideIndex]!;
         const slide = { ...cmd.slide, id: old.id };
-        liveEdits.set(old.id, slide);
+        liveEdits.set(editKey(e.itemId, old.id), slide);
         const show = state.show.map((x) =>
           x.itemId === cmd.itemId
             ? { ...x, slides: x.slides.map((s, i) => (i === cmd.slideIndex ? slide : s)) }

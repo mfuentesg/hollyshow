@@ -249,6 +249,7 @@
   },
   "slides": {
     "title": "Diapositivas",
+    "songTitle": "Título",
     "empty": "Selecciona un ítem del orden del culto.",
     "noService": "Aquí aparece la letra de lo que elijas.",
     "noSlides": "Este ítem no tiene diapositivas.",

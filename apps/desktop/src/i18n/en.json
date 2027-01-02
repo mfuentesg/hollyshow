@@ -249,6 +249,7 @@
   },
   "slides": {
     "title": "Slides",
+    "songTitle": "Title",
     "empty": "Select an item from the service order.",
     "noService": "The lyrics of what you choose show up here.",
     "noSlides": "This item has no slides.",

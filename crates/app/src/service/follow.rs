@@ -2188,7 +2188,7 @@ mod tests {
             app,
             Command::GoTo {
                 item_id: ItemId::new("i1"),
-                slide_index: 1,
+                slide_index: 2,
                 target: Target::Live,
             },
         );
@@ -2212,7 +2212,7 @@ mod tests {
         held.sections.insert("V".into(), SectionLink::Hold);
         run(&app, Command::SaveSongLink { link: held });
         app.playback(&source(), playing(Some(0)));
-        assert_eq!(live(&app).as_deref(), Some("verso"));
+        assert_eq!(live(&app).as_deref(), Some("Santo"));
     }
 
     #[test]
@@ -2262,7 +2262,7 @@ mod tests {
             &app,
             Command::GoTo {
                 item_id: ItemId::new("i2"),
-                slide_index: 1,
+                slide_index: 2,
                 target: Target::Live,
             },
         );

@@ -32,7 +32,7 @@ describe("operator: service screen", () => {
       const order = await screen.findByRole("list", { name: "Orden del culto" });
       await user.click(await within(order).findByText("Amazing Grace"));
       const preview = screen.getByRole("region", { name: "Preparada" });
-      expect(await within(preview).findByText(/^Amazing Grace/)).toBeInTheDocument();
+      expect((await within(preview).findAllByText(/^Amazing Grace/))[0]).toBeInTheDocument();
       if (from === "the button")
         await user.click(within(preview).getByRole("button", { name: "Siguiente" }));
       else await user.keyboard("{ArrowRight}");
@@ -106,7 +106,7 @@ describe("operator: service screen", () => {
     expect(within(preview).getByRole("button", { name: "Siguiente" })).toBeEnabled();
     const order = await screen.findByRole("list", { name: "Orden del culto" });
     await user.click(await within(order).findByText("Santo, santo, santo"));
-    expect(await within(preview).findByText(/^Santo, santo, santo · Verso 1$/)).toBeInTheDocument();
+    expect((await within(preview).findAllByText(/^Santo, santo, santo$/))[0]).toBeInTheDocument();
     await user.click(within(preview).getByRole("button", { name: "Preparar" }));
     await waitFor(() => expect(backend.state.preview?.slideIndex).toBe(0));
     expect(backend.state.live).toBeNull();
@@ -267,7 +267,7 @@ describe("what is on its way to the screen", () => {
     const names = within(ribbon)
       .getAllByRole("listitem")
       .map((li) => li.querySelector(".blk__name")?.textContent);
-    expect(names[0]).toBe("Verso 1");
+    expect(names.slice(0, 2)).toEqual(["Título", "Verso 1"]);
     expect(names.length).toBeLessThan(within(ribbon).getAllByRole("button").length);
   });
 
