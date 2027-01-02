@@ -787,6 +787,7 @@
       "leadHint": "Needs Holly Tracks to say which part comes next.",
       "leads": {
         "off": "Off",
+        "s05": "0.5 s",
         "s1": "1 s",
         "s15": "1.5 s",
         "s2": "2 s",

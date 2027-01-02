@@ -189,10 +189,12 @@ HollyShow puede mover la letra sola cuando Holly Tracks cambia de canción o de 
 - Si avanzas o retrocedes fuera de la parte que suena, o usas Negro, Sin texto, Logo o la Biblia, el seguimiento queda **en pausa** hasta que pulses «Retomar» o la tecla **R**. Si solo tapaste la pantalla (Negro, Sin texto o Logo), al quitarlo se retoma solo.
 - Si se corta la conexión, la pantalla se queda como estaba.
 - Si la parte que suena tiene varias diapositivas, avanza a mano con «Siguiente» y «Anterior»: dentro de esa parte el seguimiento no se pausa; salir de ella sí lo pausa. Al pulsar «Retomar» dentro de la parte, la diapositiva se queda donde está.
-- La letra de la parte siguiente puede entrar un poco antes que la música: 1,5 s por defecto, y lo ajustas en Ajustes > Holly Tracks, en «Adelantar la letra» (de «No» a 3 s). Una canción puede traer su propio adelanto desde Holly Tracks, que manda sobre ese ajuste, y en una parte muy corta nunca se adelanta más de la mitad. Solo funciona si Holly Tracks avisa qué parte viene; si no, la letra cambia al empezar la parte.
+- Al empezar una canción desde el principio, la pantalla vuelve a su primera diapositiva. Si habías pausado el seguimiento al pasar diapositivas de esa canción a mano, se reanuda solo.
+- Si una parte ocupa varias diapositivas, cada una dura según cuánta letra tiene. Con «Marcar tiempos» en un ensayo mandan los momentos que marques.
+- La letra de la parte siguiente puede entrar un poco antes que la música: 0,5 s por defecto, y lo ajustas en Ajustes > Holly Tracks, en «Adelantar la letra» (de «No» a 3 s). Una canción puede traer su propio adelanto desde Holly Tracks, que manda sobre ese ajuste, y en una parte muy corta nunca se adelanta más de la mitad. Solo funciona si Holly Tracks avisa qué parte viene; si no, la letra cambia al empezar la parte.
 - Si Holly Tracks dice de qué parte de Capo se trata, se usa esa parte. Lo que tú hayas cambiado a mano (por ejemplo, «Mantener la diapositiva» o «Limpiar») se respeta.
 - Antes de tocar, Ajustes > Holly Tracks lista en «Canciones por corregir» las de la biblioteca de Holly Tracks que no están en HollyShow o que tienen partes cantadas sin letra. Aparece con Holly Tracks conectado y actualizado.
-- Si la letra o el tipo de una parte cambian (por ejemplo, al sincronizar con Capo), la pantalla no cambia y la franja lo dice: pulsa «Revisar letra» y luego «Guardar».
+- Si la letra, el tipo o el nombre de una parte cambian (por ejemplo, al sincronizar con Capo), HollyShow vuelve a vincular las partes solo, sigue funcionando y la franja pide revisarlo: cuando tengas tiempo, pulsa «Revisar letra» y luego «Guardar». Las partes que elegiste a mano se mantienen mientras existan.
 - Solo se escucha a un Holly Tracks a la vez.
 - Holly Tracks no puede conectarse si el remoto usa HTTPS.
 - En Windows, la primera vez que enciendas el control remoto, permite HollyShow en el aviso del Firewall (redes privadas).

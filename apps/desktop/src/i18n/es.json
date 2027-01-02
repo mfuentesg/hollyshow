@@ -787,6 +787,7 @@
       "leadHint": "Necesita que Holly Tracks avise qué parte viene.",
       "leads": {
         "off": "No",
+        "s05": "0,5 s",
         "s1": "1 s",
         "s15": "1,5 s",
         "s2": "2 s",

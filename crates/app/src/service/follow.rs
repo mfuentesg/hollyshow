@@ -6,10 +6,10 @@ use crate::guard::contain;
 use crate::usage::now_ms;
 use hollyshow_core::{
     capo_links, is_sung, lead_in_ms, occurrence, page_turns, suggest_sections, suggest_song,
-    target_slide, Ack, CatalogReview, CatalogSong, Command, FollowProblem, FollowState,
-    FollowStatus, ItemContent, ItemId, PartMarks, PlaybackPhase, PlaybackSection, PlaybackState,
-    Role, Section, SectionId, SectionLink, SessionId, Song, SongId, SongLink, Target,
-    DEFAULT_LEAD_MS, MAX_LEAD_MS,
+    target_slide, Ack, ArrangementId, CatalogReview, CatalogSong, Command, FollowProblem,
+    FollowState, FollowStatus, ItemContent, ItemId, PartMarks, PlaybackPhase, PlaybackSection,
+    PlaybackState, Role, Section, SectionId, SectionLink, SessionId, Song, SongId, SongLink,
+    Target, DEFAULT_LEAD_MS, MAX_LEAD_MS,
 };
 use hollyshow_storage_api::SettingsRepo;
 use std::collections::{BTreeMap, BTreeSet};
@@ -230,6 +230,19 @@ fn starts_over(before: &PlaybackState, now: &PlaybackState) -> bool {
         && (before.pass != now.pass || now.beat < before.beat)
 }
 
+/// Whether the player just began a song from the top: not a resume, nor news of one under way.
+fn starts_song(before: Option<&PlaybackState>, now: &PlaybackState) -> bool {
+    let top = now.phase == PlaybackPhase::Playing
+        && now.section_index == Some(0)
+        && now
+            .sections
+            .first()
+            .is_some_and(|s| now.beat - s.start_beat < RESTART_BEATS);
+    top && before.is_none_or(|b| {
+        b.song_id != now.song_id || b.phase == PlaybackPhase::Stopped || b.section_index != Some(0)
+    })
+}
+
 /// How long until the next part's slide is due: the rehearsed beat when it was marked to come in
 /// early, never when it was marked to come in late, else the lead.
 fn entry_wait(follower: &Follower, playback: &PlaybackState) -> Option<i64> {
@@ -288,32 +301,52 @@ fn as_playback(song: &CatalogSong) -> PlaybackState {
     }
 }
 
-/// Points the entries whose section is gone (a song re-imported with new ids) at the section
-/// that reads the same. One that reads differently is left as it is, to be reviewed.
-fn find_again(follower: &Follower, link: &mut SongLink, playback: &PlaybackState, song: &Song) {
+/// Points the entries whose section is gone, or now reads differently, at the section that reads
+/// the same. Failing that, the one offered for the part is used and the part is returned as
+/// guessed, to be reviewed: a service cannot wait for that. A section the operator chose is kept
+/// while it exists.
+fn find_again(
+    follower: &Follower,
+    link: &mut SongLink,
+    playback: &PlaybackState,
+    song: &Song,
+) -> BTreeSet<String> {
     let suggested = suggest_sections(&playback.sections, song);
     let marks = follower.marks.get(&link.tracks_song_id);
+    let chosen = follower.by_hand.get(&link.tracks_song_id);
+    let mut guessed = BTreeSet::new();
     for (part, to) in &mut link.sections {
         let SectionLink::Section { id } = to else {
             continue;
         };
-        if song.section(id).is_some() {
+        let read = marks.and_then(|m| m.get(id.as_str()));
+        let current = song.section(id);
+        if current.is_some_and(|s| read.is_none_or(|read| *read == mark(s))) {
             continue;
         }
         let guess = suggested.get(part).and_then(|id| song.section(id));
-        let found = match marks.and_then(|m| m.get(id.as_str())) {
-            Some(read) => {
-                let same = |s: &&Section| words(&mark(s)) == words(read);
-                guess
-                    .filter(same)
-                    .or_else(|| song.sections.iter().find(same))
+        let Some(read) = read else {
+            if let Some(guess) = guess {
+                *id = guess.id.clone();
             }
-            None => guess,
+            continue;
         };
+        let same = |s: &&Section| words(&mark(s)) == words(read);
+        let found = guess
+            .filter(same)
+            .or_else(|| current.filter(same))
+            .or_else(|| song.sections.iter().find(same));
         if let Some(found) = found {
             *id = found.id.clone();
+            continue;
+        }
+        let kept = current.filter(|_| chosen.is_some_and(|c| c.contains(part)));
+        if let Some(to) = kept.or(guess) {
+            *id = to.id.clone();
+            guessed.insert(part.clone());
         }
     }
+    guessed
 }
 
 /// Commands that change what the audience sees, so they take over from the player.
@@ -349,6 +382,8 @@ fn covers(cmd: &Command) -> bool {
 struct Linked {
     link: SongLink,
     by_name: BTreeMap<String, SectionLink>,
+    /// Parts whose section was worked out again, and is followed until reviewed.
+    guessed: BTreeSet<String>,
 }
 
 enum Action {
@@ -387,9 +422,13 @@ impl AppService {
             .playback
             .as_ref()
             .is_some_and(|before| starts_over(before, &state));
+        let began = starts_song(follower.playback.as_ref(), &state);
         follower.playback = Some(state);
         follower.received_ms = now_ms;
         self.settle_lead(&mut follower, wait);
+        if began {
+            self.begin_song(&mut follower);
+        }
         self.apply_playback(&mut follower);
         if again {
             self.first_slide(&mut follower);
@@ -441,6 +480,40 @@ impl AppService {
         if matches!(plan, Ok(Some(_))) && self.carry_out(&mut follower, plan) {
             follower.ahead = Some(ahead);
             follower.turns.clear();
+        }
+    }
+
+    /// A song starting puts its first slide up, wherever the screen was left in it. A hold that
+    /// came from turning its slides by hand ends here; one on anything else stays.
+    fn begin_song(&self, follower: &mut Follower) {
+        if follower.marking {
+            return;
+        }
+        let Some(item) = follower
+            .playback
+            .as_ref()
+            .and_then(|p| self.effective_link(follower, p))
+            .and_then(|l| self.item_of(&l.link.song_id))
+            .map(|(item, _)| item)
+        else {
+            return;
+        };
+        if follower.state == FollowState::Held
+            && !follower.covered
+            && self.engine.view().live.and_then(|c| c.item_id).as_ref() == Some(&item)
+        {
+            follower.state = FollowState::Following;
+            self.save_follow_state(follower.state);
+        }
+        if follower.state != FollowState::Following {
+            return;
+        }
+        follower.applied = None;
+        follower.paged = None;
+        follower.showing = None;
+        follower.drop_lead();
+        if let Some(first) = self.show_section(item, 0..1) {
+            self.send(first);
         }
     }
 
@@ -496,18 +569,36 @@ impl AppService {
             .map_or(follower.lead_ms, |own| own.min(MAX_LEAD_MS));
         let lead = f64::from(lead_ms) / 60_000.0 * bpm;
         let marks = follower.marks_of(playback, index);
-        let turns = page_turns(part.length_beats, slides.len(), lead, marks)
-            .into_iter()
-            .map(|(page, beat)| Turn {
-                at_ms: follower.received_ms.saturating_add(
-                    ((part.start_beat + beat - playback.beat) / bpm * 60_000.0).round() as i64,
-                ),
-                item: item.clone(),
-                slides: slides.clone(),
-                page,
-            })
-            .collect();
+        let turns = page_turns(
+            part.length_beats,
+            &self.letters(&item, slides.clone()),
+            lead,
+            marks,
+        )
+        .into_iter()
+        .map(|(page, beat)| Turn {
+            at_ms: follower.received_ms.saturating_add(
+                ((part.start_beat + beat - playback.beat) / bpm * 60_000.0).round() as i64,
+            ),
+            item: item.clone(),
+            slides: slides.clone(),
+            page,
+        })
+        .collect();
         follower.turns = turns;
+    }
+
+    /// How many letters each of `slides` of `item` shows.
+    fn letters(&self, item: &ItemId, slides: Range<usize>) -> Vec<usize> {
+        self.engine.with_state(|s| {
+            let entry = s.entry(item);
+            let count = |i: usize| {
+                let lines = &entry.as_ref()?.slides.get(i)?.lines;
+                let letters = lines.iter().flat_map(|l| l.chars());
+                Some(letters.filter(|c| c.is_alphanumeric()).count())
+            };
+            slides.map(|i| count(i).unwrap_or(0)).collect()
+        })
     }
 
     /// Goes to the slides whose beat has come. A slide is only turned from the one before it, so
@@ -779,19 +870,21 @@ impl AppService {
                 continue;
             }
             let to = linked.as_ref().and_then(|l| l.link.sections.get(id));
-            let fine = match to {
-                Some(SectionLink::Section { id: to }) => {
-                    song.section(to).is_some()
-                        && (linked.as_ref().is_some_and(|l| l.by_name.contains_key(id))
-                            || !follower.changed_since_linked(&listed.song_id, &song, to))
-                }
-                Some(SectionLink::Clear) => true,
-                // Holding is what parts without words do; on a sung one it has to be a choice.
-                Some(SectionLink::Hold) => {
-                    !is_sung(&part.kind) || chosen.is_some_and(|c| c.contains(id))
-                }
-                None => !is_sung(&part.kind) || suggested.contains_key(id),
-            };
+            let guessed = linked.as_ref().is_some_and(|l| l.guessed.contains(id));
+            let fine = !guessed
+                && match to {
+                    Some(SectionLink::Section { id: to }) => {
+                        song.section(to).is_some()
+                            && (linked.as_ref().is_some_and(|l| l.by_name.contains_key(id))
+                                || !follower.changed_since_linked(&listed.song_id, &song, to))
+                    }
+                    Some(SectionLink::Clear) => true,
+                    // Holding is what parts without words do; on a sung one it has to be a choice.
+                    Some(SectionLink::Hold) => {
+                        !is_sung(&part.kind) || chosen.is_some_and(|c| c.contains(id))
+                    }
+                    None => !is_sung(&part.kind) || suggested.contains_key(id),
+                };
             if !fine && !found.parts.contains(&part.name) {
                 found.parts.push(part.name.clone());
             }
@@ -1083,20 +1176,30 @@ impl AppService {
             return Some(Linked {
                 link,
                 by_name: BTreeMap::new(),
+                guessed: BTreeSet::new(),
             });
         };
-        find_again(follower, &mut link, playback, &song);
+        let mut guessed = find_again(follower, &mut link, playback, &song);
         let mut by_name = capo_links(&playback.sections, &song);
         if let Some(chosen) = follower.by_hand.get(&playback.song_id) {
             by_name.retain(|part, _| !chosen.contains(part));
         }
         link.sections.extend(by_name.clone());
-        Some(Linked { link, by_name })
+        guessed.retain(|part| !by_name.contains_key(part));
+        Some(Linked {
+            link,
+            by_name,
+            guessed,
+        })
     }
 
     /// A link naming a section its song no longer has, or one that now reads differently.
     fn stale_link(&self, follower: &Follower, linked: Option<&Linked>) -> Option<FollowProblem> {
-        let Linked { link, by_name } = linked?;
+        let Linked {
+            link,
+            by_name,
+            guessed,
+        } = linked?;
         let song = self.song(&link.song_id);
         let saved = link
             .sections
@@ -1108,7 +1211,32 @@ impl AppService {
                 .is_none_or(|s| follower.changed_since_linked(&link.tracks_song_id, s, id)),
             SectionLink::Hold | SectionLink::Clear => false,
         });
-        stale.then_some(FollowProblem::NeedsReview)
+        (stale || !guessed.is_empty()).then_some(FollowProblem::NeedsReview)
+    }
+
+    /// The service's entry for a library song, with the arrangement it uses. A song listed
+    /// twice: the live entry, else the next one ahead of it.
+    fn item_of(&self, id: &SongId) -> Option<(ItemId, Option<ArrangementId>)> {
+        let playlist = self
+            .active_playlist()
+            .and_then(|p| self.repos.playlists.get(&p).ok().flatten())?;
+        let live = self.engine.view().live.and_then(|c| c.item_id);
+        let from = playlist
+            .items
+            .iter()
+            .position(|i| Some(&i.id) == live.as_ref())
+            .unwrap_or(0);
+        playlist.items[from..]
+            .iter()
+            .chain(&playlist.items[..from])
+            .find_map(|i| match &i.content {
+                ItemContent::Song {
+                    song_id,
+                    arrangement_id,
+                    ..
+                } if song_id == id => Some((i.id.clone(), arrangement_id.clone())),
+                _ => None,
+            })
     }
 
     /// What the current playback asks for; `Ok(None)` keeps the slide.
@@ -1120,7 +1248,11 @@ impl AppService {
         if playback.song_id.is_empty() {
             return Ok(None);
         }
-        let Linked { link, by_name } = self
+        let Linked {
+            link,
+            by_name,
+            guessed,
+        } = self
             .effective_link(follower, playback)
             .ok_or(FollowProblem::Unlinked)?;
         let Some(index) = playback.section_index.map(|i| i as usize) else {
@@ -1136,36 +1268,15 @@ impl AppService {
             Some(SectionLink::Section { id }) => id,
         };
         // A part found by name is the right one however its words changed.
-        let named = by_name.contains_key(&section.section_id);
+        // So is a guessed one, until it is reviewed.
+        let trusted =
+            by_name.contains_key(&section.section_id) || guessed.contains(&section.section_id);
         let song = self
             .song(&link.song_id)
-            .filter(|s| named || !follower.changed_since_linked(&link.tracks_song_id, s, id))
+            .filter(|s| trusted || !follower.changed_since_linked(&link.tracks_song_id, s, id))
             .ok_or(FollowProblem::NeedsReview)?;
         let (item, arrangement) = self
-            .active_playlist()
-            .and_then(|p| self.repos.playlists.get(&p).ok().flatten())
-            .and_then(|p| {
-                // A song listed twice: the live entry, else the next one ahead of it.
-                let live = self.engine.view().live.and_then(|c| c.item_id);
-                let from = p
-                    .items
-                    .iter()
-                    .position(|i| Some(&i.id) == live.as_ref())
-                    .unwrap_or(0);
-                p.items[from..]
-                    .iter()
-                    .chain(&p.items[..from])
-                    .find_map(|i| match &i.content {
-                        ItemContent::Song {
-                            song_id,
-                            arrangement_id,
-                            ..
-                        } if *song_id == link.song_id => {
-                            Some((i.id.clone(), arrangement_id.clone()))
-                        }
-                        _ => None,
-                    })
-            })
+            .item_of(&link.song_id)
             .ok_or(FollowProblem::NotInService)?;
         let ordered: Vec<_> = song
             .ordered_sections(arrangement.as_ref())
@@ -1721,12 +1832,12 @@ mod tests {
         let mut edited = song("s1");
         edited.sections[1].lyrics = "otra letra".into();
         SongRepo::save(&*repos, &edited).unwrap();
+        app.library_changed(LibraryScope::Songs);
         app.playback(&source(), playing(Some(1)));
-        assert_eq!(live(&app).as_deref(), Some("verso"));
+        assert_eq!(live(&app).as_deref(), Some("otra letra"));
         assert_eq!(status(&app).problem, Some(FollowProblem::NeedsReview));
         run(&app, Command::SaveSongLink { link: link("s1") });
         assert_eq!(status(&app).problem, None);
-        assert_eq!(live(&app).as_deref(), Some("coro"));
     }
 
     #[test]
@@ -1954,15 +2065,34 @@ mod tests {
     }
 
     #[test]
-    fn a_part_that_is_gone_and_reads_differently_needs_review() {
+    fn a_part_that_is_gone_is_linked_again_on_its_own_and_asks_for_review() {
         let store = store();
         let app = app(&store);
         app.playback(&source(), playing(Some(0)));
         run(&app, Command::SaveSongLink { link: link("s1") });
         split_by_capo(&app, &store, "otra letra");
-        let before = live(&app);
         start_following(&app);
-        assert_eq!(live(&app), before);
+        assert_eq!(live(&app).as_deref(), Some("otra letra"));
+        assert_eq!(status(&app).problem, Some(FollowProblem::NeedsReview));
+        let offered = status(&app).link.unwrap();
+        run(&app, Command::SaveSongLink { link: offered });
+        assert_eq!(status(&app).problem, None);
+    }
+
+    #[test]
+    fn a_part_chosen_by_hand_stays_on_its_section_when_the_words_change() {
+        let store = store();
+        let app = app(&store);
+        app.playback(&source(), playing(Some(0)));
+        let mut chosen = link("s1");
+        chosen.sections.insert("V".into(), to("c"));
+        run(&app, Command::SaveSongLink { link: chosen });
+        let mut edited = song("s1");
+        edited.sections[1].lyrics = "coro nuevo".into();
+        SongRepo::save(&*store, &edited).unwrap();
+        app.library_changed(LibraryScope::Songs);
+        start_following(&app);
+        assert_eq!(live(&app).as_deref(), Some("coro nuevo"));
         assert_eq!(status(&app).problem, Some(FollowProblem::NeedsReview));
     }
 
@@ -2040,6 +2170,107 @@ mod tests {
         }
     }
 
+    // ---- a song starting ------------------------------------------------------------------
+
+    fn stopped() -> PlaybackState {
+        let mut s = playing(None);
+        s.phase = PlaybackPhase::Stopped;
+        s
+    }
+
+    /// Parked on the second page of the verse, by hand, with the player stopped.
+    fn parked(app: &AppService) {
+        app.playback(&source(), stopped());
+        follow(app, "s1");
+        app.playback(&source(), playing(Some(0)));
+        app.playback(&source(), stopped());
+        run(
+            app,
+            Command::GoTo {
+                item_id: ItemId::new("i1"),
+                slide_index: 1,
+                target: Target::Live,
+            },
+        );
+        assert_eq!(live(app).as_deref(), Some("verso dos"));
+    }
+
+    #[test]
+    fn a_song_that_starts_goes_back_to_its_first_slide() {
+        let app = app(&store());
+        parked(&app);
+        app.playback(&source(), playing(Some(0)));
+        assert_eq!(live(&app).as_deref(), Some("verso"));
+        assert_eq!(status(&app).state, FollowState::Following);
+    }
+
+    #[test]
+    fn a_song_that_starts_on_a_part_that_holds_goes_to_its_first_slide_too() {
+        let app = app(&store());
+        parked(&app);
+        let mut held = link("s1");
+        held.sections.insert("V".into(), SectionLink::Hold);
+        run(&app, Command::SaveSongLink { link: held });
+        app.playback(&source(), playing(Some(0)));
+        assert_eq!(live(&app).as_deref(), Some("verso"));
+    }
+
+    #[test]
+    fn a_resume_or_a_paused_following_is_not_a_start() {
+        let app = app(&store());
+        parked(&app);
+        run(
+            &app,
+            Command::SetFollow {
+                state: FollowState::Off,
+            },
+        );
+        app.playback(&source(), playing(Some(0)));
+        assert_eq!(live(&app).as_deref(), Some("verso dos"), "off");
+        let mut paused = playing(Some(0));
+        paused.phase = PlaybackPhase::Paused;
+        app.playback(&source(), paused);
+        run(
+            &app,
+            Command::SetFollow {
+                state: FollowState::Following,
+            },
+        );
+        app.playback(&source(), playing(Some(0)));
+        assert_eq!(live(&app).as_deref(), Some("verso dos"), "resumed");
+    }
+
+    #[test]
+    fn a_song_that_starts_does_not_take_the_screen_from_something_else() {
+        let store = store();
+        SongRepo::save(&*store, &song("s2")).unwrap();
+        let id = PlaylistId::new("p1");
+        let mut playlist = PlaylistRepo::get(&*store, &id).unwrap().unwrap();
+        let mut other = playlist.items[0].clone();
+        other.id = ItemId::new("i2");
+        other.content = ItemContent::Song {
+            song_id: "s2".into(),
+            arrangement_id: None,
+            transpose: 0,
+        };
+        playlist.items.push(other);
+        PlaylistRepo::save(&*store, &playlist).unwrap();
+        let app = app(&store);
+        app.playback(&source(), stopped());
+        follow(&app, "s1");
+        run(
+            &app,
+            Command::GoTo {
+                item_id: ItemId::new("i2"),
+                slide_index: 1,
+                target: Target::Live,
+            },
+        );
+        app.playback(&source(), playing(Some(0)));
+        assert_eq!(live(&app).as_deref(), Some("verso dos"));
+        assert_eq!(status(&app).state, FollowState::Held);
+    }
+
     // ---- lead time ------------------------------------------------------------------------
 
     /// 16 beats at 60 bpm: the second part starts at 16 s, so with 1.5 s of lead it is due at
@@ -2062,6 +2293,7 @@ mod tests {
         playlist.items.push(again);
         PlaylistRepo::save(&*store, &playlist).unwrap();
         let app = app(&store);
+        run(&app, Command::SetFollowLead { ms: 1500 });
         app.playback_at(&source(), looping_or_next(Some(1)), 0);
         follow(&app, "s1");
         app
@@ -2260,7 +2492,7 @@ mod tests {
         let app = app(&store);
         app.playback_at(&source(), looping_or_next(Some(1)), 0);
         follow(&app, "s1");
-        assert_eq!(status(&app).lead_ms, 1500);
+        assert_eq!(status(&app).lead_ms, 500);
         run(&app, Command::SetFollowLead { ms: 90_000 });
         assert_eq!(status(&app).lead_ms, 3000);
         run(&app, Command::SetFollowLead { ms: 0 });
@@ -2301,6 +2533,7 @@ mod tests {
 
     /// Following the verse (two pages, 16 beats at 60 bpm) from `beat`, reported at 0 ms.
     fn verse_at(app: &AppService, beat: f64, pass: u32) {
+        run(app, Command::SetFollowLead { ms: 1500 });
         let mut state = looping_or_next(None);
         state.beat = beat;
         state.pass = pass;
@@ -2312,13 +2545,32 @@ mod tests {
         let app = app(&store());
         verse_at(&app, 0.0, 0);
         follow(&app, "s1");
-        app.follow_tick(6_400);
+        app.follow_tick(4_600);
         assert_eq!(live(&app).as_deref(), Some("verso"));
-        app.follow_tick(6_500); // half of 16 s, less the 1.5 s of lead
+        app.follow_tick(4_700); // 5 of the 13 letters of 16 s, less the 1.5 s of lead
         assert_eq!(live(&app).as_deref(), Some("verso dos"));
         assert_eq!(status(&app).state, FollowState::Following);
         verse_at(&app, 0.0, 1);
         assert_eq!(live(&app).as_deref(), Some("verso"), "a loop starts over");
+    }
+
+    #[test]
+    fn a_page_with_more_words_stays_longer() {
+        let store = store();
+        let mut long = song("s1");
+        long.sections[0].lyrics = "uno dos tres cuatro cinco seis\n---\nsiete".into();
+        SongRepo::save(&*store, &long).unwrap();
+        let app = app(&store);
+        verse_at(&app, 0.0, 0);
+        follow(&app, "s1");
+        // 25 letters, then 5: the second page is due at 5/6 of 16 s, less 1.5 s of lead.
+        app.follow_tick(11_800);
+        assert_eq!(
+            live(&app).as_deref(),
+            Some("uno dos tres cuatro cinco seis")
+        );
+        app.follow_tick(11_900);
+        assert_eq!(live(&app).as_deref(), Some("siete"));
     }
 
     #[test]

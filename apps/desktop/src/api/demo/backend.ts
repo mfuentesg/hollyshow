@@ -313,7 +313,7 @@ export function createDemoBackend(seed: DemoSeed = {}): DemoBackend {
     suggestedSong: null,
     suggestedSections: {},
     problem: null,
-    leadMs: 1500,
+    leadMs: 500,
     marking: false,
     marked: false,
   };

@@ -111,7 +111,7 @@ export function createMockApi(seed: MockSeed = {}): HollyApi & {
               suggestedSong: null,
               suggestedSections: {},
               problem: null,
-              leadMs: 1500,
+              leadMs: 500,
               marking: false,
               marked: false,
             },

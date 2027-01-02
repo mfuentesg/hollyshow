@@ -370,15 +370,20 @@ el seguidor vive en `crates/app/src/service/follow.rs` y mueve el motor con `GoT
 
 - **Partes de Capo.** `capoSection` (nombre de la parte, sin distinguir mayúsculas) manda sobre los vínculos que puso HollyShow,
   no sobre los que el operador cambió a mano (`follow.byHand`). Si la sección de un vínculo ya no existe (la canción llegó con
-  otros ids), se busca la que dice lo mismo; si no la hay, queda por revisar.
+  otros ids) o ahora dice otra cosa, se busca la que dice lo mismo. Si no la hay, se usa la sugerida para esa parte (la
+  elegida a mano se conserva mientras exista) y el seguimiento continúa con el aviso de revisar (`NeedsReview`) hasta que
+  se guarde el vínculo. Una parte cantada nunca se sugiere a una sección sin letra.
 - **Páginas.** `Next`/`Prev` dentro de la parte que suena no pausan el seguimiento.
+- **Inicio de canción.** Cuando el reproductor empieza una canción desde el principio (`starts_song`), va su primera
+  diapositiva, aunque la primera parte sea «mantener». Si la pausa venía de pasar diapositivas de esa misma canción a mano,
+  se reanuda el seguimiento; si hay otra cosa en pantalla, o está tapada, no se toca.
 - **Adelanto.** Con `nextIndex`, cada mensaje fija un plazo (`lead_in_ms`: compás, tempo y largo de la parte menos el adelanto,
   como mucho media parte) que dispara `follow_tick`, llamado cada 100 ms por el escritorio. El adelanto es `leadMs` del mensaje
-  o, si no viene, el ajuste `follow.leadMs` (`SetFollowLead`, 0 a 3000 ms, 1500 por defecto). Si tras adelantar cambia el plan
+  o, si no viene, el ajuste `follow.leadMs` (`SetFollowLead`, 0 a 3000 ms, 500 por defecto). Si tras adelantar cambia el plan
   (otra parte, bucle, retroceso), se vuelve a lo que estaba en pantalla.
-- **Diapositivas dentro de una parte.** El tiempo de la parte se reparte entre sus diapositivas, menos el adelanto
-  (`page_turns`). Una vuelta o un rebobinado vuelve a la primera; si el operador pasa una diapositiva a mano, el resto de esa
-  pasada es suyo.
+- **Diapositivas dentro de una parte.** El tiempo de la parte se reparte entre sus diapositivas según las letras de cada
+  una, menos el adelanto (`page_turns`). Una vuelta o un rebobinado vuelve a la primera; si el operador pasa una
+  diapositiva a mano, el resto de esa pasada es suyo.
 - **Tiempos marcados.** En `SetFollowMarking` nada avanza solo: cada «Siguiente» muestra la diapositiva que toca según el orden
   del reproductor y guarda el pulso en el ajuste `follow.cues` (por canción y parte; vale mientras la parte tenga las mismas
   diapositivas). La primera puede marcarse antes de la parte (entra antes) o después (espera).
