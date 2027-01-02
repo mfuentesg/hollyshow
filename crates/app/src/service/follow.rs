@@ -9,8 +9,8 @@ use hollyshow_core::{
     capo_links, is_sung, lead_in_ms, occurrence, page_turns, suggest_sections, suggest_song,
     target_slide, Ack, ArrangementId, CatalogReview, CatalogSong, Command, FollowProblem,
     FollowState, FollowStatus, ItemContent, ItemId, PartMarks, PlaybackPhase, PlaybackSection,
-    PlaybackState, Role, Section, SectionId, SectionLink, SessionId, Song, SongId, SongLink,
-    Target, DEFAULT_LEAD_MS, MAX_LEAD_MS,
+    PlaybackState, Role, Section, SectionId, SectionLink, SessionId, SlideKind, Song, SongId,
+    SongLink, Target, DEFAULT_LEAD_MS, MAX_LEAD_MS,
 };
 use hollyshow_storage_api::SettingsRepo;
 use std::collections::{BTreeMap, BTreeSet};
@@ -51,8 +51,12 @@ fn mark(section: &Section) -> String {
     format!("{:?}|{words}", section.kind)
 }
 
-fn saved_state(state: FollowState) -> &'static str {
+/// Saved for a pause that was asked for, which only «resume» ends.
+const PAUSED: &str = "paused";
+
+fn saved_state(state: FollowState, paused: bool) -> &'static str {
     match state {
+        FollowState::Held if paused => PAUSED,
         FollowState::Off => "0",
         FollowState::Following => "1",
         FollowState::Held => "held",
@@ -93,6 +97,8 @@ pub(super) struct Follower {
     ahead: Option<Ahead>,
     /// Following is held only because the screen is covered: uncovering it resumes.
     covered: bool,
+    /// Held because the operator paused following, not because they moved the screen.
+    paused: bool,
     cues: Cues,
     /// When `playback` was received.
     received_ms: i64,
@@ -148,9 +154,11 @@ impl Follower {
         let cues = read(CUES_KEY)
             .and_then(|json| serde_json::from_str(&json).ok())
             .unwrap_or_default();
-        let state = match read(ON_KEY).as_deref() {
+        let saved = read(ON_KEY);
+        let paused = saved.as_deref() == Some(PAUSED);
+        let state = match saved.as_deref() {
             Some("1") => FollowState::Following,
-            Some("held") => FollowState::Held,
+            Some("held" | PAUSED) => FollowState::Held,
             _ => FollowState::Off,
         };
         let lead_ms = read(LEAD_KEY)
@@ -158,6 +166,7 @@ impl Follower {
             .map_or(DEFAULT_LEAD_MS, |ms: u32| ms.min(MAX_LEAD_MS));
         Self {
             state,
+            paused,
             links,
             marks,
             by_hand,
@@ -484,8 +493,8 @@ impl AppService {
         }
     }
 
-    /// A song starting puts its first slide up, wherever the screen was left in it. A hold that
-    /// came from turning its slides by hand ends here; one on anything else stays.
+    /// A song starting puts its first slide up, wherever the screen was left. A hold that came
+    /// from moving through songs by hand ends here; a pause, a cover or anything else stays.
     fn begin_song(&self, follower: &mut Follower) {
         if follower.marking {
             return;
@@ -499,12 +508,9 @@ impl AppService {
         else {
             return;
         };
-        if follower.state == FollowState::Held
-            && !follower.covered
-            && self.engine.view().live.and_then(|c| c.item_id).as_ref() == Some(&item)
-        {
+        if follower.state == FollowState::Held && self.left_on_a_song(follower) {
             follower.state = FollowState::Following;
-            self.save_follow_state(follower.state);
+            self.save_follow_state(follower);
         }
         if follower.state != FollowState::Following {
             return;
@@ -516,6 +522,15 @@ impl AppService {
         if let Some(first) = self.show_section(item, 0..1) {
             self.send(first);
         }
+    }
+
+    /// The operator only moved through lyrics: nothing they chose to keep is on screen.
+    fn left_on_a_song(&self, follower: &Follower) -> bool {
+        let view = self.engine.view();
+        !follower.paused
+            && !follower.covered
+            && !(view.blackout || view.clear || view.logo)
+            && view.live.is_some_and(|c| c.slide.kind == SlideKind::Lyrics)
     }
 
     /// The part playing began again (a loop, a rewind): back to its first slide.
@@ -928,7 +943,8 @@ impl AppService {
         let mut follower = self.follower();
         follower.state = state;
         follower.covered = false;
-        self.save_follow_state(state);
+        follower.paused = state == FollowState::Held;
+        self.save_follow_state(&follower);
         follower.applied = None;
         follower.ahead = None;
         follower.paged = None;
@@ -958,7 +974,7 @@ impl AppService {
         let held = follower.hold();
         follower.covered = covers(cmd) && (held || follower.covered);
         if held {
-            self.save_follow_state(follower.state);
+            self.save_follow_state(follower);
         }
     }
 
@@ -977,8 +993,9 @@ impl AppService {
         }
     }
 
-    fn save_follow_state(&self, state: FollowState) {
-        if let Err(e) = self.repos.settings.set(ON_KEY, saved_state(state)) {
+    fn save_follow_state(&self, follower: &Follower) {
+        let saved = saved_state(follower.state, follower.paused);
+        if let Err(e) = self.repos.settings.set(ON_KEY, saved) {
             log::warn!("follow settings: {e}");
         }
     }
@@ -2380,8 +2397,8 @@ mod tests {
         assert_eq!(live(&app).as_deref(), Some("verso dos"), "resumed");
     }
 
-    #[test]
-    fn a_song_that_starts_does_not_take_the_screen_from_something_else() {
+    /// A service with a second song, which the tracks know nothing about.
+    fn two_songs() -> Arc<MemoryStore> {
         let store = store();
         SongRepo::save(&*store, &song("s2")).unwrap();
         let id = PlaylistId::new("p1");
@@ -2395,20 +2412,111 @@ mod tests {
         };
         playlist.items.push(other);
         PlaylistRepo::save(&*store, &playlist).unwrap();
-        let app = app(&store);
-        app.playback(&source(), stopped());
-        follow(&app, "s1");
+        store
+    }
+
+    /// Following "T", with the next song of the tracks, "T2", already linked.
+    fn with_a_next_song(app: &AppService) {
+        app.playback(&source(), playing(Some(0)));
+        follow(app, "s1");
+        let mut second = link("s1");
+        second.tracks_song_id = "T2".into();
+        run(app, Command::SaveSongLink { link: second });
+    }
+
+    fn by_hand(app: &AppService) {
         run(
-            &app,
+            app,
             Command::GoTo {
                 item_id: ItemId::new("i2"),
-                slide_index: 2,
+                slide_index: 1,
                 target: Target::Live,
             },
         );
-        app.playback(&source(), playing(Some(0)));
-        assert_eq!(live(&app).as_deref(), Some("verso dos"));
+    }
+
+    fn start_next_song(app: &AppService) {
+        let mut state = playing(Some(0));
+        state.song_id = "T2".into();
+        app.playback(&source(), state);
+    }
+
+    #[test]
+    fn the_next_song_takes_over_from_one_driven_by_hand() {
+        let app = app(&two_songs());
+        with_a_next_song(&app);
+        by_hand(&app);
         assert_eq!(status(&app).state, FollowState::Held);
+        start_next_song(&app);
+        assert_eq!(status(&app).state, FollowState::Following);
+        assert_eq!(live(&app).as_deref(), Some("verso"));
+    }
+
+    #[test]
+    fn a_pause_stays_paused() {
+        let store = two_songs();
+        let first = app(&store);
+        with_a_next_song(&first);
+        run(
+            &first,
+            Command::SetFollow {
+                state: FollowState::Held,
+            },
+        );
+        first.flush_session();
+        let again = app(&store);
+        again.restore();
+        start_next_song(&again);
+        assert_eq!(status(&again).state, FollowState::Held);
+    }
+
+    #[test]
+    fn black_stays_up() {
+        let app = app(&two_songs());
+        with_a_next_song(&app);
+        run(&app, Command::Blackout { on: true });
+        by_hand(&app);
+        start_next_song(&app);
+        assert_eq!(status(&app).state, FollowState::Held);
+    }
+
+    #[test]
+    fn the_bible_stays_up() {
+        let store = two_songs();
+        store.install_version(
+            BibleVersion {
+                code: VersionCode("T".into()),
+                name: "T".into(),
+                language: "es".into(),
+                license: "PD".into(),
+                copyright_text: "PD".into(),
+                is_public_domain: true,
+                versification: "kjv".into(),
+                sort_order: 0,
+                is_enabled: true,
+                is_default: true,
+                is_secondary: false,
+            },
+            vec![Verse {
+                reference: BibleRef::verse("John", 3, 16),
+                text: "porque".into(),
+                marks: vec![],
+            }],
+        );
+        let app = app(&store);
+        with_a_next_song(&app);
+        run(
+            &app,
+            Command::ShowBible {
+                passage: Passage::parse_osis("John.3.16").unwrap(),
+                versions: vec![VersionCode("T".into())],
+                layout: ParallelLayout::Columns,
+                target: Target::Live,
+            },
+        );
+        start_next_song(&app);
+        assert_eq!(status(&app).state, FollowState::Held);
+        assert_eq!(app.engine().view().live.unwrap().item_id, None);
     }
 
     // ---- lead time ------------------------------------------------------------------------

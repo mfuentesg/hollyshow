@@ -15,6 +15,8 @@ HollyShow proyecta letras, versículos y medios durante el culto, y se controla 
 3. Crea o importa canciones y elige las versiones de la Biblia. Vienen instaladas tres de dominio público (Reina-Valera 1909 y 1865, King James); en **Ajustes › Versiones de la Biblia** puedes descargar otras libres, como la Nueva Biblia Viva o la Versión Biblia Libre (necesita internet). La Reina-Valera 1960 y otras con derechos reservados solo se pueden importar desde un archivo con tu licencia.
 4. Arma el orden del culto, o parte de una plantilla de culto.
 
+Cada canción empieza con una diapositiva con su título; «Siguiente» muestra la letra.
+
 **La pantalla del operador**
 
 - **Arriba:** las pestañas, la búsqueda, las salidas, el botón **Remoto** y **Bloquear**: evita que alguien edite o cierre HollyShow por accidente durante el culto. Mientras está puesto dice **Bloqueado**, en ámbar, y se proyecta igual que siempre; púlsalo otra vez para quitarlo. El punto verde de «Proyector» dice que la salida está abierta en una pantalla. Si dice «Proyector sin abrir», nadie la ve: púlsalo para abrirla. Si dice «Proyector sin pantalla», falta conectar el proyector o la TV como pantalla aparte (no duplicada): la salida espera y se abre ahí sola. Nunca se abre sobre la pantalla del operador; con una sola pantalla puedes mirarla en **Ajustes > Salidas y monitores > Ver en una ventana**. Si el proyector pierde fotogramas, «Proyector» se pone ámbar y dice cuántos; el detalle está en Ajustes > Salidas y monitores.
@@ -26,7 +28,7 @@ HollyShow proyecta letras, versículos y medios durante el culto, y se controla 
 
 La misma cinta sirve para ordenar la canción. Elige una sección para escribir su letra debajo; a la derecha se ve cómo queda en pantalla.
 
-- **Proyectar:** guarda la canción, la agrega al culto y muestra su primera diapositiva. Si ya hay algo en pantalla, pregunta antes; «Solo preparar» la deja lista sin mostrarla.
+- **Proyectar:** guarda la canción, la agrega al culto y muestra su primera diapositiva, la del título. Si ya hay algo en pantalla, pregunta antes; «Solo preparar» la deja lista sin mostrarla.
 - **Cambiar el orden:** arrastra una sección, usa sus flechas o, con el teclado, Alt+← y Alt+→. Supr la quita del arreglo sin borrar su letra.
 - **Repetir o recuperar una sección:** pulsa «+» al final de la cinta. Las que quedaron sin usar aparecen en «Fuera de este arreglo».
 - **Arreglos:** son las pestañas sobre la cinta. El lápiz renombra el arreglo abierto y el basurero lo borra.
@@ -186,10 +188,11 @@ HollyShow puede mover la letra sola cuando Holly Tracks cambia de canción o de 
 3. Pulsa «Seguir la música». La franja sobre la cinta dice qué suena, si la letra lo sigue y, si no, por qué. La franja solo aparece cuando Holly Tracks está conectado o el seguimiento ya está activado.
 4. Las canciones con el mismo título se reconocen solas y se agregan al culto al sonar. Si no encuentra la letra, pulsa «Elegir letra», revisa qué muestra cada parte y pulsa «Guardar».
 
-- Si avanzas o retrocedes fuera de la parte que suena, o usas Negro, Sin texto, Logo o la Biblia, el seguimiento queda **en pausa** hasta que pulses «Retomar» o la tecla **R**. Si solo tapaste la pantalla (Negro, Sin texto o Logo), al quitarlo se retoma solo.
+- Si avanzas o retrocedes fuera de la parte que suena, o usas Negro, Sin texto, Logo o la Biblia, el seguimiento queda **en pausa** hasta que pulses «Retomar» o la tecla **R**, o hasta que empiece la siguiente canción. Si solo tapaste la pantalla (Negro, Sin texto o Logo), al quitarlo se retoma solo.
 - Si se corta la conexión, la pantalla se queda como estaba.
 - Si la parte que suena tiene varias diapositivas, avanza a mano con «Siguiente» y «Anterior»: dentro de esa parte el seguimiento no se pausa; salir de ella sí lo pausa. Al pulsar «Retomar» dentro de la parte, la diapositiva se queda donde está.
-- Al empezar una canción desde el principio, la pantalla vuelve a su primera diapositiva. Si habías pausado el seguimiento al pasar diapositivas de esa canción a mano, se reanuda solo.
+- Durante la intro, antes de que se empiece a cantar, se ve el título de la canción. Los interludios y finales siguen en blanco, y una canción que parte cantando va directo a la letra.
+- Al empezar una canción desde el principio, la pantalla vuelve a su primera diapositiva. Si el seguimiento estaba en pausa porque alguien avanzó o eligió una canción a mano (por ejemplo, una sin multitrack), se reanuda solo. Sigue en pausa si lo pausaste con «Pausar», o si en pantalla hay Biblia, Negro, Sin texto o Logo.
 - Si una parte ocupa varias diapositivas, cada una dura según cuánta letra tiene. Con «Marcar tiempos» en un ensayo mandan los momentos que marques.
 - La letra de la parte siguiente puede entrar un poco antes que la música: 0,5 s por defecto, y lo ajustas en Ajustes > Holly Tracks, en «Adelantar la letra» (de «No» a 3 s). Una canción puede traer su propio adelanto desde Holly Tracks, que manda sobre ese ajuste, y en una parte muy corta nunca se adelanta más de la mitad. Solo funciona si Holly Tracks avisa qué parte viene; si no, la letra cambia al empezar la parte.
 - Si Holly Tracks dice de qué parte de Capo se trata, se usa esa parte. Lo que tú hayas cambiado a mano (por ejemplo, «Mantener la diapositiva» o «Limpiar») se respeta.

@@ -375,8 +375,11 @@ el seguidor vive en `crates/app/src/service/follow.rs` y mueve el motor con `GoT
   se guarde el vínculo. Una parte cantada nunca se sugiere a una sección sin letra.
 - **Páginas.** `Next`/`Prev` dentro de la parte que suena no pausan el seguimiento.
 - **Inicio de canción.** Cuando el reproductor empieza una canción desde el principio (`starts_song`), va su primera
-  diapositiva, aunque la primera parte sea «mantener». Si la pausa venía de pasar diapositivas de esa misma canción a mano,
-  se reanuda el seguimiento; si hay otra cosa en pantalla, o está tapada, no se toca.
+  diapositiva, la del título (`TITLE_SLIDE_ID`, que `show.rs` antepone a cada canción). Una pausa causada por moverse a mano
+  entre canciones termina ahí; no si fue pedida (`SetFollow { state: Held }`, guardada como `paused`), si la pantalla está
+  tapada o si lo que se ve no es letra.
+- **Intro.** En las partes sin letra anteriores a la primera cantada se muestra el título, salvo que la parte tenga letra o
+  que el operador haya elegido qué hacer con ella.
 - **Adelanto.** Con `nextIndex`, cada mensaje fija un plazo (`lead_in_ms`: compás, tempo y largo de la parte menos el adelanto,
   como mucho media parte) que dispara `follow_tick`, llamado cada 100 ms por el escritorio. El adelanto es `leadMs` del mensaje
   o, si no viene, el ajuste `follow.leadMs` (`SetFollowLead`, 0 a 3000 ms, 500 por defecto). Si tras adelantar cambia el plan
