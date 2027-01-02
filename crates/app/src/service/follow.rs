@@ -12,6 +12,7 @@ use hollyshow_core::{
     PlaybackState, Role, Section, SectionId, SectionLink, SessionId, SlideKind, Song, SongId,
     SongLink, Target, DEFAULT_LEAD_MS, MAX_LEAD_MS,
 };
+use hollyshow_songs::strip_chords;
 use hollyshow_storage_api::SettingsRepo;
 use std::collections::{BTreeMap, BTreeSet};
 use std::ops::Range;
@@ -499,6 +500,13 @@ impl AppService {
         if follower.marking {
             return;
         }
+        if follower.state == FollowState::Held && self.left_on_a_song(follower) {
+            follower.state = FollowState::Following;
+            self.save_follow_state(follower);
+        }
+        if follower.state != FollowState::Following {
+            return;
+        }
         let Some(item) = follower
             .playback
             .as_ref()
@@ -508,20 +516,45 @@ impl AppService {
         else {
             return;
         };
-        if follower.state == FollowState::Held && self.left_on_a_song(follower) {
-            follower.state = FollowState::Following;
-            self.save_follow_state(follower);
-        }
-        if follower.state != FollowState::Following {
-            return;
-        }
         follower.applied = None;
         follower.paged = None;
         follower.showing = None;
         follower.drop_lead();
-        if let Some(first) = self.show_section(item, 0..1) {
+        let opening = self.opening_slide(follower, &item);
+        if let Some(first) = self.show_section(item, opening..opening + 1) {
             self.send(first);
         }
+    }
+
+    /// The slide a starting song goes to: that of its first part when there is one to show now,
+    /// so the title does not flash by on a song that opens singing.
+    fn opening_slide(&self, follower: &Follower, item: &ItemId) -> usize {
+        let Some(playback) = follower.playback.as_ref() else {
+            return 0;
+        };
+        if playback
+            .section_index
+            .is_some_and(|i| self.comes_in_later(follower, playback, i))
+        {
+            return 0;
+        }
+        match self.plan(follower, playback) {
+            Ok(Some(Action::GoTo(to, slides))) if to == *item => slides.start,
+            _ => 0,
+        }
+    }
+
+    /// Rehearsed to come in after the part starts: the screen waits for its beat.
+    fn comes_in_later(&self, follower: &Follower, playback: &PlaybackState, index: u32) -> bool {
+        follower
+            .marks_of(playback, index as usize)
+            .and_then(|m| m.at.get(&0))
+            .is_some_and(|at| {
+                playback
+                    .sections
+                    .get(index as usize)
+                    .is_some_and(|s| playback.beat - s.start_beat < *at)
+            })
     }
 
     /// The operator only moved through lyrics: nothing they chose to keep is on screen.
@@ -725,7 +758,8 @@ impl AppService {
             let mut upcoming = playback.clone();
             upcoming.section_index = Some(index);
             if let Ok(Some(Action::GoTo(item, slides))) = self.plan(&follower, &upcoming) {
-                if page < slides.len() {
+                // Only the title starts at 0, and there is nothing to time on it.
+                if slides.start > 0 && page < slides.len() {
                     let section = &playback.sections.get(index as usize)?;
                     let mut offset = beat - section.start_beat;
                     // Asking for a part again before it loops: the mark is before its start.
@@ -1276,7 +1310,8 @@ impl AppService {
         }
         if let Some(SectionLink::Section { id }) = link.sections.get(part) {
             let song = self.song(&link.song_id)?;
-            if !song.section(id)?.lyrics.trim().is_empty() {
+            let words = |l: &str| l.trim() != "---" && !strip_chords(l).trim().is_empty();
+            if song.section(id)?.lyrics.lines().any(words) {
                 return None;
             }
         }
@@ -1390,16 +1425,7 @@ impl AppService {
             return;
         }
         let mut plan = self.plan(follower, playback);
-        // Rehearsed to come in later: the screen waits for its beat.
-        let waits = follower
-            .marks_of(playback, index as usize)
-            .and_then(|m| m.at.get(&0))
-            .is_some_and(|at| {
-                playback
-                    .sections
-                    .get(index as usize)
-                    .is_some_and(|s| playback.beat - s.start_beat < *at)
-            });
+        let waits = self.comes_in_later(follower, playback, index);
         if waits && matches!(plan, Ok(Some(Action::GoTo(..)))) {
             plan = Ok(None);
         }
@@ -2468,6 +2494,75 @@ mod tests {
         again.restore();
         start_next_song(&again);
         assert_eq!(status(&again).state, FollowState::Held);
+    }
+
+    #[test]
+    fn a_song_not_yet_in_the_service_ends_the_hold_too() {
+        let app = app(&two_songs());
+        with_a_next_song(&app);
+        by_hand(&app);
+        let mut state = playing(Some(0));
+        state.song_id = "T3".into();
+        state.title = "nueva".into();
+        app.playback(&source(), state);
+        assert_eq!(status(&app).state, FollowState::Following);
+    }
+
+    #[test]
+    fn a_step_that_moves_nothing_does_not_hold() {
+        let app = app(&store());
+        app.playback(&source(), playing(Some(1)));
+        follow(&app, "s1");
+        assert_eq!(live(&app).as_deref(), Some("coro"));
+        next(&app); // already on the last slide
+        assert_eq!(status(&app).state, FollowState::Following);
+    }
+
+    #[test]
+    fn a_rehearsal_does_not_count_a_tap_on_the_title() {
+        let app = app(&store());
+        let mut state = with_intro(Some(0));
+        state.bpm = 60.0;
+        state.beat = 15.0;
+        app.playback(&source(), stopped());
+        follow(&app, "s1");
+        marking(&app, true);
+        app.playback(&source(), state);
+        next(&app); // as the singing starts
+        assert_eq!(live(&app).as_deref(), Some("verso"));
+    }
+
+    #[test]
+    fn an_intro_of_chords_only_shows_the_title() {
+        let store = store();
+        let mut chords = song("s1");
+        chords.sections.push(section(
+            "i",
+            SectionKind::Intro,
+            "Intro",
+            "[G] [D]\n---\n[Em]",
+        ));
+        SongRepo::save(&*store, &chords).unwrap();
+        let app = app(&store);
+        app.playback(&source(), with_intro(Some(0)));
+        with_intro_as(
+            &app,
+            SectionLink::Section {
+                id: SectionId::new("i"),
+            },
+        );
+        assert_eq!(live(&app).as_deref(), Some("Santo"));
+    }
+
+    #[test]
+    fn a_song_that_opens_singing_never_shows_its_title() {
+        let app = app(&store());
+        app.playback(&source(), stopped());
+        follow(&app, "s1");
+        let before = app.engine().view().version;
+        app.playback(&source(), playing(Some(0)));
+        assert_eq!(live(&app).as_deref(), Some("verso"));
+        assert_eq!(app.engine().view().version, before + 1, "one change only");
     }
 
     #[test]

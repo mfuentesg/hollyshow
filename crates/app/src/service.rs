@@ -193,6 +193,7 @@ impl AppService {
             .as_deref()
             .is_some_and(|f| self.stays_in_part(f, &cmd));
         let cmd_kind = cmd.clone();
+        let before = self.engine.view().version;
         let ack = match cmd {
             Command::ShowBible {
                 passage,
@@ -262,6 +263,10 @@ impl AppService {
         if ack.ok && !ack.duplicate {
             match taken_from.as_deref_mut() {
                 Some(follower) if paging => follower.paged_by_hand(),
+                // A step past either end moves nothing, so the screen was not taken.
+                Some(_)
+                    if ack.version == before
+                        && matches!(cmd_kind, Command::Next { .. } | Command::Prev { .. }) => {}
                 Some(follower) => self.hold_following(follower, &cmd_kind),
                 None => {}
             }

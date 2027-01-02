@@ -116,4 +116,12 @@ describe("sectionRuns", () => {
       { label: "Verso 1", start: 3, end: 4 },
     ]);
   });
+
+  it("marks the title slide, which has no section name", () => {
+    const slide = (id: string, label: string | null) => ({ id, label }) as Slide;
+    expect(sectionRuns([slide("#title:0", null), slide("v1:0", "Verso 1")])).toEqual([
+      { label: "", start: 0, end: 1, title: true },
+      { label: "Verso 1", start: 1, end: 2 },
+    ]);
+  });
 });

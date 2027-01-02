@@ -68,14 +68,19 @@ export function formatClock(ms: number): string {
 }
 
 /** Consecutive slides of one section; lyric slide ids are `{section}:{n}`. */
-export function sectionRuns(slides: Slide[]): { label: string; start: number; end: number }[] {
-  const runs: { label: string; start: number; end: number }[] = [];
+export function sectionRuns(
+  slides: Slide[],
+): { label: string; start: number; end: number; title?: true }[] {
+  const runs: ReturnType<typeof sectionRuns> = [];
   let previous = "";
   slides.forEach((s, i) => {
     const section = s.id.slice(0, s.id.lastIndexOf(":"));
     const last = runs.at(-1);
     if (last && section === previous) last.end = i + 1;
-    else runs.push({ label: s.label ?? "", start: i, end: i + 1 });
+    else {
+      const title = s.id === "#title:0" ? ({ title: true } as const) : {};
+      runs.push({ label: s.label ?? "", start: i, end: i + 1, ...title });
+    }
     previous = section;
   });
   return runs;
