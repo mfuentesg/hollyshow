@@ -3,6 +3,7 @@
 
 use super::AppService;
 use crate::guard::contain;
+use crate::show::TITLE_SLIDE_ID;
 use crate::usage::now_ms;
 use hollyshow_core::{
     capo_links, is_sung, lead_in_ms, occurrence, page_turns, suggest_sections, suggest_song,
@@ -1239,6 +1240,37 @@ impl AppService {
             })
     }
 
+    /// The song's title, for the parts without words before the singing starts. `None` leaves
+    /// the part to its link: one the operator chose, one with words, or a later one.
+    fn title_for_intro(
+        &self,
+        follower: &Follower,
+        playback: &PlaybackState,
+        index: usize,
+        link: &SongLink,
+    ) -> Option<Action> {
+        if playback.sections[..=index].iter().any(|s| is_sung(&s.kind)) {
+            return None;
+        }
+        let part = &playback.sections[index].section_id;
+        let chosen = follower.by_hand.get(&link.tracks_song_id);
+        if chosen.is_some_and(|c| c.contains(part)) {
+            return None;
+        }
+        if let Some(SectionLink::Section { id }) = link.sections.get(part) {
+            let song = self.song(&link.song_id)?;
+            if !song.section(id)?.lyrics.trim().is_empty() {
+                return None;
+            }
+        }
+        let (item, _) = self.item_of(&link.song_id)?;
+        let titled = self.engine.with_state(|s| {
+            let first = s.entry(&item)?.slides.first()?;
+            Some(first.id.as_str() == TITLE_SLIDE_ID)
+        })?;
+        titled.then_some(Action::GoTo(item, 0..1))
+    }
+
     /// What the current playback asks for; `Ok(None)` keeps the slide.
     fn plan(
         &self,
@@ -1261,6 +1293,9 @@ impl AppService {
         let Some(section) = playback.sections.get(index) else {
             return Ok(None);
         };
+        if let Some(title) = self.title_for_intro(follower, playback, index, &link) {
+            return Ok(Some(title));
+        }
         let id = match link.sections.get(&section.section_id) {
             None => return Err(FollowProblem::UnlinkedSection),
             Some(SectionLink::Hold) => return Ok(None),
@@ -1547,6 +1582,111 @@ mod tests {
 
     fn live(app: &AppService) -> Option<String> {
         app.engine().view().live.map(|c| c.slide.lines.join(" "))
+    }
+
+    /// `playing` with an intro put before the verse.
+    fn with_intro(index: Option<u32>) -> PlaybackState {
+        let mut s = playing(index);
+        let mut intro = s.sections[0].clone();
+        intro.section_id = "I".into();
+        intro.name = "intro".into();
+        intro.kind = "intro".into();
+        s.sections.insert(0, intro);
+        s
+    }
+
+    fn with_intro_as(app: &AppService, to: SectionLink) {
+        let mut link = link("s1");
+        link.sections.insert("I".into(), to);
+        run(app, Command::SaveSongLink { link });
+        run(
+            app,
+            Command::SetFollow {
+                state: FollowState::Following,
+            },
+        );
+    }
+
+    #[test]
+    fn the_title_holds_the_intro() {
+        let app = app(&store());
+        app.playback(&source(), with_intro(Some(0)));
+        follow(&app, "s1");
+        assert_eq!(live(&app).as_deref(), Some("Santo"));
+        app.playback(&source(), with_intro(Some(1)));
+        assert_eq!(live(&app).as_deref(), Some("verso"));
+    }
+
+    #[test]
+    fn a_song_that_opens_singing_goes_to_the_words() {
+        let app = app(&store());
+        app.playback(&source(), stopped());
+        follow(&app, "s1");
+        app.playback(&source(), playing(Some(0)));
+        assert_eq!(live(&app).as_deref(), Some("verso"));
+    }
+
+    #[test]
+    fn starting_in_the_middle_shows_no_title() {
+        let app = app(&store());
+        app.playback(&source(), with_intro(Some(2)));
+        follow(&app, "s1");
+        assert_eq!(live(&app).as_deref(), Some("coro"));
+    }
+
+    #[test]
+    fn a_later_instrumental_is_blank() {
+        let app = app(&store());
+        let mut state = with_intro(Some(1));
+        let mut solo = state.sections[0].clone();
+        solo.section_id = "S".into();
+        solo.name = "instrumental".into();
+        solo.kind = "instrumental".into();
+        state.sections.push(solo);
+        app.playback(&source(), state.clone());
+        let mut link = link("s1");
+        link.sections.insert("S".into(), SectionLink::Clear);
+        run(&app, Command::SaveSongLink { link });
+        run(
+            &app,
+            Command::SetFollow {
+                state: FollowState::Following,
+            },
+        );
+        state.section_index = Some(3);
+        app.playback(&source(), state);
+        assert!(app.engine().view().clear);
+    }
+
+    #[test]
+    fn an_intro_cleared_by_hand_stays_blank() {
+        let app = app(&store());
+        app.playback(&source(), with_intro(Some(0)));
+        with_intro_as(&app, SectionLink::Clear);
+        assert!(app.engine().view().clear);
+    }
+
+    #[test]
+    fn an_intro_with_words_shows_them() {
+        let app = app(&store());
+        app.playback(&source(), with_intro(Some(0)));
+        with_intro_as(
+            &app,
+            SectionLink::Section {
+                id: SectionId::new("c"),
+            },
+        );
+        assert_eq!(live(&app).as_deref(), Some("coro"));
+    }
+
+    #[test]
+    fn next_during_the_intro_goes_to_the_words_and_holds() {
+        let app = app(&store());
+        app.playback(&source(), with_intro(Some(0)));
+        follow(&app, "s1");
+        next(&app);
+        assert_eq!(live(&app).as_deref(), Some("verso"));
+        assert_eq!(status(&app).state, FollowState::Held);
     }
 
     #[test]
