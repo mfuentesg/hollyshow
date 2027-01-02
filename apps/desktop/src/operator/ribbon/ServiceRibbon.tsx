@@ -1,3 +1,4 @@
+import { isTitleSlide } from "@hollyshow/protocol";
 import type { ServiceItem } from "@hollyshow/protocol";
 import {
   EmptyState,
@@ -133,7 +134,12 @@ export function ServiceRibbon({ sel }: { sel: SelectedItem }) {
                 data-section={sectionKey(b.label)?.[0] ?? "-"}
               >
                 <span className="blk__name" title={b.label ?? undefined}>
-                  {b.label ?? (content ? t(`service.kind.${content.kind}`) : t("slides.title"))}
+                  {b.label ??
+                    (b.slides[0] && isTitleSlide(b.slides[0])
+                      ? t("slides.songTitle")
+                      : content
+                        ? t(`service.kind.${content.kind}`)
+                        : t("slides.title"))}
                 </span>
                 <div className="blk__slides">
                   {b.slides.map((s, k) => {

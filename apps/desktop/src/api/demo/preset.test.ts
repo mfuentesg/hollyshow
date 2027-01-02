@@ -7,8 +7,8 @@ describe("applyDemoPreset", () => {
     const demo = createDemoBackend();
     await applyDemoPreset(demo, "?demo=live");
     expect(demo.state.live?.itemId).toBe("i-santo");
-    expect(demo.state.live?.slideIndex).toBe(0);
-    expect(demo.state.preview?.slideIndex).toBe(1);
+    expect(demo.state.live?.slideIndex).toBe(1);
+    expect(demo.state.preview?.slideIndex).toBe(2);
     expect((await demo.host.outputMonitors())["main"]).toBe(1);
   });
 

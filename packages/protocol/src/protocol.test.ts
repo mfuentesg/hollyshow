@@ -1,6 +1,13 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { PROTOCOL_VERSION, commands, createMockApi, isStaleCommandCode } from "./index";
+import {
+  PROTOCOL_VERSION,
+  TITLE_SLIDE_PREFIX,
+  isTitleSlide,
+  commands,
+  createMockApi,
+  isStaleCommandCode,
+} from "./index";
 
 describe("protocol constants", () => {
   it("matches the Rust PROTOCOL_VERSION", () => {
@@ -10,6 +17,14 @@ describe("protocol constants", () => {
     );
     const m = /pub const PROTOCOL_VERSION: u32 = (\d+);/.exec(rs);
     expect(Number(m?.[1])).toBe(PROTOCOL_VERSION);
+  });
+
+  it("knows the title slide by the prefix Rust gives it", () => {
+    const rs = readFileSync(new URL("../../../crates/app/src/show.rs", import.meta.url), "utf8");
+    const m = /const TITLE_SLIDE_PREFIX: &str = "([^"]+)";/.exec(rs);
+    expect(m?.[1]).toBe(TITLE_SLIDE_PREFIX);
+    expect(isTitleSlide({ id: `${TITLE_SLIDE_PREFIX}i1` })).toBe(true);
+    expect(isTitleSlide({ id: "v1:0" })).toBe(false);
   });
 });
 

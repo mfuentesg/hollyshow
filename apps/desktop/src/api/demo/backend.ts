@@ -21,6 +21,7 @@ import {
   type Song,
   type Theme,
   type Verse,
+  TITLE_SLIDE_PREFIX,
 } from "@hollyshow/protocol";
 import { composeBibleSlide, defaultBibleOptions } from "../../lib/bibleSlide";
 import { fold } from "../../lib/text";
@@ -227,6 +228,15 @@ export function createDemoBackend(seed: DemoSeed = {}): DemoBackend {
             themeId: it.themeId,
             idPrefix: it.id,
           });
+          if (slides.length)
+            slides.unshift(
+              mk(0, null, [song.title], {
+                id: `${TITLE_SLIDE_PREFIX}${it.id}`,
+                chart: [song.title],
+                themeId: song.themeId,
+              }),
+            );
+          if (it.themeId) slides = slides.map((s) => ({ ...s, themeId: it.themeId }));
           break;
         }
         case "bible":
@@ -313,7 +323,7 @@ export function createDemoBackend(seed: DemoSeed = {}): DemoBackend {
     suggestedSong: null,
     suggestedSections: {},
     problem: null,
-    leadMs: 1500,
+    leadMs: 500,
     marking: false,
     marked: false,
   };

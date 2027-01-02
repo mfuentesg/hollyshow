@@ -59,6 +59,7 @@ export function SectionChips({
   target: "live" | "preview";
 }) {
   const { send } = useRemote();
+  const t = useT();
   const runs = sectionRuns(entry.slides);
   if (runs.length < 2) return null;
   return (
@@ -69,7 +70,7 @@ export function SectionChips({
           className={liveIndex >= r.start && liveIndex < r.end ? "chip on" : "chip"}
           onClick={() => void send(commands.goTo(entry.itemId, r.start, target))}
         >
-          {r.label}
+          {r.title ? t("op.title") : r.label}
         </button>
       ))}
     </div>

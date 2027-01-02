@@ -103,7 +103,7 @@ describe("FollowSettings", () => {
     const user = userEvent.setup();
     const { backend } = renderApp("/operator/settings/tracks");
     const lead = await screen.findByRole("combobox", { name: "Adelantar la letra" });
-    expect(lead).toHaveValue("1500");
+    expect(lead).toHaveValue("500");
     expect(lead).toHaveAccessibleDescription("Necesita que Holly Tracks avise qué parte viene.");
     await user.selectOptions(lead, "2000");
     expect(backend.follow.leadMs).toBe(2000);

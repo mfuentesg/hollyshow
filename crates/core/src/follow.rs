@@ -173,7 +173,7 @@ pub struct FollowStatus {
     pub lead_ms: u32,
 }
 
-pub const DEFAULT_LEAD_MS: u32 = 1500;
+pub const DEFAULT_LEAD_MS: u32 = 500;
 pub const MAX_LEAD_MS: u32 = 3000;
 
 /// How long from this report until the next part's lyrics are due: before it starts by the
@@ -208,15 +208,17 @@ pub struct PartMarks {
     pub at: BTreeMap<usize, f64>,
 }
 
-/// When each slide of a part of `pages` goes up, in beats from its start: as rehearsed, else the
-/// part's length shared out evenly, `lead_beats` early. The first slide is only listed when it
+/// When each slide of a part goes up, in beats from its start: as rehearsed, else the part's
+/// length shared out by how many `letters` each slide has, `lead_beats` early. The first slide is only listed when it
 /// was marked to come in after the part starts.
 pub fn page_turns(
     length_beats: f64,
-    pages: usize,
+    letters: &[usize],
     lead_beats: f64,
     marks: Option<&PartMarks>,
 ) -> Vec<(usize, f64)> {
+    let pages = letters.len();
+    let total: usize = letters.iter().sum();
     let marks = marks.filter(|m| m.pages == pages);
     let marked = |page: usize| marks.and_then(|m| m.at.get(&page).copied());
     let mut out = Vec::new();
@@ -226,7 +228,12 @@ pub fn page_turns(
         last = at;
     }
     for page in 1..pages {
-        let share = length_beats * page as f64 / pages as f64 - lead_beats;
+        // Slides with no letters at all share it evenly.
+        let before = match total {
+            0 => page as f64 / pages as f64,
+            _ => letters[..page].iter().sum::<usize>() as f64 / total as f64,
+        };
+        let share = length_beats * before - lead_beats;
         last = marked(page).unwrap_or(share).max(last);
         out.push((page, last));
     }
@@ -307,7 +314,13 @@ pub fn suggest_sections(sections: &[PlaybackSection], song: &Song) -> BTreeMap<S
         }
         let name = fold(&section.name);
         let by_kind = kind_of(&section.kind).and_then(|kind| {
-            let of_kind: Vec<_> = song.sections.iter().filter(|s| s.kind == kind).collect();
+            // A sung part has no use for a section without words.
+            let sung = is_sung(&section.kind);
+            let of_kind: Vec<_> = song
+                .sections
+                .iter()
+                .filter(|s| s.kind == kind && !(sung && s.lyrics.trim().is_empty()))
+                .collect();
             match trailing_number(&section.name) {
                 Some(n) => of_kind
                     .iter()
@@ -426,6 +439,24 @@ mod tests {
         );
         let got: Vec<(&str, &str)> = got.iter().map(|(k, v)| (k.as_str(), v.as_str())).collect();
         assert_eq!(got, [("a", "v2"), ("b", "c"), ("c", "x"), ("d", "s")]);
+    }
+
+    #[test]
+    fn a_sung_part_is_not_paired_with_a_section_without_words() {
+        let mut song = song();
+        let mut solo = song.sections[0].clone();
+        solo.id = crate::ids::SectionId::new("solo");
+        solo.kind = SectionKind::Bridge;
+        solo.label = "Instrumental guitarra".into();
+        solo.lyrics = String::new();
+        let mut bridge = solo.clone();
+        bridge.id = crate::ids::SectionId::new("puente");
+        bridge.label = "Puente".into();
+        bridge.lyrics = "sopla".into();
+        song.sections.retain(|s| s.kind != SectionKind::Bridge);
+        song.sections.extend([solo, bridge]);
+        let found = suggest_sections(&[player("B", "Bridge", "bridge")], &song);
+        assert_eq!(found["B"].as_str(), "puente");
     }
 
     #[test]

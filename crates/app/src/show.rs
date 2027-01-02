@@ -3,10 +3,15 @@
 
 use hollyshow_bible::{build_bible_slide, VersionText};
 use hollyshow_core::{
-    BibleVersion, ItemContent, Playlist, ServiceItem, ShowEntry, Slide, SlideKind, Theme, Verse,
+    BibleVersion, ItemContent, ItemId, Playlist, ServiceItem, ShowEntry, Slide, SlideKind, Song,
+    Theme, Verse,
 };
 use hollyshow_songs::{SlideSplitter, SplitOptions};
 use hollyshow_storage_api::Repos;
+
+/// What the id of the slide every song starts on begins with; the item's follows. No section
+/// id starts with `#`.
+pub(crate) const TITLE_SLIDE_PREFIX: &str = "#title:";
 
 pub fn build_show(
     repos: &Repos,
@@ -36,7 +41,11 @@ fn slides_for(repos: &Repos, splitter: &dyn SlideSplitter, item: &ServiceItem) -
                 let theme = theme_for(repos, item, song.theme_id.as_ref());
                 let mut opts = SplitOptions::from_theme(&theme);
                 opts.transpose = *transpose;
-                splitter.split(&song, arrangement_id.as_ref(), opts)
+                let mut slides = splitter.split(&song, arrangement_id.as_ref(), opts);
+                if !slides.is_empty() {
+                    slides.insert(0, title_slide(&song, &item.id));
+                }
+                slides
             }
             Ok(None) => {
                 log::warn!("service item {} references missing song {song_id}", item.id);
@@ -100,6 +109,15 @@ fn slides_for(repos: &Repos, splitter: &dyn SlideSplitter, item: &ServiceItem) -
     slides
 }
 
+fn title_slide(song: &Song, item: &ItemId) -> Slide {
+    let mut s = Slide::blank(format!("{TITLE_SLIDE_PREFIX}{item}"));
+    s.kind = SlideKind::Lyrics;
+    s.lines = vec![song.title.clone()];
+    s.chart = s.lines.clone();
+    s.theme_id = song.theme_id.clone();
+    s
+}
+
 /// Paragraphs (blank-line separated) become one slide each.
 fn text_slides(item_id: &str, body: &str) -> Vec<Slide> {
     let mut slides = Vec::new();
@@ -139,8 +157,8 @@ fn theme_for(
 mod tests {
     use super::*;
     use hollyshow_core::{
-        Arrangement, ArrangementId, BibleRef, ItemId, ParallelLayout, Passage, PlaylistId, Section,
-        SectionId, SectionKind, Song, SongId, VersionCode,
+        Arrangement, ArrangementId, BibleRef, ParallelLayout, Passage, PlaylistId, Section,
+        SectionId, SectionKind, SongId, VersionCode,
     };
     use hollyshow_songs::DefaultSplitter;
     use hollyshow_storage_api::memory::MemoryStore;
@@ -185,6 +203,51 @@ mod tests {
             theme_id: None,
             notes: None,
         }
+    }
+
+    fn song_show(lyrics: &str) -> Vec<Slide> {
+        let store = Arc::new(MemoryStore::new());
+        SongRepo::save(&*store, &song("s1", lyrics)).unwrap();
+        let pl = Playlist {
+            id: PlaylistId::new("p"),
+            name: "p".into(),
+            date: None,
+            is_template: false,
+            items: vec![item(
+                "song",
+                ItemContent::Song {
+                    song_id: SongId::new("s1"),
+                    arrangement_id: None,
+                    transpose: 0,
+                },
+            )],
+        };
+        build_show(&MemoryStore::bundle(store), &DefaultSplitter, &pl)
+            .remove(0)
+            .slides
+    }
+
+    #[test]
+    fn a_song_starts_on_its_title() {
+        let slides = song_show("uno");
+        assert_eq!(slides[0].id.as_str(), "#title:song");
+        assert_eq!(slides[0].lines, ["s1"]);
+        assert_eq!(slides[0].label, None);
+        assert_eq!(slides[1].lines, ["uno"]);
+    }
+
+    #[test]
+    fn each_song_of_a_service_has_its_own_title_id() {
+        // Screens fade from one slide to another by id.
+        let a = title_slide(&song("s1", "uno"), &ItemId::new("a"));
+        let b = title_slide(&song("s1", "uno"), &ItemId::new("b"));
+        assert_ne!(a.id, b.id);
+        assert!(a.id.as_str().starts_with(TITLE_SLIDE_PREFIX));
+    }
+
+    #[test]
+    fn a_song_without_slides_has_no_title() {
+        assert!(song_show("").is_empty());
     }
 
     #[test]
@@ -254,8 +317,8 @@ mod tests {
         };
         let show = build_show(&repos, &DefaultSplitter, &pl);
         let counts: Vec<usize> = show.iter().map(|e| e.slides.len()).collect();
-        // header, song (4 lines/slide default theme -> 2), missing song, bible, text, countdown
-        assert_eq!(counts, [0, 2, 0, 1, 2, 1]);
+        // header, song (title, then 4 lines/slide default theme -> 2), missing song, bible, text, countdown
+        assert_eq!(counts, [0, 3, 0, 1, 2, 1]);
         assert_eq!(
             show[3].slides[0].bible.len(),
             1,

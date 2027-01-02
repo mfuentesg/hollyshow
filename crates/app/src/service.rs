@@ -193,6 +193,7 @@ impl AppService {
             .as_deref()
             .is_some_and(|f| self.stays_in_part(f, &cmd));
         let cmd_kind = cmd.clone();
+        let before = self.engine.view().version;
         let ack = match cmd {
             Command::ShowBible {
                 passage,
@@ -262,6 +263,10 @@ impl AppService {
         if ack.ok && !ack.duplicate {
             match taken_from.as_deref_mut() {
                 Some(follower) if paging => follower.paged_by_hand(),
+                // A step past either end moves nothing, so the screen was not taken.
+                Some(_)
+                    if ack.version == before
+                        && matches!(cmd_kind, Command::Next { .. } | Command::Prev { .. }) => {}
                 Some(follower) => self.hold_following(follower, &cmd_kind),
                 None => {}
             }
@@ -560,7 +565,7 @@ impl AppService {
             }
         }
         let restore = EngineCommand::Restore(Restore {
-            live: saved.live,
+            live: saved.live.map(|cue| self.find_slide(cue)),
             timers: saved.timers,
             service_mode: saved.service_mode,
         });
@@ -568,6 +573,20 @@ impl AppService {
             log::warn!("could not restore the previous screen: {e}");
         }
         self.host().last_saved = Some(raw);
+    }
+
+    /// Where a saved cue's slide is now: a show can gain slides between versions of the app.
+    fn find_slide(&self, mut cue: Cue) -> Cue {
+        let now = cue.item_id.as_ref().and_then(|item| {
+            self.engine.with_state(|s| {
+                let slides = &s.entry(item)?.slides;
+                slides.iter().position(|x| x.id == cue.slide.id)
+            })
+        });
+        if let Some(index) = now {
+            cue.slide_index = index as u32;
+        }
+        cue
     }
 
     fn persist(&self) {
@@ -940,11 +959,39 @@ mod tests {
         assert!(ack.ok, "{ack:?}");
         let st = f.app.engine().snapshot();
         assert_eq!(st.show.len(), 1);
-        assert_eq!(st.show[0].slides[0].lines, ["uno", "dos"]);
+        assert_eq!(st.show[0].slides[1].lines, ["uno", "dos"]);
         let missing = f
             .app
             .dispatch(&op(), None, Command::SetActivePlaylist { id: "zz".into() });
         assert!(!missing.ok);
+    }
+
+    #[test]
+    fn a_saved_slide_survives_the_title() {
+        let f = fixture();
+        f.app.set_active_playlist(&"p1".into()).unwrap();
+        // A session saved before songs had a title: the words were slide 0.
+        let mut slide = f.app.engine().snapshot().show[0].slides[1].clone();
+        slide.size_group = None;
+        let saved = SavedSession {
+            active_playlist: Some("p1".into()),
+            live: Some(Cue {
+                item_id: Some("i1".into()),
+                slide_index: 0,
+                slide,
+            }),
+            timers: vec![],
+            service_mode: false,
+        };
+        let raw = serde_json::to_string(&saved).unwrap();
+        // The first service's own writes go first.
+        f.app.flush_session();
+        SettingsRepo::set(&*f.store, SESSION_KEY, &raw).unwrap();
+        let app = fixture_with(f.store.clone(), Arc::new(Engine::default())).app;
+        app.restore();
+        let live = app.engine().view().live.unwrap();
+        assert_eq!(live.slide.lines, ["uno", "dos"]);
+        assert_eq!(live.slide_index, 1);
     }
 
     #[test]
@@ -956,7 +1003,7 @@ mod tests {
         f.app.library_changed(LibraryScope::Songs);
         let st = f.app.engine().snapshot();
         assert!(st.show_revision > rev);
-        assert_eq!(st.show[0].slides[0].lines, ["nuevo texto"]);
+        assert_eq!(st.show[0].slides[1].lines, ["nuevo texto"]);
     }
 
     #[test]
@@ -970,19 +1017,19 @@ mod tests {
             None,
             Command::UpdateSlide {
                 item_id: "i1".into(),
-                slide_index: 0,
+                slide_index: 1,
                 slide: edited,
             },
         );
         assert!(ack.ok, "{ack:?}");
-        let id_before = f.app.engine().snapshot().show[0].slides[0].id.clone();
+        let id_before = f.app.engine().snapshot().show[0].slides[1].id.clone();
         assert_eq!(
-            f.app.engine().snapshot().show[0].slides[0].lines,
+            f.app.engine().snapshot().show[0].slides[1].lines,
             ["corregido"]
         );
         // Rebuilding the show keeps the edit on top.
         f.app.refresh_show().unwrap();
-        let slide = f.app.engine().snapshot().show[0].slides[0].clone();
+        let slide = f.app.engine().snapshot().show[0].slides[1].clone();
         assert_eq!(slide.lines, ["corregido"]);
         assert_eq!(slide.id, id_before, "slide id is pinned to its slot");
         // The song itself is untouched.
@@ -994,7 +1041,7 @@ mod tests {
         PlaylistRepo::save(&*f.store, &other).unwrap();
         f.app.set_active_playlist(&"p2".into()).unwrap();
         assert_eq!(
-            f.app.engine().snapshot().show[0].slides[0].lines,
+            f.app.engine().snapshot().show[0].slides[1].lines,
             ["uno", "dos"]
         );
     }
@@ -1003,6 +1050,12 @@ mod tests {
     fn session_is_persisted_and_restored_after_restart() {
         let f = fixture();
         f.app.set_active_playlist(&"p1".into()).unwrap();
+        // The title, then the words.
+        let next = Command::Next {
+            expected_version: None,
+            epoch: None,
+        };
+        assert!(f.app.dispatch(&op(), None, next).ok);
         assert!(
             f.app
                 .dispatch(

@@ -524,7 +524,7 @@ describe("projecting a song from the library", () => {
       ),
     );
     expect(await screen.findByRole("heading", { name: /Santo, santo, santo/ })).toBeInTheDocument();
-    expect(backend.state.live?.slide.lines.join(" ")).toContain("¡Santo!");
+    expect(backend.state.live?.slide.lines).toEqual(["Santo, santo, santo"]);
   });
 
   it("asks before replacing what people are reading, and can leave it only prepared", async () => {

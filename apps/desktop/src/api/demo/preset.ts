@@ -9,6 +9,6 @@ import type { DemoBackend } from "./backend";
 export async function applyDemoPreset({ api, host }: DemoBackend, search: string): Promise<void> {
   if (new URLSearchParams(search).get("demo") !== "live") return;
   await host.openOutput("main", null);
-  await api.dispatch({ kind: "goTo", itemId: "i-santo", slideIndex: 0, target: "live" });
-  await api.dispatch({ kind: "goTo", itemId: "i-santo", slideIndex: 1, target: "preview" });
+  await api.dispatch({ kind: "goTo", itemId: "i-santo", slideIndex: 1, target: "live" });
+  await api.dispatch({ kind: "goTo", itemId: "i-santo", slideIndex: 2, target: "preview" });
 }

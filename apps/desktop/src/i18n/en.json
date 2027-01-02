@@ -249,6 +249,7 @@
   },
   "slides": {
     "title": "Slides",
+    "songTitle": "Title",
     "empty": "Select an item from the service order.",
     "noService": "The lyrics of what you choose show up here.",
     "noSlides": "This item has no slides.",
@@ -787,6 +788,7 @@
       "leadHint": "Needs Holly Tracks to say which part comes next.",
       "leads": {
         "off": "Off",
+        "s05": "0.5 s",
         "s1": "1 s",
         "s15": "1.5 s",
         "s2": "2 s",

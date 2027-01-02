@@ -29,6 +29,7 @@ const REVIEW_MS = 5000;
 /** How early a part's lyrics may show, and each option's label. */
 const LEADS = [
   [0, "off"],
+  [500, "s05"],
   [1000, "s1"],
   [1500, "s15"],
   [2000, "s2"],
